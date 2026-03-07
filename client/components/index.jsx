@@ -1,4 +1,4 @@
-import { Link,useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { useState } from 'react';
 import { ToastContainer, toast } from 'react-toastify';
@@ -12,13 +12,26 @@ const Index = () => {
     const [authusername, setauthusername] = useState("");
     const [authmail, setauthmail] = useState("");
     const [authphone, setauthphone] = useState("");
+    const [authdob, setauthdob] = useState("");
+    const [authgender, setauthgender] = useState("");
+    const [authaddress, setauthaddress] = useState("");
+    const [authcourse, setauthcourse] = useState("");
+    const [authsemester, setauthsemester] = useState("");
+    const [authrno, setauthrno] = useState("");
+
+
+
     const [authpassword, setauthpassword] = useState("");
+
+
     const [authcpassword, setauthcpassword] = useState("");
-    const [existingmessage,setexistingmessage] = useState("");
+    const [existingmessage, setexistingmessage] = useState("");
     const [passwordMismatchError, setPasswordMismatchError] = useState(true);
     const [passwordMismatchMessage, setPasswordMismatchMessage] = useState("");
     const [authconfirmation, setauthconfirmation] = useState("");
     const [showPassword, setShowPassword] = useState(false);
+
+    const [loading, setLoading] = useState(false);
 
     const togglePasswordVisibility = () => {
         setShowPassword(!showPassword);
@@ -27,20 +40,33 @@ const Index = () => {
 
     const onUserAuth = (e) => {
         e.preventDefault();
+        setLoading(true);
 
-       
+
         if (authpassword == authcpassword) {
             axios.post('/user/signupuser', {
                 usernameauth: authusername,
                 mailauth: authmail,
                 phoneauth: authphone,
-                passwordauth: authpassword
+                dobauth: authdob,
+                genderauth: authgender,
+                addressauth: authaddress,
+                courseauth: authcourse,
+                semesterauth: authsemester,
+                passwordauth: authpassword,
+                rnoauth:authrno,
 
 
             }).then(response => {
                 setauthusername("");
                 setauthmail("");
                 setauthphone("");
+                setauthdob(""),
+                setauthgender(""),
+                setauthaddress("");
+                setauthcourse("");
+                setauthsemester("");
+                setauthrno("");
                 setauthpassword("");
                 setauthcpassword("");
                 setPasswordMismatchError(false);
@@ -48,14 +74,16 @@ const Index = () => {
                 setauthconfirmation("Success to Register !");
                 setPasswordMismatchMessage("");
                 toast.success("Success to Register !");
+                setLoading(false);
                 setTimeout(() => {
                     navigate("/login");
                 }, 1500);
-            }).catch(error=> {
+            }).catch(error => {
                 setPasswordMismatchError(true);
                 toast.error(error.response.data.message);
                 setexistingmessage(error.response.data.message);
                 setPasswordMismatchMessage("");
+                setLoading(false);
             });
 
         }
@@ -65,13 +93,20 @@ const Index = () => {
             setexistingmessage(" ");
             toast.error("Password Mismatched! Please enter Same password! ");
             setauthconfirmation("");
+
+            setLoading(false);
         }
     };
 
-    const resetform = () =>{
+    const resetform = () => {
         setauthusername("");
         setauthmail("");
         setauthphone("");
+        setauthdob("");
+        setauthgender("");
+        setauthaddress("");
+        setauthcourse("");
+        setauthsemester("");
         setauthpassword("");
         setauthcpassword("");
         setauthconfirmation("");
@@ -79,116 +114,292 @@ const Index = () => {
         setPasswordMismatchError(true);
     }
 
+
+
+
     return (
         <>
-        
-        <h1 className="text-center">User Register</h1>
-        <Navbar/>
-            <section className="mt-3 bg-image">
-                <div className="mask d-flex align-items-center">
-                    <div className="container">
-                        <div className="row d-flex justify-content-center align-items-center h-100">
-                            <div className="col-12 col-md-9 col-lg-7 col-xl-6">
-                                <div className="card main-container">
-                                    <div className="card-body p-5">
-                                         <ToastContainer position="top-center"/>
-                                        <h2 className="text-uppercase text-center mb-5 formtext">Create an account</h2>
-                                        {
-                                            passwordMismatchMessage == "" && authconfirmation == "" && existingmessage == ""
-                                                ?
-                                                null
-                                                :
-                                                (
-                                                    passwordMismatchError == true
-                                                        ?
-                                                        <p className="alert alert-danger text-center p-0">{authconfirmation}{passwordMismatchMessage}{existingmessage}</p>
-                                                        :
-                                                        <p className="alert alert-success text-center  p-0">{authconfirmation}</p>
-                                                )
-                                        }
-                                        <form onSubmit={onUserAuth}>
+            <div className="px-2 min-vh-100">
+                <h2 className="text-center ">Signup Here !</h2>
+                <Navbar />
 
-                                            <div data-mdb-input-init className="form-outline mb-8">
-                                                <input type="text" id="form3Example1cg" className="form-control form-control-lg"
-                                                    placeholder="Enter your Username"
-                                                    minLength="2" maxLength="16"
-                                                    pattern="[A-Za-z0-9_]{4,16}"
-                                                    title="Username must be 4-16 characters long and contain only letters, numbers, or underscores."
+                <section className="container py-5">
+                    <div className="row justify-content-center align-items-center">
+
+                        <div className="col-12 col-md-10 col-lg-9 col-xl-8">
+                            <div className="card shadow-lg border-0 rounded-4 overflow-hidden">
+
+                                {/* Header */}
+                                <div className="bg-success text-white text-center py-4">
+                                    <h2 className="fw-bold mb-0">Create an Account</h2>
+                                    <small className="opacity-75">
+                                        Join us and get started today
+                                    </small>
+                                </div>
+
+                                <div className="card-body p-4 p-md-5">
+
+                                    <ToastContainer position="top-center" />
+
+                                    {
+                                        passwordMismatchMessage === "" &&
+                                            authconfirmation === "" &&
+                                            existingmessage === ""
+                                            ? null
+                                            : (
+                                                passwordMismatchError === true
+                                                    ? (
+                                                        <div className="alert alert-danger text-center py-2">
+                                                            {authconfirmation}{passwordMismatchMessage}{existingmessage}
+                                                        </div>
+                                                    )
+                                                    : (
+                                                        <div className="alert alert-success text-center py-2">
+                                                            {authconfirmation}
+                                                        </div>
+                                                    )
+                                            )
+                                    }
+
+                                    <form onSubmit={onUserAuth}>
+
+                                        <div className="row g-3">
+
+                                            {/* Username */}
+                                            <div className="col-12 col-md-6">
+                                                <input
+                                                    type="text"
+                                                    className="form-control form-control-lg"
+                                                    placeholder="Username"
+                                                    minLength="2"
+                                                    maxLength="16"
                                                     required
                                                     value={authusername}
                                                     onChange={(e) => setauthusername(e.target.value)}
+                                                    disabled={loading}
                                                 />
                                             </div>
 
-
-                                            <div data-mdb-input-init className="form-outline mb-8">
-                                                <input type="email" id="form3Example2cg" className="form-control form-control-lg"
-                                                    placeholder="Enter your Mail Id"
-                                                    title="Mail Should Write in Mail Format !"
+                                            {/* Email */}
+                                            <div className="col-12 col-md-6">
+                                                <input
+                                                    type="email"
+                                                    className="form-control form-control-lg"
+                                                    placeholder="Email Address"
                                                     required
                                                     value={authmail}
                                                     onChange={(e) => setauthmail(e.target.value)}
+                                                    disabled={loading}
                                                 />
                                             </div>
 
-                                            <div data-mdb-input-init className="form-outline mb-8">
-                                                <input type="tel" id="form3Example3cg" className="form-control form-control-lg"
-                                                    placeholder="Enter your Contact Number"
-                                                    minLength="6" maxLength="10"
-                                                    pattern="[6-9]\d{9}"
-                                                    title="Enter Valid Phone Number !"
+                                            {/* Phone */}
+                                            <div className="col-12 col-md-6">
+                                                <input
+                                                    type="tel"
+                                                    className="form-control form-control-lg"
+                                                    placeholder="Phone Number"
                                                     required
                                                     value={authphone}
+                                                    maxLength={10}
                                                     onChange={(e) => setauthphone(e.target.value)}
+                                                    disabled={loading}
                                                 />
                                             </div>
-                                                <div data-mdb-input-init className="form-outline mb-8">
-                                                    <input id="form3Example4cg" className="form-control form-control-lg"
-                                                        type={showPassword ? 'text' : 'password'}
-                                                        placeholder="Enter your Create Your Password"
-                                                        minLength="8" maxLength="16"
-                                                        pattern="(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[!@#$%^&*]).{8,16}"
-                                                        title="Password must contain at least one number, one uppercase and lowercase letter, and one special character, and be between 8 and 16 characters long."
-                                                        required
-                                                        value={authpassword}
-                                                        onChange={(e) => setauthpassword(e.target.value)}
-                                                    />
-                                                </div>
 
-                                                <div data-mdb-input-init className="form-outline mb-8">
-                                                    <input id="form3Example5cdg" className="form-control form-control-lg"
-                                                        type={showPassword ? 'text' : 'password'}
-                                                        placeholder="Enter your Confirm Password"
-                                                        minLength="8" maxLength="16"
-                                                        pattern="(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[!@#$%^&*]).{8,16}"
-                                                        title="Password must contain at least one number, one uppercase and lowercase letter, and one special character, and be between 8 and 16 characters long."
-                                                        value={authcpassword}
-                                                        onChange={(e) => setauthcpassword(e.target.value)}
-                                                        required
-                                                    />
-                                                    <div className="password-container">
-                                                    <button className="" type="button" onClick={togglePasswordVisibility} title="Show Both Passwords !" >
-                                                        {showPassword ? 'Hide' : 'Show'}
-                                                    </button>
+                                            {/* DOB */}
+                                            <div className="col-12 col-md-6">
+                                                <input
+                                                    type="date"
+                                                    className="form-control form-control-lg text-secondary"
+                                                    required
+                                                    value={authdob}
+                                                    onChange={(e) => setauthdob(e.target.value)}
+                                                    disabled={loading}
+                                                />
+                                            </div>
 
-                                                </div>
+                                            {/* Gender */}
+                                            <div className="col-12 col-md-6">
+                                                <select
+                                                    className="form-select form-select-lg text-secondary"
+                                                    value={authgender}
+                                                    onChange={(e) => setauthgender(e.target.value)}
+                                                    required
+                                                >
+                                                    <option value="" disabled hidden>
+                                                        Select Gender
+                                                    </option>
+                                                    <option value="male">Male</option>
+                                                    <option value="female">Female</option>
+                                                    <option value="-">
+                                                        Prefer not to answer
+                                                    </option>
+                                                </select>
+                                            </div>
+
+                                            {/* address */}
+                                             <div className="col-12 col-md-6">
+                                                <textarea
+                                                    type="text"
+                                                    className="form-control form-control-lg"
+                                                    placeholder="Address"
+                                                    required
+                                                    maxLength={180}
+                                                    rows={1}
+                                                    value={authaddress}
+                                                    onChange={(e) => setauthaddress(e.target.value)}
+                                                    disabled={loading}
+                                                />
                                             </div>
 
 
-                                            <div className="d-flex justify-content-center">
-                                                <button type="submit" className="btn btn-success formsubmitbtn">Register</button>&nbsp;
-                                                <button type="reset" onClick={resetform} className="btn btn-danger">Clear</button>
+
+
+                                            {/* Course */}
+                                            <div className="col-12 col-md-6">
+                                                <select
+                                                    className="form-select form-select-lg text-secondary"
+                                                    value={authcourse}
+                                                    onChange={(e) => setauthcourse(e.target.value)}
+                                                    required
+                                                >
+                                                    <option value="" disabled hidden>
+                                                        Select Course
+                                                    </option>
+                                                    <option value="BA">BA</option>
+                                                    <option value="BCA">BCA</option>
+                                                    <option value="BCOM">BCOM</option>
+                                                    <option value="B.SC">B.sc</option>
+                                                    <option value="Bioinfo">Bio Info</option>
+                                                    <option value="B.voc">B. Voc</option>
+                                                    <option value="M.SC">M.sc</option>
+                                                    <option value="MCA">MCA</option>
+                                                    <option value="M.Com">MCOM</option>
+
+                                                </select>
                                             </div>
-                                          
-                                        </form>
+
+                                             {/* semester */}
+                                            <div className="col-12 col-md-6">
+                                                <select
+                                                    className="form-select form-select-lg text-secondary"
+                                                    value={authsemester}
+                                                    onChange={(e) => setauthsemester(e.target.value)}
+                                                    required
+                                                >
+                                                    <option value="" disabled hidden>
+                                                        Select Semester
+                                                    </option>
+                                                    <option value="1">1st</option>
+                                                    <option value="2">2nd</option>
+                                                    <option value="3">3rd</option>     
+                                                    <option value="4">4th</option>
+                                                    <option value="5">5th</option>
+                                                    <option value="6">6th</option>
+                                                    
+                                                </select>
+                                            </div>
+
+
+                                            
+                                            {/* Password */}
+                                            <div className="col-12 col-md-6">
+                                                <input
+                                                    type={showPassword ? "text" : "password"}
+                                                    className="form-control form-control-lg"
+                                                    placeholder="Password"
+                                                    required
+                                                    value={authpassword}
+                                                    onChange={(e) => setauthpassword(e.target.value)}
+                                                    pattern="(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{8,}"
+                                                    title="Must contain at least one number and one uppercase and lowercase letter, and at least 8 or more characters"
+
+                                                    disabled={loading}
+                                                />
+                                            </div>
+
+                                            {/* Confirm Password */}
+                                            <div className="col-12 col-md-6">
+                                                <input
+                                                    type={showPassword ? "text" : "password"}
+                                                    className="form-control form-control-lg"
+                                                    placeholder="Confirm Password"
+                                                    required
+                                                    value={authcpassword}
+                                                    onChange={(e) => setauthcpassword(e.target.value)}
+                                                    pattern="(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{8,}"
+                                                    title="Must contain at least one number and one uppercase and lowercase letter, and at least 8 or more characters"
+
+                                                    disabled={loading}
+                                                />
+                                            </div>
+
+                                        </div>
+
+                                        {/* Show / Hide Password */}
+                                        <div className="text-end mt-2">
+                                            <button
+                                                type="button"
+                                                className="btn btn-sm btn-outline-secondary"
+                                                onClick={togglePasswordVisibility}
+                                            >
+                                                {showPassword ? "Hide Passwords" : "Show Passwords"}
+                                            </button>
+                                        </div>
+
+                                        {/* Buttons */}
+                                        <div className="d-grid gap-3 d-md-flex justify-content-md-center mt-4">
+                                            <button
+                                                type="submit"
+                                                className="btn btn-success btn-lg px-5"
+                                                disabled={loading}
+                                            >
+                                                {loading ? (
+                                                    <>
+                                                        <span className="spinner-border spinner-border-sm me-2"></span>
+                                                        Registering...
+                                                    </>
+                                                ) : (
+                                                    "Register"
+                                                )}
+                                            </button>
+
+                                            <button
+                                                type="reset"
+                                                onClick={resetform}
+                                                className="btn btn-outline-danger btn-lg px-5"
+                                            >
+                                                Clear
+                                            </button>
+                                        </div>
+
+                                    </form>
+                                    <div className="text-center mt-4">
+                                        <small>
+                                            Already Registered ?{" "}
+                                            <a href="/login" className="fw-semibold text-decoration-none">
+                                                Login
+                                            </a>
+                                        </small>
                                     </div>
+
+                                     <div className="text-center mt-4">
+                                        <small>
+                                            SignIn As Staff ?{" "}
+                                            <a href="/staffsignup" className="fw-semibold text-decoration-none">
+                                                Staff SignUp
+                                            </a>
+                                        </small>
+                                    </div>
+
                                 </div>
                             </div>
                         </div>
-                    </div>
-                </div>
-            </section>
 
+                    </div>
+                </section>
+            </div>
 
         </>
     )

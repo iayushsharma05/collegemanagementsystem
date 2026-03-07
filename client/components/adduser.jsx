@@ -1,10 +1,17 @@
 import axios from "axios";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Link } from "react-router-dom";
 import Navbar from "./Navbar";
 
+import Cropper from "react-easy-crop";
+import { getCroppedImg } from "../src/utils/cropimage";
+
+
 
 const Adduser = () => {
+
+
+    // form Upload 
 
     const [formUsername, setFormUsername] = useState("");
     const [formFname, setFormFname] = useState("");
@@ -12,146 +19,269 @@ const Adduser = () => {
     const [formMail, setFormMail] = useState("");
     const [formDate, setFormDate] = useState("");
     const [formPhone, setFormPhone] = useState("");
+    const [profileImage, setProfileImage] = useState(null);
+
+
+    // Image crop states
+    const [imageSrc, setImageSrc] = useState(null);
+    const [crop, setCrop] = useState({ x: 0, y: 0 });
+    const [zoom, setZoom] = useState(1);
+    const [croppedPixels, setCroppedPixels] = useState(null);
+    const [showCropper, setShowCropper] = useState(false);
+
+    const fileRef = useRef(null);
+
+
+    // Image Selection
+
+    // ---------------- IMAGE SELECTION ----------------
+    const onImageSelect = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = () => {
+            setImageSrc(reader.result);
+            setShowCropper(true);
+        };
+        reader.readAsDataURL(file);
+    };
+
+    const onCropComplete = (_, croppedAreaPixels) => {
+        setCroppedPixels(croppedAreaPixels);
+    };
+
+    const saveCroppedImage = async () => {
+        const croppedFile = await getCroppedImg(imageSrc, croppedPixels);
+        setProfileImage(croppedFile);
+        setShowCropper(false);
+    };
+
+
+
+
 
     const [confirmation, setConfirmation] = useState("");
     const [isError, setIsError] = useState(false);
 
+
     const formReset = () => {
         setFormUsername("");
-            setFormFname("");
-            setFormGender("");
-            setFormMail("");
-            setFormDate("");
-            setFormPhone("");
+        setFormFname("");
+        setFormGender("");
+        setFormMail("");
+        setFormDate("");
+        setFormPhone("");
+        setProfileImage(null);
+        if (fileRef.current) {
+            fileRef.current.value = "";
+        }
     }
 
-    const onUserSubmit = (e) => {
+    const onUserSubmit = async (e) => {
         e.preventDefault();
-        axios.post('/user/adduser', {
-            username: formUsername,
-            fname: formFname,
-            gender: formGender,
-            mail: formMail,
-            dob: formDate,
-            phone: formPhone
-        }).then(response => {
+
+        const formData = new FormData();
+        formData.append("username", formUsername);
+        formData.append("fname", formFname);
+        formData.append("gender", formGender);
+        formData.append("mail", formMail);
+        formData.append("dob", formDate);
+        formData.append("phone", formPhone);
+
+        if (profileImage) {
+            formData.append("profileImage", profileImage);
+        }
+
+        try {
+            await axios.post("/user/adduser", formData, {
+                headers: { "Content-Type": "multipart/form-data" },
+                withCredentials: true
+            });
+
+            setConfirmation("User Added Successfully");
             setIsError(false);
-            console.log(response.data);
-            setConfirmation("User Added Success");
             setFormUsername("");
             setFormFname("");
             setFormGender("");
             setFormMail("");
             setFormDate("");
             setFormPhone("");
-                        
-        }).catch(error => {
-            console.log(error);
+            formReset();
+
+        } catch (error) {
             setIsError(true);
-            setConfirmation("Failed to add User. Please try again.");
-        });
-
-
-        
-
+            if (error && error.response.status === 401) {
+                setConfirmation("Failed to add User! You Are Unauthorized !");
+            }
+            else {
+                setConfirmation("Failed to add User. Please try again.");
+            }
+        }
     };
 
     return (
         <>
-            <h1 className="text-center">User Form</h1>
-           <Navbar/>
+            <div className="px-2">
+                <h1 className="text-center my-3">Add Users</h1>
+                <Navbar />
 
-            <div className="container" >
+                <div className="container" >
+                    <br />
 
-                <form onSubmit={onUserSubmit}  >
+                    <form onSubmit={onUserSubmit} className="container">
 
-                    {/* Alert */}
+                        {/* ALERT */}
+                        {confirmation && (
+                            <div className={`alert ${isError ? "alert-danger" : "alert-success"} text-center`}>
+                                {confirmation}
+                            </div>
+                        )}
 
-                    <div className="form-row ">
-                        <div className="col-md-12 mb-3">
-                            {
-                                confirmation && isError==true 
-                                ?
-                                    <p className="alert alert-danger text-center">{confirmation}</p>
-                                :
-                                (confirmation && isError==false 
-                                    ?
-                                    <p className="alert alert-success text-center">{confirmation}</p>
-                                    : 
-                                    null
-                                )
-                            }
-                            {/* {confirmation && <p className="alert alert-success text-center">{confirmation}</p>} */}
+                        <div className="row g-3">
+
+                            {/* Username */}
+                            <div className="col-12 col-md-6">
+                                <label className="form-label">Username</label>
+                                <input
+                                    type="text"
+                                    className="form-control"
+                                    placeholder="Enter username"
+                                    value={formUsername}
+                                    onChange={(e) => setFormUsername(e.target.value)}
+                                    required
+                                />
+                            </div>
+
+                            {/* Full Name */}
+                            <div className="col-12 col-md-6">
+                                <label className="form-label">Full Name</label>
+                                <input
+                                    type="text"
+                                    className="form-control"
+                                    placeholder="Enter full name"
+                                    value={formFname}
+                                    onChange={(e) => setFormFname(e.target.value)}
+                                    required
+                                />
+                            </div>
+
+                            {/* Gender */}
+                            <div className="col-12 col-md-6">
+                                <label className="form-label">Gender</label>
+                                <select
+                                    className="form-select"
+                                    value={formGender}
+                                    onChange={(e) => setFormGender(e.target.value)}
+                                    required
+                                >
+                                    <option value="">Select Gender</option>
+                                    <option value="male">Male</option>
+                                    <option value="female">Female</option>
+                                    <option value="prefer not to answer">Prefer not to answer</option>
+                                </select>
+                            </div>
+
+                            {/* Email */}
+                            <div className="col-12 col-md-6">
+                                <label className="form-label">Email</label>
+                                <input
+                                    type="email"
+                                    className="form-control"
+                                    placeholder="name@example.com"
+                                    value={formMail}
+                                    onChange={(e) => setFormMail(e.target.value)}
+                                    required
+                                />
+                            </div>
+
+                            {/* Phone */}
+                            <div className="col-12 col-md-6">
+                                <label className="form-label">Phone</label>
+                                <input
+                                    type="tel"
+                                    className="form-control"
+                                    placeholder="Enter phone"
+                                    maxLength="10"
+                                    value={formPhone}
+                                    onChange={(e) => setFormPhone(e.target.value)}
+                                    required
+                                />
+                            </div>
+
+                            {/* DOB */}
+                            <div className="col-12 col-md-6">
+                                <label className="form-label">Date of Birth</label>
+                                <input
+                                    type="date"
+                                    className="form-control"
+                                    value={formDate}
+                                    onChange={(e) => setFormDate(e.target.value)}
+                                    required
+                                />
+                            </div>
+
+                            {/* Profile Image (FULL WIDTH) */}
+                            <div className="col-12">
+                                <label className="form-label">Profile Image</label>
+                                <input
+                                    type="file"
+                                    className="form-control"
+                                    accept="image/*"
+                                    onChange={onImageSelect}
+                                    required
+                                />
+                            </div>
+
+                            {/* BUTTONS */}
+                            <div className="col-12 text-center mt-3">
+                                <button type="submit" className="btn btn-primary me-2">
+                                    Submit
+                                </button>
+                                <button type="button" className="btn btn-danger" onClick={formReset}>
+                                    Clear
+                                </button>
+                            </div>
+
                         </div>
-                    </div>
+                    </form>
 
-                    {/* <!-- User Name --> */}
-                    <div className="form-row">
 
-                        <div className="col-md-12 mb-1">
-                            <label htmlFor="username" className="form-label">Username</label>
-                            <input type="text" className="form-control" name="uname" id="username" placeholder="Enter your username" 
-                            minLength="5" maxLength="18" pattern="[a-z0-9]+" value={formUsername} onChange={(e) => setFormUsername(e.target.value)} required />
+                    {/* ----------- CROPPER MODAL ----------- */}
+                    {showCropper && (
+                        <div className="cropper-overlay">
+                            <div className="cropper-container">
+                                <Cropper
+                                    image={imageSrc}
+                                    crop={crop}
+                                    zoom={zoom}
+                                    aspect={1}
+                                    onCropChange={setCrop}
+                                    onZoomChange={setZoom}
+                                    onCropComplete={onCropComplete}
+                                />
+
+                                <div className="cropper-actions">
+                                    <button
+                                        type="button"
+                                        className="btn btn-success"
+                                        onClick={saveCroppedImage}
+                                    >
+                                        Crop & Save
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        className="btn btn-danger ms-2"
+                                        onClick={() => setShowCropper(false)}
+                                    >
+                                        Cancel
+                                    </button>
+                                </div>
+                            </div>
                         </div>
-
-                        {/* <!-- Full Name --> */}
-                        <div className="col-md-12 mb-1">
-                            <label htmlFor="fullName" className="form-label">Full Name</label>
-                            <input type="text" className="form-control" name="fname" id="fullName" placeholder="Enter your full name"
-                            minLength="3" maxLength="35" pattern="[A-Z a-z]+" value={formFname} onChange={(e) => setFormFname(e.target.value)} required />
-                        </div>
-
-                    </div>
-
-                    <div className="form-row">
-
-                        {/* gender */}
-                        <div className="col-md-12 mb-1">
-                            <label htmlFor="gender-select">Gender</label>
-                            <select name="gender" onChange={(e) => setFormGender(e.target.value)} className="form-select" id="gender-select">
-                                <option value="" >Select Gender</option>
-                                <option value="male" onChange={(e) => setFormGender(e.target.value)} >Male</option>
-                                <option value="female" onChange={(e) => setFormGender(e.target.value)}>Female</option>
-                                <option value="prefer not to answer" onChange={(e) => setFormGender(e.target.value)}>Prefer not to answer</option>
-                            </select>
-                        </div>
-
-
-                        {/* <!-- Email --> */}
-                        <div className="col-md-12 mb-1">
-                            <label htmlFor="email" className="form-label">Email address</label>
-                            <input type="email" className="form-control" name="email" id="email" placeholder="name@example.com" 
-                            maxLength="30" value={formMail} onChange={(e) => setFormMail(e.target.value)} required />
-                        </div>
-
-                    </div>
-
-                    <div className="form-row">
-
-                        {/* <!-- Phone Number --> */}
-                        <div className="col-md-12 mb-1">
-                            <label htmlFor="phone" className="form-label">Phone Number</label>
-                            <input type="tel" className="form-control" name="phone" id="phone" placeholder="Enter your phone number"
-                            minLength="6" maxLength="10" value={formPhone} onChange={(e) => setFormPhone(e.target.value)} required />
-                        </div>
-
-                        {/* <!-- Date of Birth --> */}
-                        <div className="col-md-12 mb-1">
-                            <label htmlFor="dob" className="form-label">Date of Birth</label>
-                            <input type="date" className="form-control" name="dob" id="dob" value={formDate} onChange={(e) => setFormDate(e.target.value)} required />
-                        </div>
-
-                    </div>
-
-                    <div className="form-row">
-
-                        {/* <!-- Submit Button --> */}
-                        <div className="col-md-12 mb-1">
-                            <input type="submit" value="Submit" className="btn btn-primary" />&nbsp;
-                            <button type="button" className="btn btn-danger" onClick={() => formReset()}>Clear Form</button>
-                        </div>
-                    </div>
-                </form>
+                    )}
+                </div>
             </div>
         </>
 

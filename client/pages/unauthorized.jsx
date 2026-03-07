@@ -1,10 +1,11 @@
 import { Link } from "react-router-dom";
-import Navbar from "./Navbar";
+import Navbar from "../components/Navbar";
 
 
 const Unauthorized = () => {
   return (
     <>
+<div className="px-2">
       <h1 className="text-center">Oops ! Error !</h1>
     <Navbar/>
     <div className="d-flex justify-content-center align-items-center ">
@@ -17,6 +18,7 @@ const Unauthorized = () => {
           Go back to Login
         </Link>
       </div>
+    </div>
     </div>
   </>
   );
