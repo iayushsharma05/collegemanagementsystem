@@ -3,7 +3,7 @@ import "../src/assets/index.css";
 
 import StaffProfile from "./StaffProfile";
 import Addnewstudent from "./Addnewstudent";
-import MyClasses from "./Myclasses";
+import MyClasses from "./MyClasses";
 import AttendenceMark from "./AttendenceMark";
 import StaffTimetable from "./StaffTimetable";
 import MySubjects from "./MySubjcts";
