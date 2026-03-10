@@ -85,50 +85,50 @@ const ApplyLeave = () => {
 
   return (
 
-    <div className="container mt-4">
+    <div className="container-fluid px-2 px-md-3 mt-3">
 
-      <ToastContainer position="top-center"/>
+      <ToastContainer position="top-center" />
 
       <div className="row justify-content-center">
 
-        <div className="col-lg-6 col-md-8">
+        <div className="col-12 col-md-8 col-lg-6">
 
-          {/* Leave Balance */}
+          {/* ================= Leave Balance ================= */}
 
-          <div className="card shadow-sm mb-4">
+          <div className="card shadow-sm mb-3">
 
-            <div className="card-header bg-dark text-white">
-              <h5 className="mb-0">Leave Balance</h5>
+            <div className="card-header bg-dark text-white text-center">
+              Leave Balance
             </div>
 
             <div className="card-body">
 
-              <div className="row text-center">
+              <div className="row text-center g-2">
 
                 <div className="col-4">
-                  <div className="p-2 border rounded">
-                    <h6>Total</h6>
-                    <h4 className="text-primary">
+                  <div className="border rounded p-2 h-100">
+                    <small className="text-muted">Total</small>
+                    <h5 className="text-primary m-0">
                       {balance.total}
-                    </h4>
+                    </h5>
                   </div>
                 </div>
 
                 <div className="col-4">
-                  <div className="p-2 border rounded">
-                    <h6>Used</h6>
-                    <h4 className="text-warning">
+                  <div className="border rounded p-2 h-100">
+                    <small className="text-muted">Used</small>
+                    <h5 className="text-warning m-0">
                       {balance.used}
-                    </h4>
+                    </h5>
                   </div>
                 </div>
 
                 <div className="col-4">
-                  <div className="p-2 border rounded ">
-                    <h6>Remaining</h6>
-                    <h4 className="text-success">
+                  <div className="border rounded p-2 h-100">
+                    <small className="text-muted">Remaining</small>
+                    <h5 className="text-success m-0">
                       {balance.remaining}
-                    </h4>
+                    </h5>
                   </div>
                 </div>
 
@@ -138,12 +138,12 @@ const ApplyLeave = () => {
 
           </div>
 
-          {/* Apply Leave Form */}
+          {/* ================= Apply Leave ================= */}
 
           <div className="card shadow">
 
-            <div className="card-header bg-success text-white">
-              <h5 className="mb-0">Apply Leave</h5>
+            <div className="card-header bg-success text-white text-center">
+              Apply Leave
             </div>
 
             <div className="card-body">
@@ -151,7 +151,8 @@ const ApplyLeave = () => {
               <form onSubmit={applyLeave}>
 
                 <div className="mb-3">
-                  <label className="form-label">
+
+                  <label className="form-label small">
                     From Date
                   </label>
 
@@ -163,10 +164,12 @@ const ApplyLeave = () => {
                     onClick={(e) => e.target.showPicker()}
                     required
                   />
+
                 </div>
 
                 <div className="mb-3">
-                  <label className="form-label">
+
+                  <label className="form-label small">
                     To Date
                   </label>
 
@@ -178,11 +181,12 @@ const ApplyLeave = () => {
                     onClick={(e) => e.target.showPicker()}
                     required
                   />
+
                 </div>
 
                 <div className="mb-3">
 
-                  <label className="form-label">
+                  <label className="form-label small">
                     Reason
                   </label>
 

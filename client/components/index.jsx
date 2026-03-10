@@ -1,408 +1,404 @@
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import axios from "axios";
-import { useState } from 'react';
-import { ToastContainer, toast } from 'react-toastify';
-import '../src/assets/index.css';
+import { useState } from "react";
+import { ToastContainer, toast } from "react-toastify";
+import "../src/assets/index.css";
 import Navbar from "./Navbar";
-
 
 const Index = () => {
 
     const navigate = useNavigate();
+
+    const [step, setStep] = useState(1);
+
     const [authusername, setauthusername] = useState("");
+    const [authname, setauthname] = useState("");
     const [authmail, setauthmail] = useState("");
     const [authphone, setauthphone] = useState("");
     const [authdob, setauthdob] = useState("");
     const [authgender, setauthgender] = useState("");
     const [authaddress, setauthaddress] = useState("");
     const [authcourse, setauthcourse] = useState("");
-    const [authsemester, setauthsemester] = useState("");
-    const [authrno, setauthrno] = useState("");
-
-
 
     const [authpassword, setauthpassword] = useState("");
-
-
     const [authcpassword, setauthcpassword] = useState("");
-    const [existingmessage, setexistingmessage] = useState("");
-    const [passwordMismatchError, setPasswordMismatchError] = useState(true);
-    const [passwordMismatchMessage, setPasswordMismatchMessage] = useState("");
-    const [authconfirmation, setauthconfirmation] = useState("");
-    const [showPassword, setShowPassword] = useState(false);
 
+    const [documents, setDocuments] = useState(null);
+    const [photo, setPhoto] = useState(null);
+
+    const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
 
     const togglePasswordVisibility = () => {
         setShowPassword(!showPassword);
     };
 
+    const nextStep = () => setStep(step + 1);
+    const prevStep = () => setStep(step - 1);
 
     const onUserAuth = (e) => {
+
         e.preventDefault();
         setLoading(true);
 
+        if (authpassword !== authcpassword) {
+            toast.error("Password Mismatched!");
+            setLoading(false);
+            return;
+        }
 
-        if (authpassword == authcpassword) {
-            axios.post('/user/signupuser', {
-                usernameauth: authusername,
-                mailauth: authmail,
-                phoneauth: authphone,
-                dobauth: authdob,
-                genderauth: authgender,
-                addressauth: authaddress,
-                courseauth: authcourse,
-                semesterauth: authsemester,
-                passwordauth: authpassword,
-                rnoauth:authrno,
+        const formData = new FormData();
 
+        formData.append("usernameauth", authusername);
+        formData.append("nameauth", authname);
+        formData.append("mailauth", authmail);
+        formData.append("phoneauth", authphone);
+        formData.append("dobauth", authdob);
+        formData.append("genderauth", authgender);
+        formData.append("addressauth", authaddress);
+        formData.append("courseauth", authcourse);
+        formData.append("semesterauth", 1);
+        formData.append("passwordauth", authpassword);
 
-            }).then(response => {
-                setauthusername("");
-                setauthmail("");
-                setauthphone("");
-                setauthdob(""),
-                setauthgender(""),
-                setauthaddress("");
-                setauthcourse("");
-                setauthsemester("");
-                setauthrno("");
-                setauthpassword("");
-                setauthcpassword("");
-                setPasswordMismatchError(false);
-                console.log(response);
-                setauthconfirmation("Success to Register !");
-                setPasswordMismatchMessage("");
-                toast.success("Success to Register !");
-                setLoading(false);
+        if (documents) formData.append("documents", documents);
+        if (photo) formData.append("photo", photo);
+
+        axios.post("/user/signupuser", formData)
+
+            .then(response => {
+
+                toast.success("Success to Register ! Wait for admin approval. !");
+                console.log(response.data);
+
                 setTimeout(() => {
                     navigate("/login");
                 }, 1500);
-            }).catch(error => {
-                setPasswordMismatchError(true);
-                toast.error(error.response.data.message);
-                setexistingmessage(error.response.data.message);
-                setPasswordMismatchMessage("");
+
                 setLoading(false);
+                console.log("Signup Response:");
+
+            }).catch(error => {
+
+                toast.error(error.response?.data?.message || "Error");
+                setLoading(false);
+
             });
 
-        }
-        else {
-            setPasswordMismatchError(true);
-            setPasswordMismatchMessage("Password Mismatched! Please enter Same password! ");
-            setexistingmessage(" ");
-            toast.error("Password Mismatched! Please enter Same password! ");
-            setauthconfirmation("");
-
-            setLoading(false);
-        }
     };
-
-    const resetform = () => {
-        setauthusername("");
-        setauthmail("");
-        setauthphone("");
-        setauthdob("");
-        setauthgender("");
-        setauthaddress("");
-        setauthcourse("");
-        setauthsemester("");
-        setauthpassword("");
-        setauthcpassword("");
-        setauthconfirmation("");
-        setexistingmessage("");
-        setPasswordMismatchError(true);
-    }
-
-
 
 
     return (
+
         <>
             <div className="px-2 min-vh-100">
-                <h2 className="text-center ">Signup Here !</h2>
+
+                <h2 className="text-center">Signup Here !</h2>
+
                 <Navbar />
-
+ 
                 <section className="container py-5">
-                    <div className="row justify-content-center align-items-center">
 
-                        <div className="col-12 col-md-10 col-lg-9 col-xl-8">
-                            <div className="card shadow-lg border-0 rounded-4 overflow-hidden">
+                    <div className="row justify-content-center">
 
-                                {/* Header */}
-                                <div className="bg-success text-white text-center py-4">
-                                    <h2 className="fw-bold mb-0">Create an Account</h2>
-                                    <small className="opacity-75">
-                                        Join us and get started today
-                                    </small>
+                        <div className="col-lg-8 ">
+ 
+                            <div className="card shadow-lg border-0 rounded-5">
+
+                                <div className="bg-primary text-white text-center rounded-top p-4">
+                                    <h2>Create Student Account</h2>
                                 </div>
 
-                                <div className="card-body p-4 p-md-5">
+                                <div className="card-body p-4">
 
                                     <ToastContainer position="top-center" />
 
-                                    {
-                                        passwordMismatchMessage === "" &&
-                                            authconfirmation === "" &&
-                                            existingmessage === ""
-                                            ? null
-                                            : (
-                                                passwordMismatchError === true
-                                                    ? (
-                                                        <div className="alert alert-danger text-center py-2">
-                                                            {authconfirmation}{passwordMismatchMessage}{existingmessage}
-                                                        </div>
-                                                    )
-                                                    : (
-                                                        <div className="alert alert-success text-center py-2">
-                                                            {authconfirmation}
-                                                        </div>
-                                                    )
-                                            )
-                                    }
+                                    {/* STEP INDICATOR */}
+
+                                    <div className="text-center mb-4">
+
+                                        <span className={step >= 1 ? "badge bg-primary me-2" : "badge bg-secondary me-2"}>1</span>
+                                        Personal Info
+
+                                        <span className="mx-2">→</span>
+
+                                        <span className={step >= 2 ? "badge bg-primary me-2" : "badge bg-secondary me-2"}>2</span>
+                                        Documents
+
+                                        <span className="mx-2">→</span>
+
+                                        <span className={step >= 3 ? "badge bg-primary me-2" : "badge bg-secondary me-2"}>3</span>
+                                        Photo
+
+                                    </div>
 
                                     <form onSubmit={onUserAuth}>
 
                                         <div className="row g-3">
 
-                                            {/* Username */}
-                                            <div className="col-12 col-md-6">
-                                                <input
-                                                    type="text"
-                                                    className="form-control form-control-lg"
-                                                    placeholder="Username"
-                                                    minLength="2"
-                                                    maxLength="16"
-                                                    required
-                                                    value={authusername}
-                                                    onChange={(e) => setauthusername(e.target.value)}
-                                                    disabled={loading}
-                                                />
-                                            </div>
+                                            {/* STEP 1 */}
 
-                                            {/* Email */}
-                                            <div className="col-12 col-md-6">
-                                                <input
-                                                    type="email"
-                                                    className="form-control form-control-lg"
-                                                    placeholder="Email Address"
-                                                    required
-                                                    value={authmail}
-                                                    onChange={(e) => setauthmail(e.target.value)}
-                                                    disabled={loading}
-                                                />
-                                            </div>
+                                            {step === 1 && (
 
-                                            {/* Phone */}
-                                            <div className="col-12 col-md-6">
-                                                <input
-                                                    type="tel"
-                                                    className="form-control form-control-lg"
-                                                    placeholder="Phone Number"
-                                                    required
-                                                    value={authphone}
-                                                    maxLength={10}
-                                                    onChange={(e) => setauthphone(e.target.value)}
-                                                    disabled={loading}
-                                                />
-                                            </div>
+                                                <>
 
-                                            {/* DOB */}
-                                            <div className="col-12 col-md-6">
-                                                <input
-                                                    type="date"
-                                                    className="form-control form-control-lg text-secondary"
-                                                    required
-                                                    value={authdob}
-                                                    onChange={(e) => setauthdob(e.target.value)}
-                                                    disabled={loading}
-                                                />
-                                            </div>
+                                                    <div className="col-md-6">
+                                                        <input
+                                                            type="text"
+                                                            className="form-control form-control-lg"
+                                                            placeholder="Username"
+                                                            required
+                                                            value={authusername}
+                                                            onChange={(e) => setauthusername(e.target.value)}
+                                                        />
+                                                    </div>
 
-                                            {/* Gender */}
-                                            <div className="col-12 col-md-6">
-                                                <select
-                                                    className="form-select form-select-lg text-secondary"
-                                                    value={authgender}
-                                                    onChange={(e) => setauthgender(e.target.value)}
-                                                    required
-                                                >
-                                                    <option value="" disabled hidden>
-                                                        Select Gender
-                                                    </option>
-                                                    <option value="male">Male</option>
-                                                    <option value="female">Female</option>
-                                                    <option value="-">
-                                                        Prefer not to answer
-                                                    </option>
-                                                </select>
-                                            </div>
+                                                    <div className="col-md-6">
+                                                        <input
+                                                            type="text"
+                                                            className="form-control form-control-lg"
+                                                            placeholder="Enter Your Name"
+                                                            required
+                                                            value={authname}
+                                                            onChange={(e) => setauthname(e.target.value)}
+                                                        />
+                                                    </div>
 
-                                            {/* address */}
-                                             <div className="col-12 col-md-6">
-                                                <textarea
-                                                    type="text"
-                                                    className="form-control form-control-lg"
-                                                    placeholder="Address"
-                                                    required
-                                                    maxLength={180}
-                                                    rows={1}
-                                                    value={authaddress}
-                                                    onChange={(e) => setauthaddress(e.target.value)}
-                                                    disabled={loading}
-                                                />
-                                            </div>
+                                                    <div className="col-md-6">
+                                                        <input
+                                                            type="mail"
+                                                            className="form-control form-control-lg"
+                                                            placeholder="Email"
+                                                            required
+                                                            value={authmail}
+                                                            onChange={(e) => setauthmail(e.target.value)}
+                                                        />
+                                                    </div>
 
+                                                    <div className="col-md-6">
+                                                        <input
+                                                            type="tel"
+                                                            className="form-control form-control-lg"
+                                                            placeholder="Phone"
+                                                            maxLength={10}
+                                                            required
+                                                            value={authphone}
+                                                            onChange={(e) => setauthphone(e.target.value)}
+                                                        />
+                                                    </div>
 
+                                                    <div className="col-md-6">
+                                                        <input
+                                                            type="date"
+                                                            className="form-control form-control-lg"
+                                                            required
+                                                            value={authdob}
+                                                            onChange={(e) => setauthdob(e.target.value)}
+                                                        />
+                                                    </div>
 
+                                                    <div className="col-md-6">
+                                                        <select
+                                                            className="form-select form-select-lg"
+                                                            value={authgender}
+                                                            onChange={(e) => setauthgender(e.target.value)}
+                                                            required
+                                                        >
+                                                            <option value="">Select Gender</option>
+                                                            <option value="male">Male</option>
+                                                            <option value="female">Female</option>
+                                                        </select>
+                                                    </div>
 
-                                            {/* Course */}
-                                            <div className="col-12 col-md-6">
-                                                <select
-                                                    className="form-select form-select-lg text-secondary"
-                                                    value={authcourse}
-                                                    onChange={(e) => setauthcourse(e.target.value)}
-                                                    required
-                                                >
-                                                    <option value="" disabled hidden>
-                                                        Select Course
-                                                    </option>
-                                                    <option value="BA">BA</option>
-                                                    <option value="BCA">BCA</option>
-                                                    <option value="BCOM">BCOM</option>
-                                                    <option value="B.SC">B.sc</option>
-                                                    <option value="Bioinfo">Bio Info</option>
-                                                    <option value="B.voc">B. Voc</option>
-                                                    <option value="M.SC">M.sc</option>
-                                                    <option value="MCA">MCA</option>
-                                                    <option value="M.Com">MCOM</option>
+                                                    <div className="col-md-6">
+                                                        <textarea
+                                                            className="form-control form-control-lg"
+                                                            placeholder="Address"
+                                                            required
+                                                            rows={1}
+                                                            value={authaddress}
+                                                            onChange={(e) => setauthaddress(e.target.value)}
+                                                        />
+                                                    </div>
 
-                                                </select>
-                                            </div>
-
-                                             {/* semester */}
-                                            <div className="col-12 col-md-6">
-                                                <select
-                                                    className="form-select form-select-lg text-secondary"
-                                                    value={authsemester}
-                                                    onChange={(e) => setauthsemester(e.target.value)}
-                                                    required
-                                                >
-                                                    <option value="" disabled hidden>
-                                                        Select Semester
-                                                    </option>
-                                                    <option value="1">1st</option>
-                                                    <option value="2">2nd</option>
-                                                    <option value="3">3rd</option>     
-                                                    <option value="4">4th</option>
-                                                    <option value="5">5th</option>
-                                                    <option value="6">6th</option>
-                                                    
-                                                </select>
-                                            </div>
+                                                    <div className="col-md-6">
+                                                        <select
+                                                            className="form-select form-select-lg"
+                                                            value={authcourse}
+                                                            onChange={(e) => setauthcourse(e.target.value)}
+                                                            required
+                                                        >
+                                                            <option value="">Select Course</option>
+                                                            <option value="BA">BA</option>
+                                                            <option value="BCA">BCA</option>
+                                                            <option value="BCOM">BCOM</option>
+                                                            <option value="B.SC">B.SC</option>
+                                                            <option value="Bioinfo">Bio Info</option>
+                                                            <option value="MCA">MCA</option>
+                                                            <option value="M.SC">M.SC</option>
+                                                        </select>
+                                                    </div>
 
 
-                                            
-                                            {/* Password */}
-                                            <div className="col-12 col-md-6">
-                                                <input
-                                                    type={showPassword ? "text" : "password"}
-                                                    className="form-control form-control-lg"
-                                                    placeholder="Password"
-                                                    required
-                                                    value={authpassword}
-                                                    onChange={(e) => setauthpassword(e.target.value)}
-                                                    pattern="(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{8,}"
-                                                    title="Must contain at least one number and one uppercase and lowercase letter, and at least 8 or more characters"
+                                                    {/* Password */}
 
-                                                    disabled={loading}
-                                                />
-                                            </div>
+                                                    <div className="col-md-6">
+                                                        <input
+                                                            type={showPassword ? "text" : "password"}
+                                                            className="form-control form-control-lg"
+                                                            placeholder="Password"
+                                                            required
+                                                            value={authpassword}
+                                                            onChange={(e) => setauthpassword(e.target.value)}
+                                                        />
+                                                    </div>
 
-                                            {/* Confirm Password */}
-                                            <div className="col-12 col-md-6">
-                                                <input
-                                                    type={showPassword ? "text" : "password"}
-                                                    className="form-control form-control-lg"
-                                                    placeholder="Confirm Password"
-                                                    required
-                                                    value={authcpassword}
-                                                    onChange={(e) => setauthcpassword(e.target.value)}
-                                                    pattern="(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{8,}"
-                                                    title="Must contain at least one number and one uppercase and lowercase letter, and at least 8 or more characters"
+                                                    {/* Confirm Password */}
 
-                                                    disabled={loading}
-                                                />
-                                            </div>
+                                                    <div className="col-md-6">
+                                                        <input
+                                                            type={showPassword ? "text" : "password"}
+                                                            className="form-control form-control-lg"
+                                                            placeholder="Confirm Password"
+                                                            required
+                                                            value={authcpassword}
+                                                            onChange={(e) => setauthcpassword(e.target.value)}
+                                                        />
+                                                    </div>
+
+                                                    {/* Show Password Button */}
+
+                                                    <div className="col-12 text-end">
+
+                                                        <button
+                                                            type="button"
+                                                            className="btn btn-sm btn-outline-secondary"
+                                                            onClick={togglePasswordVisibility}
+                                                        >
+                                                            {showPassword ? "Hide Password" : "Show Password"}
+                                                        </button>
+
+                                                    </div>
+
+                                                </>
+
+                                            )}
+
+                                            {/* STEP 2 */}
+
+                                            {step === 2 && (
+
+                                                <div className="col-12">
+
+                                                    <p className="text-bold">Upload 12th Marksheet</p>
+                                                    <small className="text-bold">
+                                                        Please upload all required documents.
+                                                    </small>
+
+                                                    <input
+                                                        type="file"
+                                                        className="form-control"
+                                                        onChange={(e) => setDocuments(e.target.files[0])}
+                                                    />
+
+                                                </div>
+
+                                            )}
+
+                                            {/* STEP 3 */}
+
+                                            {step === 3 && (
+
+                                                <div className="col-12">
+                                                    <label className="form-label">Upload Passport Photo</label>
+                                                    <input
+                                                        type="file"
+                                                        className="form-control"
+                                                        accept="image/*"
+                                                        capture="enviorment"
+                                                        onChange={(e) => setPhoto(e.target.files[0])}
+                                                    />
+                                                </div>
+
+
+                                            )}
 
                                         </div>
 
-                                        {/* Show / Hide Password */}
-                                        <div className="text-end mt-2">
-                                            <button
-                                                type="button"
-                                                className="btn btn-sm btn-outline-secondary"
-                                                onClick={togglePasswordVisibility}
-                                            >
-                                                {showPassword ? "Hide Passwords" : "Show Passwords"}
-                                            </button>
-                                        </div>
+                                        {/* BUTTONS */}
 
-                                        {/* Buttons */}
-                                        <div className="d-grid gap-3 d-md-flex justify-content-md-center mt-4">
-                                            <button
-                                                type="submit"
-                                                className="btn btn-success btn-lg px-5"
-                                                disabled={loading}
-                                            >
-                                                {loading ? (
-                                                    <>
-                                                        <span className="spinner-border spinner-border-sm me-2"></span>
-                                                        Registering...
-                                                    </>
-                                                ) : (
-                                                    "Register"
-                                                )}
-                                            </button>
+                                        <div className="text-center mt-4">
 
-                                            <button
-                                                type="reset"
-                                                onClick={resetform}
-                                                className="btn btn-outline-danger btn-lg px-5"
-                                            >
-                                                Clear
-                                            </button>
+                                            {step > 1 && (
+
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-secondary me-3"
+                                                    onClick={prevStep}
+                                                >
+                                                    Back
+                                                </button>
+
+                                            )}
+
+                                            {step < 3 && (
+
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-primary"
+                                                    onClick={nextStep}
+                                                >
+                                                    Next
+                                                </button>
+
+                                            )}
+
+                                            {step === 3 && (
+
+                                                <button
+                                                    type="submit"
+                                                    className="btn btn-success"
+                                                    disabled={loading}
+                                                >
+                                                    {loading ? "Registering..." : "Register"}
+                                                </button>
+
+                                            )}
+
                                         </div>
 
                                     </form>
+
                                     <div className="text-center mt-4">
-                                        <small>
-                                            Already Registered ?{" "}
-                                            <a href="/login" className="fw-semibold text-decoration-none">
+                                        <small className="">
+                                            Already Signup?{" "}
+                                            <a href="/login" className="fw-semibold text-decoration-none text-success">
                                                 Login
                                             </a>
                                         </small>
-                                    </div>
-
-                                     <div className="text-center mt-4">
-                                        <small>
-                                            SignIn As Staff ?{" "}
-                                            <a href="/staffsignup" className="fw-semibold text-decoration-none">
-                                                Staff SignUp
+                                        <br />
+                                        <small className="">
+                                            Signup As a Staff  ?{" "}
+                                            <a href="/staffsignup" className="fw-semibold text-decoration-none text-success">
+                                                Staff Signup
                                             </a>
                                         </small>
                                     </div>
 
                                 </div>
+
+
                             </div>
+
                         </div>
 
                     </div>
+
                 </section>
+
             </div>
 
         </>
-    )
-}
+    );
+};
 
-export default Index
+export default Index;

@@ -6,7 +6,7 @@ const api = axios.create({
 });
 
 // Public routes (NO redirect)
-const PUBLIC_ROUTES = ["/","/staffsignup", "/login", "/unauthorized","/stafflist"];
+const PUBLIC_ROUTES = ["/","/staffsignup", "/login", "/unauthorized","/stafflist","/forgetpassword"];
 
 api.interceptors.response.use(
   (response) => response,

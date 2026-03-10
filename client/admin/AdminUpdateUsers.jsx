@@ -175,6 +175,7 @@ const AdminUpdateUsers = () => {
                             className="form-control mb-3"
                             placeholder="Semester"
                             value={formData.semester || ""}
+                            disabled={!formData.semester}
                             onChange={(e) =>
                                 setFormData({ ...formData, semester: e.target.value })
                             }

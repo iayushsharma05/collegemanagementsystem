@@ -8,6 +8,11 @@ const Counter = require("./counter");
 const SALT_I = 10;
 
 const userSchema = mongoose.Schema({
+    name: {
+        type: String,
+        required: true,
+        trim: true
+    },
     uname: {
         type: String,
         required: true,
@@ -81,8 +86,8 @@ const userSchema = mongoose.Schema({
     },
     status: {
         type: String,
-        enum: ["active", "graduated"],
-        default: "active"
+        enum: ["active", "graduated","pending","rejected"],
+        default: "pending"
     },
 
     assignedStaff: {
@@ -90,15 +95,52 @@ const userSchema = mongoose.Schema({
         ref: "Userauth",
         default: null
     },
+    otp: {
+        type: String,
+        default: null
+    },
 
+    otpExpire: {
+        type: Date,
+        default: null
+    },
+    otpAttempts: {
+        type: Number,
+        default: 0
+    },
+
+    otpBlockedUntil: {
+        type: Date,
+        default: null
+    },
+    forgotPasswordCount: {
+        type: Number,
+        default: 0
+    },
+
+    forgotPasswordDate: {
+        type: Date,
+        default: null
+    }, 
+    
+    documents: {
+        type: String,
+        default: ""
+    },
+
+    photo: {
+        type: String,
+        default: ""
+  },
     assignedStudents: [
         {
             type: mongoose.Schema.Types.ObjectId,
             ref: "Userauth"
         }
     ]
-
-}, { timestamps: true });
+},
+    { timestamps: true }
+);
 
 
 userSchema.pre('save', async function (next) {

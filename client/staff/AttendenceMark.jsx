@@ -4,19 +4,13 @@ import { ToastContainer, toast } from "react-toastify";
 
 const StaffAttendance = () => {
 
-
-    const getLocalDate = () => {
-
+  const getLocalDate = () => {
     const today = new Date();
-
     const year = today.getFullYear();
     const month = String(today.getMonth() + 1).padStart(2, "0");
     const day = String(today.getDate()).padStart(2, "0");
-
     return `${year}-${month}-${day}`;
-
   };
-
 
   const [lectures, setLectures] = useState([]);
   const [students, setStudents] = useState([]);
@@ -24,12 +18,11 @@ const StaffAttendance = () => {
 
   const [loadingLectures, setLoadingLectures] = useState(true);
   const [loadingStudents, setLoadingStudents] = useState(false);
+  const [savingAttendance, setSavingAttendance] = useState(false);
 
   const [attendanceDate, setAttendanceDate] = useState(getLocalDate());
 
-  const [leaveStudents, setLeaveStudents] = useState([]);
-
-  // ================= FETCH LECTURES =================
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
     fetchLecturesByDate();
@@ -63,37 +56,21 @@ const StaffAttendance = () => {
 
   };
 
-  // ================= DATE NAVIGATION =================
-
   const goToYesterday = () => {
     const date = new Date(attendanceDate);
     date.setDate(date.getDate() - 1);
-    setAttendanceDate(
-      date.getFullYear() +
-      "-" +
-      String(date.getMonth() + 1).padStart(2, "0") +
-      "-" +
-      String(date.getDate()).padStart(2, "0")
-    );
+    setAttendanceDate(date.toISOString().split("T")[0]);
   };
 
   const goToTomorrow = () => {
     const date = new Date(attendanceDate);
     date.setDate(date.getDate() + 1);
-    setAttendanceDate(
-      date.getFullYear() +
-      "-" +
-      String(date.getMonth() + 1).padStart(2, "0") +
-      "-" +
-      String(date.getDate()).padStart(2, "0")
-    );
+    setAttendanceDate(date.toISOString().split("T")[0]);
   };
 
   const goToToday = () => {
     setAttendanceDate(getLocalDate());
   };
-
-  // ================= LOAD STUDENTS =================
 
   const loadStudents = async (lecture) => {
 
@@ -126,30 +103,35 @@ const StaffAttendance = () => {
           withCredentials: true
         }
       );
-
       const leaveRes = await axios.get(
         "http://localhost:3001/leave/today",
-        { withCredentials: true }
+        {
+          params: { date: attendanceDate },
+          withCredentials: true
+        }
       );
+      console.log(leaveRes);
 
       const leaveIds = leaveRes.data
-        .filter(l => l.role === "student")
-        .map(l => l.userId._id);
+        .map(l => l.userId?._id?.toString())
+        .filter(Boolean);
 
-      setLeaveStudents(leaveIds);
+      const previous = Array.isArray(attendanceRes.data.students)
+        ? attendanceRes.data.students
+        : [];
 
-      const previous = attendanceRes.data.students || [];
 
       const formattedStudents = studentsRes.data.map((s) => {
 
         const found = previous.find(
-          (p) => p.studentId === s._id
+          (p) => p.studentId?.toString() === s._id.toString()
         );
 
-        if (leaveIds.includes(s._id)) {
+        if (leaveIds.includes(s._id.toString())) {
+
 
           return {
-            studentId: s._id,
+            studentId: s._id.toString(),
             rollNo: s.rno,
             name: s.uname,
             status: "Leave"
@@ -158,7 +140,7 @@ const StaffAttendance = () => {
         }
 
         return {
-          studentId: s._id,
+          studentId: s._id.toString(),
           rollNo: s.rno,
           name: s.uname,
           status: found ? found.status : "Absent"
@@ -180,15 +162,12 @@ const StaffAttendance = () => {
 
   };
 
-  // ================= TOGGLE =================
-
   const toggleAttendance = (index, status) => {
 
     if (students[index].status === "Leave") return;
 
     const updated = [...students];
     updated[index].status = status;
-
     setStudents(updated);
 
   };
@@ -196,11 +175,8 @@ const StaffAttendance = () => {
   const markAllPresent = () => {
 
     const updated = students.map(s => {
-
       if (s.status === "Leave") return s;
-
       return { ...s, status: "Present" };
-
     });
 
     setStudents(updated);
@@ -210,22 +186,19 @@ const StaffAttendance = () => {
   const markAllAbsent = () => {
 
     const updated = students.map(s => {
-
       if (s.status === "Leave") return s;
-
       return { ...s, status: "Absent" };
-
     });
 
     setStudents(updated);
 
   };
 
-  // ================= SAVE ATTENDANCE =================
-
   const submitAttendance = async () => {
 
     try {
+
+      setSavingAttendance(true);
 
       await axios.post(
         "http://localhost:3001/staff/mark-attendance",
@@ -241,152 +214,160 @@ const StaffAttendance = () => {
 
       setStudents([]);
       setSelectedLecture(null);
+      setSearch("");
 
     } catch (error) {
 
       toast.error(error.response?.data?.message || "Error saving attendance");
 
+    } finally {
+
+      setSavingAttendance(false);
+
     }
 
   };
+
+  const filteredStudents = students.filter((s) =>
+    s.name.toLowerCase().includes(search.toLowerCase()) ||
+    s.rollNo.toString().includes(search)
+  );
 
   const dayName = new Date(attendanceDate)
     .toLocaleDateString("en-US", { weekday: "long" });
 
   return (
 
-    <div className="container py-5">
+    <div className="container py-4">
 
       <ToastContainer position="top-center" />
 
       {/* HEADER */}
 
-      <div
-        className="p-4 mb-5 text-white rounded-4 shadow-lg"
-        style={{
-          background: "linear-gradient(135deg,#667eea,#764ba2)"
-        }}
+      <div className="p-4 mb-4 text-white rounded-4 shadow"
+        style={{ background: "linear-gradient(135deg,#667eea,#764ba2)" }}
       >
-        <h2 className="fw-bold mb-1">📊 Staff Attendance</h2>
+        <h3 className="fw-bold">📊 Staff Attendance</h3>
         <small>Mark and manage class attendance easily</small>
       </div>
 
-
       {/* DATE NAVIGATION */}
 
-      <div className="d-flex flex-wrap align-items-center gap-2 mb-4">
+      <div className="d-flex flex-column flex-sm-row gap-2 mb-4">
 
-        <button className="btn btn-light shadow-sm" onClick={goToYesterday}>
-          ◀
-        </button>
+        <div className="d-flex gap-2">
 
-        <button className="btn btn-primary shadow-sm" onClick={goToToday}>
-          Today
-        </button>
+          <button className="btn btn-light" onClick={goToYesterday}>
+            ◀
+          </button>
 
-        <button className="btn btn-light shadow-sm" onClick={goToTomorrow}>
-          ▶
-        </button>
+          <button className="btn btn-primary" onClick={goToToday}>
+            Today
+          </button>
+
+          <button className="btn btn-light" onClick={goToTomorrow}>
+            ▶
+          </button>
+
+        </div>
 
         <input
           type="date"
-          className="form-control w-auto shadow-sm"
+          className="form-control"
           value={attendanceDate}
           onChange={(e) => setAttendanceDate(e.target.value)}
         />
 
       </div>
 
-
       {/* LECTURES */}
 
-      <div className="row g-4">
+      <div className="row g-3">
 
-        <h4 className="fw-bold">
-          Lectures
-        </h4>
+        <div className="col-12">
+          <h5 className="fw-bold">Lectures</h5>
+          <span className="badge bg-success">{dayName}</span>
+        </div>
 
-        <span className="text-bold">
-          {attendanceDate}
-          <br />
-          <span className="badge bg-success">
-            {dayName}
-          </span>
-        </span>
+        {loadingLectures ? (
 
-        {!loadingLectures && lectures.map((lec, i) => (
+          <div className="text-center py-5">
+            <div className="spinner-border text-primary"></div>
+            <p className="mt-2">Loading Lectures...</p>
+          </div>
 
-          <div key={i} className="col-md-4">
+        ) : (
 
-            <div
-              className="p-4 rounded-4 shadow-sm h-100"
-              style={{
-                border: "2px solid #f1f1f1"
-              }}
-            >
+          lectures.map((lec, i) => (
 
-              <h5 className="fw-bold text-primary mb-3">
-                {lec.subject}
-              </h5>
+            <div key={i} className="col-12 col-md-4">
 
-              <p className="mb-1">
-                🎓 Semester {lec.semester}
-              </p>
+              <div className="p-4 rounded-4 shadow-sm border">
 
-              <p className="mb-1">
-                ⏰ {lec.time}
-              </p>
+                <h5 className="fw-bold text-primary">{lec.subject}</h5>
 
-              <p className="mb-3">
-                🏫 Room {lec.roomNo}
-              </p>
+                <p className="mb-1">🎓 Semester {lec.semester}</p>
+                <p className="mb-1">⏰ {lec.time}</p>
+                <p className="mb-3">🏫 Room {lec.roomNo}</p>
 
-              <button
-                className="btn btn-primary w-100"
-                onClick={() => loadStudents(lec)}
-              >
-                Mark Attendance
-              </button>
+                <button
+                  className="btn btn-primary w-100"
+                  disabled={new Date(attendanceDate) > new Date()}
+                  onClick={() => loadStudents(lec)}
+                >
+                  Mark Attendance
+                </button>
+              </div>
 
             </div>
 
-          </div>
+          ))
 
-        ))}
+        )}
 
       </div>
 
-
-      {/* STUDENTS TABLE */}
+      {/* STUDENTS */}
 
       {selectedLecture && (
 
-        <div className="mt-5">
+        <div className="mt-4">
 
-          <div className="card border-0 shadow-lg rounded-4">
+          <div className="card shadow border-0 rounded-4">
 
-            <div
-              className="card-header text-white"
-              style={{
-                background: "linear-gradient(135deg,#667eea,#764ba2)"
-              }}
+            <div className="card-header text-white"
+              style={{ background: "linear-gradient(135deg,#667eea,#764ba2)" }}
             >
-              <h5 className="mb-0">
-                {selectedLecture.subject} • {attendanceDate}
-              </h5>
+              {selectedLecture.subject} • {attendanceDate}
             </div>
 
             <div className="card-body">
 
               {loadingStudents ? (
 
-                <p>Loading Students...</p>
+                <div className="text-center py-4">
+                  <div className="spinner-border text-primary"></div>
+                </div>
 
               ) : (
 
                 <>
 
-                  <div className="d-flex gap-2 mb-3">
+                  {/* SEARCH */}
+
+                  <div className="mb-3">
+
+                    <input
+                      type="text"
+                      className="form-control"
+                      placeholder="🔍 Search student by name or roll number"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                    />
+
+                  </div>
+
+                  <div className="d-flex flex-column flex-sm-row gap-2 mb-3">
 
                     <button
                       className="btn btn-success"
@@ -406,26 +387,31 @@ const StaffAttendance = () => {
 
                   <div className="table-responsive">
 
-                    <table className="table align-middle">
+                    <table className="table">
 
-                      <thead className="table-light">
-
+                      <thead>
                         <tr>
                           <th>Roll</th>
                           <th>Name</th>
                           <th>Attendance</th>
                         </tr>
-
                       </thead>
 
                       <tbody>
 
-                        {students.map((s, i) => (
+                        {filteredStudents.length === 0 && (
+                          <tr>
+                            <td colSpan="3" className="text-center text-muted">
+                              No student found
+                            </td>
+                          </tr>
+                        )}
+
+                        {filteredStudents.map((s, i) => (
 
                           <tr key={i}>
 
-                            <td className="fw-semibold">{s.rollNo}</td>
-
+                            <td>{s.rollNo}</td>
                             <td>{s.name}</td>
 
                             <td>
@@ -433,21 +419,19 @@ const StaffAttendance = () => {
                               {s.status === "Leave" ? (
 
                                 <span className="badge bg-warning text-dark">
-                                  On Leave
+                                  Leave
                                 </span>
 
                               ) : (
 
-                                <div className="btn-group">
+                                <div className="btn-group flex-wrap">
 
                                   <button
                                     className={`btn btn-sm ${s.status === "Present"
                                       ? "btn-success"
                                       : "btn-outline-success"
                                       }`}
-                                    onClick={() =>
-                                      toggleAttendance(i, "Present")
-                                    }
+                                    onClick={() => toggleAttendance(i, "Present")}
                                   >
                                     Present
                                   </button>
@@ -457,9 +441,7 @@ const StaffAttendance = () => {
                                       ? "btn-danger"
                                       : "btn-outline-danger"
                                       }`}
-                                    onClick={() =>
-                                      toggleAttendance(i, "Absent")
-                                    }
+                                    onClick={() => toggleAttendance(i, "Absent")}
                                   >
                                     Absent
                                   </button>
@@ -480,13 +462,23 @@ const StaffAttendance = () => {
 
                   </div>
 
-                  <div className="text-end mt-4">
+                  <div className="mt-3">
 
                     <button
-                      className="btn btn-sm btn-success px-5 pt-2"
+                      className="btn btn-success w-100"
                       onClick={submitAttendance}
+                      disabled={savingAttendance}
                     >
-                      Save Attendance
+
+                      {savingAttendance ? (
+                        <>
+                          <span className="spinner-border spinner-border-sm me-2"></span>
+                          Saving...
+                        </>
+                      ) : (
+                        "Save Attendance"
+                      )}
+
                     </button>
 
                   </div>

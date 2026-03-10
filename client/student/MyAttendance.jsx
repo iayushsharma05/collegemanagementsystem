@@ -32,8 +32,7 @@ const StudentAttendanceSummary = () => {
 
   return (
 
-    <div className="row mb-4 text-center">
-
+    <div className="row mb-4 text-center mt-4">
       <div className="col-md-3 col-6 mb-2">
         <div className="card shadow border-0 bg-primary text-white">
           <div className="card-body">

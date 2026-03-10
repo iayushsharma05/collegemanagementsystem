@@ -101,7 +101,7 @@ const Login = () => {
                             <div className="card shadow-lg border-0 rounded-4 overflow-hidden">
 
                                 {/* Header */}
-                                <div className="bg-success text-light text-center py-4">
+                                <div className="bg-primary text-center py-4">
                                     <h2 className="fw-bold mb-0">Welcome Back</h2>
                                     <small className="opacity-75">
                                         Login to continue
@@ -204,8 +204,15 @@ const Login = () => {
                                     <div className="text-center mt-4">
                                         <small className="">
                                             Don’t have an account?{" "}
-                                            <a href="/" className="fw-semibold text-decoration-none">
+                                            <a href="/" className="fw-semibold text-decoration-none text-success">
                                                 Sign up
+                                            </a>
+                                        </small>
+                                        <br/>
+                                         <small className="">
+                                            Don't Know Password ?{" "}
+                                            <a href="/forgetpassword" className="fw-semibold text-decoration-none text-success">
+                                                Forget Password?
                                             </a>
                                         </small>
                                     </div>

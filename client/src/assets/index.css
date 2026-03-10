@@ -51,11 +51,6 @@ body {
 
 
 
-body.dark .navbar {
-  background-color: #363636 !important;
-}
-
-
 body.dark table tr td {
   background-color: rgb(52, 49, 49);
   color: white;
@@ -125,7 +120,6 @@ body.dark .switchtext {
   color: white;
   background: transparent;
   border-radius: 30px;
-  border: 2px solid cyan;
   cursor: pointer;
   text-decoration: none;
   overflow: hidden;
@@ -176,24 +170,190 @@ Link:disabled {
 
 
 
-
-
-/* navbar for search */
-/* start */
-/* searchnavbar */
-/* Sticky header */
-
-.searchnav {
-  border-radius: 20px;
-  position: fixed;
-  bottom: 0;
-  left: 50%;    /* Move to the middle of the screen */
-  transform: translateX(-50%); /* Pull it back by half its width to center it */
-  width: 90%;
-  max-width: 500px; /* Prevents it from getting too wide on desktop */
-  z-index: 2000;
+/* BLUE GRADIENT */
+body.blue{
+  --theme-color: linear-gradient(360deg,#76adff,#006ec8);
 }
-/* end */
+
+/* CYAN GRADIENT */
+body.cyan{
+  --theme-color: linear-gradient(360deg,#00e1ff,#007d8d);
+}
+
+/* GREEN GRADIENT */
+body.green{
+  --theme-color: linear-gradient(135deg,#2e7d32,#8def92);
+}
+
+/* ORANGE GRADIENT */
+body.orange{
+  --theme-color: linear-gradient(135deg,#ef6c00,#ffc773);
+}
+
+/* RED GRADIENT */
+body.red{
+  --theme-color: linear-gradient(135deg,#c62828,#ff908e);
+}
+
+/* DARK GRADIENT */
+body.black{
+  --theme-color: linear-gradient(135deg,#212121,#575353);
+}
+
+
+.navbar{
+background:var(--theme-color) !important;
+}
+
+.btn-primary{
+background:var(--theme-color);
+color: white;
+}
+
+
+.bg-primary{
+background:var(--theme-color);
+color: white;
+}
+
+.btn-success{
+  background:var(--theme-color);
+  outline: var(--theme-color);
+}
+
+.card-body{
+  color:var(--theme-color);
+}
+.table-success{
+  background:var(--theme-color);
+}
+
+.themebutton{
+  background:var(--theme-color);
+}
+
+
+
+
+/* THEME PANEL DROPDOWN */
+.theme-panel{
+
+position:absolute;
+
+top:55px;
+right:0;
+
+display:flex;
+gap:10px;
+padding:10px 14px;
+background:#fff;
+
+border-radius:12px;
+
+box-shadow:0 10px 25px rgba(0,0,0,0.25);
+
+z-index:999;
+
+}
+
+/* THEME COLOR CIRCLES */
+
+.theme-circle{
+
+width:32px;
+height:32px;
+
+border-radius:50%;
+
+cursor:pointer;
+
+display:flex;
+align-items:center;
+justify-content:center;
+border:3px solid white;
+box-shadow:0 3px 8px rgba(0, 0, 0, 0.777);
+
+transition:all 0.25s ease;
+
+position:relative;
+
+}
+
+/* hover effect */
+
+.theme-circle:hover{
+
+transform:scale(1.3);
+
+}
+
+/* active theme highlight */
+
+.theme-circle.active{
+
+box-shadow:0 0 0 3px #00e5ff;
+
+}
+
+/* check icon */
+
+.check{
+
+color:white;
+
+font-size:14px;
+
+font-weight:bold;
+
+}
+
+/* GRADIENT COLORS */
+
+.theme-circle.blue{
+background:linear-gradient(135deg,#0d6efd,#4dabf7);
+}
+
+.theme-circle.cyan{
+background:linear-gradient(135deg,#00bcd4,#4dd0e1);
+}
+
+.theme-circle.green{
+background:linear-gradient(135deg,#2e7d32,#66bb6a);
+}
+
+.theme-circle.orange{
+background:linear-gradient(135deg,#ef6c00,#ffb74d);
+}
+
+.theme-circle.red{
+background:linear-gradient(135deg,#c62828,#ef5350);
+}
+
+.theme-circle.black{
+background:linear-gradient(135deg,#212121,#424242);
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 /* NOCONNECTION MESSAGE */
 .no-internet-toast {
@@ -421,79 +581,21 @@ body {
 }
 
 
-
-
-
-/* Open PRofile  */
-.profile-container {
-  display: flex;
-  justify-content: center;
-  margin-top: 50px;
+.profile-photo-container{
+  display:flex;
+  justify-content:center;
+  margin-bottom:15px;
 }
 
-.profile-card {
-  width: 340px;
-  border-radius: 16px;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
-  overflow: hidden;
-}
+.profile-photo{
+  width:160px;
+  height:160px;
+  object-fit:cover;
+  border-radius:50%;
+  border:4px solid white;
+  box-shadow:0 4px 12px rgba(0,0,0,0.2);
 
-.profile-card:hover {
-  transition:  .5s;
-  box-shadow: 0px 0px 15px black;
-}
-
-.profile-header {
-  background: linear-gradient(135deg, #0b56c7, #8a42ff);
-  color: white;
-  text-align: center;
-  padding: 30px;
-}
-
-/* .avatar {
-  width: 80px;
-  height: 80px;
-  background: white;
-  color: #0d6efd;
-  font-size: 36px;
-  font-weight: bold;
-  border-radius: 50%;
-  margin: 0 auto 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-} */
- .profile-img {
-  width: 100px;
-  height: 100px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 3px solid #0d6efd;
-}
-
-.username {
-  opacity: 0.9;
-}
-
-.profile-body {
-  padding: 20px;
-}
-
-.info-row {
-  display: flex;
-  
-  justify-content: space-between;
-  border-bottom: 1px solid #eee;
-  padding: 10px 0;
-}
-
-.profile-actions {
-  padding: 15px;
-  text-align: center;
-}
-
-
-/* ///////////////////////////////// */
+}/* ///////////////////////////////// */
 /* DashBoard */
 
 .dashboard {
@@ -516,18 +618,18 @@ body {
 }
 
 .dashboard-card {
-  padding: 30px;
-  border-radius: 12px;
+  padding: 20px;
+  border-radius: 20px;
   text-align: center;
   font-size: 20px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 4px 5px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 4px 5px rgb(0, 0, 0);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .dashboard-card:hover {
-  transform: translateY(-8px);
+  transform: translateY(-80px);
   box-shadow: 0 5px 10px cyan;
 }
 
@@ -759,3 +861,25 @@ body.dark .profile-right h3,label{
 
 
 
+
+
+
+
+/* ///////////////STAFF DASHOARD HOVER EFFECT//////////////////// */
+
+.dashboard-card{
+  cursor:pointer;
+  border-radius:12px;
+  transition:all 0.3s ease;
+  border: 1px solid grey;
+}
+
+.dashboard-card:hover{
+  transform:translateY(-8px) scale(1.02);
+  box-shadow:0 5px 15px rgb(0, 221, 255);
+  
+}
+
+.dashboard-card:hover .card-title{
+  color:#0d6efd;
+}

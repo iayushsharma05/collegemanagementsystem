@@ -10,6 +10,7 @@ import MyAttendance from "./MyAttendance";
 import Fees from "./Fees";
 import ApplyLeave from "../components/ApplyLeave";
 import MyLeaves from "../components/MyLeaves";
+import ViewMarks from "./ViewResult";
 
 import Navbar from "../components/Navbar";
 
@@ -35,7 +36,8 @@ const Dashboard = () => {
         return <ApplyLeave />;
       case "myleaves":
         return <MyLeaves/>;
-
+      case "viewresult":
+        return <ViewMarks/>;
       default:
         return null;
     }
@@ -81,13 +83,16 @@ const Dashboard = () => {
           <div className="dashboard-card" onClick={() => setActiveComponent("myleaves")}>
             📝 My Leaves
           </div>
+          <div className="dashboard-card" onClick={() => setActiveComponent("viewresult")}>
+            📝 View Result
+          </div>
         </div>
       )}
 
       {/* Component View */}
       {activeComponent && (
         <div className="content-box">
-          <button className="back-btn" onClick={() => setActiveComponent(null)}>
+          <button className="btn btn-success" onClick={() => setActiveComponent(null)}>
             ← Back to Dashboard
           </button>
           {renderComponent()}

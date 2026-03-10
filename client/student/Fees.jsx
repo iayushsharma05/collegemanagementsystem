@@ -215,7 +215,7 @@ const handlePayment = async (fee) => {
 
   return (
 
-    <div className="bg-light min-vh-100 py-4">
+    <div className="min-vh-100 py-4">
 
       <ToastContainer position="top-center" />
 
@@ -224,7 +224,7 @@ const handlePayment = async (fee) => {
         <div className="mb-5">
 
           <h2 className="fw-bold">My Fees</h2>
-          <p className="text-muted">
+          <p className="text-bold">
             {course} • Payment Timeline
           </p>
 
@@ -244,7 +244,7 @@ const handlePayment = async (fee) => {
               ✅ All Dues are clear Right Now
             </h3>
 
-            <p className="text-muted mt-2">
+            <p className="text-bold mt-2">
               No pending fees available.
             </p>
 
@@ -305,17 +305,17 @@ const handlePayment = async (fee) => {
                   <div className="row mb-3">
 
                     <div className="col">
-                      <small className="text-muted">Total</small>
+                      <small className="text-bold">Total</small>
                       <div className="fw-bold">₹{fee.totalFee}</div>
                     </div>
 
                     <div className="col">
-                      <small className="text-muted">Paid</small>
+                      <small className="text-bold">Paid</small>
                       <div className="fw-bold text-success">₹{fee.paidAmount}</div>
                     </div>
 
                     <div className="col">
-                      <small className="text-muted">Due</small>
+                      <small className="text-bold">Due</small>
                       <div className="fw-bold text-danger">₹{fee.dueAmount}</div>
                     </div>
 

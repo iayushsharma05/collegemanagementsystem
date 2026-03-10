@@ -1,126 +1,208 @@
 import React, { useEffect, useState } from "react";
-import api from "../src/api/axiosConfig";
+import axios from "axios";
 
 const MyClasses = () => {
-  const [groupedData, setGroupedData] = useState({});
-  const [openSemester, setOpenSemester] = useState(null);
-  const [loading, setLoading] = useState(true); // 👈 NEW
 
-  // Fetch students
-  const fetchStudents = async () => {
-    try {
-      setLoading(true);
-      const res = await api.get("/staff/my-students");
-      groupBySemester(res.data);
-    } catch (error) {
-      console.log(error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Group only by semester
-  const groupBySemester = (students) => {
-    const grouped = {};
-    students.forEach((student) => {
-      const semester = student.semester || "Unknown";
-      if (!grouped[semester]) grouped[semester] = [];
-      grouped[semester].push(student);
-    });
-    setGroupedData(grouped);
-  };
+  const [classes, setClasses] = useState([]);
+  const [selectedClass, setSelectedClass] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchStudents();
+    fetchClasses();
   }, []);
 
-  const toggleSemester = (semester) => {
-    setOpenSemester(openSemester === semester ? null : semester);
+  const fetchClasses = async () => {
+
+    try {
+
+      setLoading(true);
+
+      const res = await axios.get(
+        "http://localhost:3001/staff/my-classes",
+        { withCredentials: true }
+      );
+
+      // 🔥 GROUP SAME CLASSES
+      const grouped = {};
+
+      res.data.forEach((c) => {
+
+        const key = `${c.course}-${c.semester}-${c.subject}`;
+
+        if (!grouped[key]) {
+
+          grouped[key] = {
+            course: c.course,
+            semester: c.semester,
+            subject: c.subject,
+            students: c.students,
+            schedule: []
+          };
+
+        }
+
+        grouped[key].schedule.push({
+          day: c.day,
+          time: c.time
+        });
+
+      });
+
+      setClasses(Object.values(grouped));
+
+    } catch (error) {
+
+      console.log(error);
+
+    } finally {
+
+      setLoading(false);
+
+    }
+
   };
 
   return (
-    <div className="container mt-4">
-      <h2 className="text-primary fw-bold mb-4">📚 My Classes</h2>
 
-      {/* 🔹 BOOTSTRAP SKELETON LOADER */}
-      {loading &&
-        [1, 2, 3].map((_, i) => (
-          <div key={i} className="card mb-3 shadow-sm">
-            <div className="card-body placeholder-glow">
-              <h5 className="card-title">
-                <span className="placeholder col-4"></span>
-              </h5>
+    <div className="container mt-3">
 
-              <span className="badge bg-secondary placeholder col-2 mb-3">
-                &nbsp;
-              </span>
+      <h4 className="text-center mb-3">
+        📚 My Classes
+      </h4>
 
-              <p className="card-text">
-                <span className="placeholder col-12 mb-2"></span>
-                <span className="placeholder col-12 mb-2"></span>
-                <span className="placeholder col-10"></span>
-              </p>
-            </div>
-          </div>
-        ))}
+      {/* ================= LOADING ================= */}
 
-      {/* 🔹 NO DATA */}
-      {!loading && Object.keys(groupedData).length === 0 && (
-        <div className="alert alert-warning">No students assigned yet.</div>
+      {loading && (
+
+        <div className="text-center mt-5">
+
+          <div className="spinner-border text-primary"></div>
+
+          <p className="mt-2">Loading classes...</p>
+
+        </div>
+
       )}
 
-      {/* 🔹 ACTUAL DATA */}
-      {!loading &&
-        Object.keys(groupedData).map((semester) => (
-          <div key={semester} className="card mb-3 shadow-sm">
-            {/* Header */}
-            <div className="card-header d-flex justify-content-between align-items-center">
-              <h5 className="mb-0">
-                🎓 Semester {semester}
-                <span className="badge bg-info ms-2">
-                  {groupedData[semester].length} Students
-                </span>
-              </h5>
+      {/* ================= CLASSES ================= */}
 
-              <button
-                className="btn btn-sm btn-outline-primary"
-                onClick={() => toggleSemester(semester)}
-              >
-                {openSemester === semester ? "Hide ▲" : "Show ▼"}
-              </button>
+      {!loading && (
+
+        <div className="row">
+
+          {classes.map((c, index) => (
+
+            <div className="col-md-4 mb-3" key={index}>
+
+              <div className="card shadow-sm">
+
+                <div className="card-body">
+
+                  <h6 className="fw-bold">
+                    {c.subject}
+                  </h6>
+
+                  <p className="small text-muted">
+
+                    {c.course} • Semester {c.semester}
+
+                  </p>
+
+                  {/* Schedule */}
+
+                  <div className="small mb-2">
+
+                    {c.schedule.map((s, i) => (
+
+                      <div key={i}>
+
+                        {s.day} | {s.time}
+
+                      </div>
+
+                    ))}
+
+                  </div>
+
+                  <button
+                    className="btn btn-primary btn-sm w-100"
+                    onClick={() => setSelectedClass(c)}
+                  >
+                    View Students
+                  </button>
+
+                </div>
+
+              </div>
+
             </div>
 
-            {/* Table */}
-            {openSemester === semester && (
-              <div className="card-body">
-                <div className="table-responsive">
-                  <table className="table table-striped table-hover">
-                    <thead className="table-dark">
-                      <tr>
-                        <th>Roll No</th>
-                        <th>Name</th>
-                        <th>Email</th>
-                        <th>Course</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {groupedData[semester].map((student) => (
-                        <tr key={student._id}>
-                          <td>{student.rno}</td>
-                          <td>{student.uname}</td>
-                          <td>{student.email}</td>
-                          <td>{student.course}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            )}
+          ))}
+
+        </div>
+
+      )}
+
+      {/* ================= STUDENTS ================= */}
+
+      {selectedClass && (
+
+        <div className="card mt-4 shadow">
+
+          <div className="card-header bg-dark text-white">
+
+            {selectedClass.subject} Students
+
           </div>
-        ))}
+
+          <div className="card-body">
+
+            <div className="table-responsive">
+
+              <table className="table table-bordered table-hover">
+
+                <thead>
+
+                  <tr>
+                    <th>#</th>
+                    <th>Name</th>
+                    <th>Roll No</th>
+                    <th>Email</th>
+                  </tr>
+
+                </thead>
+
+                <tbody>
+
+                  {selectedClass.students.map((s, i) => (
+
+                    <tr key={i}>
+
+                      <td>{i + 1}</td>
+                      <td>{s.uname}</td>
+                      <td>{s.rno}</td>
+                      <td>{s.email}</td>
+
+                    </tr>
+
+                  ))}
+
+                </tbody>
+
+              </table>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      )}
+
     </div>
+
   );
+
 };
 
 export default MyClasses;

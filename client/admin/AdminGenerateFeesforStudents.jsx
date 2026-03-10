@@ -363,7 +363,7 @@ const AdminGenerateFeesforStudents = () => {
 
         </div>
 
-        <table className="table table-bordered text-center">
+        <table className="table table-bordered table-responsive text-center">
 
           <thead className="table-dark">
 

@@ -6,6 +6,11 @@ import { useNavigate, useLocation } from "react-router-dom";
 
 import { useAuth } from "../src/context/AuthContext";
 import { useState } from "react";
+import ThemePanel from "../components/ThemePanel";
+
+import "bootstrap/dist/css/bootstrap.min.css";
+import "bootstrap/dist/js/bootstrap.bundle.min.js";
+
 
 const Navbar = () => {
 
@@ -16,6 +21,7 @@ const Navbar = () => {
     const { isLoggedIn, setIsLoggedIn, loading, user } = useAuth();
 
     const [logoutLoading, setLogoutLoading] = useState(false);
+
 
 
     // 🔓 Logout
@@ -36,8 +42,8 @@ const Navbar = () => {
             toast.error("Logout Failed !" + error);
         }
         finally {
-        setLogoutLoading(false);
-    }
+            setLogoutLoading(false);
+        }
 
     };
 
@@ -50,17 +56,31 @@ const Navbar = () => {
             document.body.classList.contains("dark") ? "dark" : "light")
     };
 
+    const [showTheme, setShowTheme] = useState(false);
+    let hideTimer;
+
+    const handleMouseEnter = () => {
+        clearTimeout(hideTimer);
+        setShowTheme(true);
+    };
+
+    const handleMouseLeave = () => {
+        hideTimer = setTimeout(() => {
+            setShowTheme(false);
+        }, 1000); // delay before closing
+    };
+
 
     return (
-        <nav className="navbar navbar-expand-lg sticky-top ">
+        <nav className="navbar navbar-expand-lg sticky-top shadow">
             {/* navbar must wait  */}
             {loading && null}
 
             <div className="container-fluid">
                 {/* Brand */}
                 <a className="navbar-brand ums-brand">
-                    <span className="d-none d-sm-inline">College Management System</span>
-                    <span className="d-inline d-sm-none">CMS</span>
+                    <span className="d-none d-sm-inline text-white">College Management System</span>
+                    <span className="d-inline d-sm-none text-white">CMS</span>
                 </a>
 
                 {!loading && isLoggedIn === true && user && (
@@ -83,16 +103,6 @@ const Navbar = () => {
                 {/* Collapsible Navbar */}
                 <div className="collapse navbar-collapse" id="umsNavbar">
                     <ul className="navbar-nav ms-auto mb-2 mb-lg-0 gap-2">
-
-                        {/* <li className="nav-item">
-                            <NavLink
-                                className="btn btn-outline-primary"
-                                to="/searchuser"
-                                disabled={location.pathname === "/searchuser"}
-                            >
-                                Show Clients
-                            </NavLink>
-                        </li> */}
 
 
                         <li className="nav-item">
@@ -132,7 +142,7 @@ const Navbar = () => {
 
                                 <li className="nav-item">
                                     <NavLink
-                                        className="btn btn-outline-warning"
+                                        className="btn btn-outline-primary "
                                         to="/"
                                         disabled={["/", "/"].includes(location.pathname)}
                                     >
@@ -162,17 +172,6 @@ const Navbar = () => {
                                     </NavLink>
                                 </li>
 
-
-                                <li className="nav-item">
-                                    <NavLink
-                                        className="btn btn-outline-primary"
-                                        to="/adduser"
-                                        disabled={location.pathname === "/adduser"}
-                                    >
-                                        New Client
-                                    </NavLink>
-                                </li>
-
                                 <li className="nav-item">
                                     <button
                                         className="btn btn-outline-danger"
@@ -197,6 +196,24 @@ const Navbar = () => {
                             <button className="btn btntheme" onClick={toggleTheme}>
                                 ☀️ | 🌙
                             </button>
+                        </li>
+
+                        <li
+                            className="nav-item position-relative"
+                            onMouseEnter={handleMouseEnter}
+                            onMouseLeave={handleMouseLeave}
+                        >
+
+                            <button className="btn btntheme">
+                                🎨
+                            </button>
+
+                            {showTheme && (
+                                <div className="theme-dropdown">
+                                    <ThemePanel />
+                                </div>
+                            )}
+
                         </li>
 
                     </ul>

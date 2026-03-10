@@ -6,6 +6,7 @@ const bcrypt = require('bcrypt');
 const cookieParser = require('cookie-parser');
 const jwt = require('jsonwebtoken');
 const multer = require("multer");
+const path = require("path");
 
 const app = express();
 const cors = require("cors");
@@ -22,11 +23,7 @@ app.use(cookieParser());
 
 
 app.use(cors({
-  origin: [
-    "http://localhost:5173",
-    "http://localhost:3000",
-    process.env.FRONTEND_URL || ""
-  ],
+  origin: "http://localhost:5173", // fronteapp.use("/user", staffSignupRoute);nd URL
   credentials: true
 }));
 
@@ -55,6 +52,62 @@ const transporter = nodemailer.createTransport({
   }
 });
 
+
+
+
+// // multer
+
+// const storage = multer.diskStorage({
+//   destination: (req, file, cb) => {
+//     cb(null, "uploads/");
+//   },
+//   filename: (req, file, cb) => {
+//     cb(null, Date.now() + "-" + file.originalname);
+//   }
+// });
+// const upload = multer({
+//   storage: storage,
+//   limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
+// });
+
+// app.use("/uploads", express.static("uploads"));
+
+
+
+//////////////////Multer/////////////////////
+const storage = multer.diskStorage({
+
+  destination: function (req, file, cb) {
+
+    if (file.fieldname === "documents") {
+      cb(null, "uploads/documents");
+    }
+
+    else if (file.fieldname === "photo") {
+      cb(null, "uploads/photos");
+    }
+    else if (file.fieldname === "image") {
+      cb(null, "uploads/announcements/images");
+    }
+    else if (file.fieldname === "pdf") {
+      cb(null, "uploads/announcements/pdfs");
+    }
+
+  },
+
+  filename: function (req, file, cb) {
+
+    const uniqueName =
+      Date.now() + "-" + Math.round(Math.random() * 1E9);
+
+    cb(null, uniqueName + path.extname(file.originalname));
+  }
+
+});
+
+const upload = multer({ storage });
+
+app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 
 
@@ -170,8 +223,7 @@ app.post("/user/logout", async (req, res) => {
   }
 });
 
-
-app.post('/user/signupuser', async (req, res) => {
+app.post("/user/signupuser", upload.fields([{ name: "documents", maxCount: 2 }, { name: "photo", maxCount: 1 }]), async (req, res) => {
   try {
 
     const uname = req.body.usernameauth;
@@ -180,21 +232,28 @@ app.post('/user/signupuser', async (req, res) => {
     const course = req.body.courseauth;
     const semester = Number(req.body.semesterauth);
 
+    // ===== FILES =====
+
+    const documents = req.files?.documents ? req.files.documents[0].filename
+      : "";
+
+    const photo = req.files?.photo ? req.files.photo[0].filename
+      : "";
+
     // ================= SEMESTER VALIDATION =================
 
     const semesterLimits = {
-      "BA": 6,
-      "BCA": 6,
-      "BCOM": 6,
-      "Bioinfo": 6,
+      BA: 6,
+      BCA: 6,
+      BCOM: 6,
+      Bioinfo: 6,
       "B.SC": 6,
-      "MCA": 4,
+      MCA: 4,
       "M.SC": 4,
-      "MSC": 4,
-      "M.Com": 4,
+      MSC: 4,
+      "M.Com": 4
     };
 
-    // Check if course exists in limits
     if (semesterLimits[course]) {
 
       if (semester < 1) {
@@ -243,43 +302,111 @@ app.post('/user/signupuser', async (req, res) => {
     let assignedStaffId = null;
 
     if (staffs.length > 0) {
+
       const randomIndex = Math.floor(Math.random() * staffs.length);
       assignedStaffId = staffs[randomIndex]._id;
+
     }
 
     // ================= CREATE STUDENT =================
 
     const authuser = new Userauth({
+
       uname: uname,
+      name: req.body.nameauth,
       email: email,
       phone: phone,
+
       password: req.body.passwordauth,
+
       dob: req.body.dobauth,
       gender: req.body.genderauth,
       address: req.body.addressauth,
+
       course: course,
       semester: semester,
+
+      documents: documents,
+      photo: photo,
+
       role: "student",
-      assignedStaff: assignedStaffId
+      assignedStaff: assignedStaffId,
+      status: "pending"
+
     });
 
     const doc = await authuser.save();
 
+    // ================= SEND EMAIL =================
+
+    const mailOptions = {
+
+      from: "coderboys.05@gmail.com",
+
+      to: email,
+
+      subject: "Application Submitted Successfully",
+
+      html: `
+      <div style="font-family: Arial">
+
+      <h2>Application Submitted Successfully</h2>
+
+      <p>Hello <b>${uname}</b>,</p>
+
+      <p>Your application form has been successfully submitted.</p>
+
+      <h3>Application Details</h3>
+
+      <ul>
+        <li><b>Name:</b> ${uname}</li>
+        <li><b>Email:</b> ${email}</li>
+        <li><b>Course:</b> ${course}</li>
+        <li><b>Semester:</b> ${semester}</li>
+        <li><b>Roll Number:</b> ${doc.rno}</li>
+      </ul>
+
+      <p><b>Submission Time:</b> ${new Date().toLocaleString()}</p>
+
+      <br/>
+
+      <p>Our team will review your application shortly.</p>
+
+
+
+      <br/>
+
+      <p>Regards,<br/>
+      College Administration</p>
+
+      </div>
+      `
+    };
+
+    await transporter.sendMail(mailOptions);
+
+    console.log("Signup email sent to:", email);
+
     return res.status(200).json({
       success: true,
-      message: "User created!",
+      message: "Success to Register ! Wait for admin approval. !",
       rollNumber: doc.rno
     });
 
-  } catch (error) {
+  }
+
+  catch (error) {
+
     console.log(error);
+
     return res.status(500).json({
       success: false,
       message: "Something went wrong while signing up!"
     });
-  }
-});
 
+  }
+
+});
 
 
 // ================= STAFF SIGNUP =================
@@ -288,6 +415,7 @@ app.post("/staffsignup", async (req, res) => {
 
     const {
       username,
+      fullname,
       email,
       phone,
       password,
@@ -311,6 +439,7 @@ app.post("/staffsignup", async (req, res) => {
     // Create staff user
     const newStaff = new Userauth({
       uname: username,
+      name: fullname,
       email,
       phone,
       password,
@@ -322,6 +451,49 @@ app.post("/staffsignup", async (req, res) => {
     });
 
     await newStaff.save();
+    const mailOptions = {
+
+      from: "coderboys.05@gmail.com",
+
+      to: email,
+
+      subject: "Welcome to Our College",
+
+      html: `
+      <div style="font-family: Arial">
+
+      <h2>Welcome To Our College !</h2>
+
+      <p>Hello <b>${fullname}</b>,</p>
+
+      <p>.</p>
+
+      <h3>Application Succesfully Submitted :</h3>
+
+      <ul>
+        <li><b>Name:</b> ${fullname}</li>
+        <li><b>Email:</b> ${email}</li>
+        <li><b>Department:</b> ${course}</li>
+      </ul>
+
+      <p><b>Submission Time:</b> ${new Date().toLocaleString()}</p>
+
+      <br/>
+
+      <p>Our team will review your application shortly.</p>
+
+
+      <br/>
+
+      <p>Regards,<br/>
+      College Administration</p>
+
+      </div>
+      `
+    };
+
+    await transporter.sendMail(mailOptions);
+
 
     res.status(201).json({
       success: true,
@@ -335,7 +507,6 @@ app.post("/staffsignup", async (req, res) => {
     });
   }
 });
-
 
 
 // login section 
@@ -371,6 +542,18 @@ app.post('/user/login', async (req, res) => {
         });
       }
 
+      if (user.status === "pending") {
+        return res.status(403).json({
+          message: "Your account is waiting for admin approval"
+        });
+      }
+
+      if (user.status === "rejected") {
+        return res.status(403).json({
+          message: "Your account has been rejected by admin"
+        });
+      }
+
       user.generatetoken(async (err, user) => {
 
         if (err) throw err;
@@ -379,7 +562,7 @@ app.post('/user/login', async (req, res) => {
           httpOnly: true,
           secure: false,
           sameSite: "lax",
-          maxAge: 60 * 60 * 1000
+          maxAge: 7 * 24 * 60 * 60 * 1000
         });
 
         // 📧 Send Login Email
@@ -435,6 +618,328 @@ app.post('/user/login', async (req, res) => {
 
   }
 });
+
+///////////////////////forgetpassword/////////////////////
+////////////////////////////////////////////////////////
+const otpGenerator = require("otp-generator");
+app.post("/forgot-password", async (req, res) => {
+
+  try {
+
+    const { email } = req.body;
+
+    const user = await Userauth.findOne({ email });
+
+    if (!user) {
+      return res.status(400).json({
+        message: "Email not registered"
+      });
+    }
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    // reset counter if new day
+    if (!user.forgotPasswordDate || user.forgotPasswordDate < today) {
+
+      user.forgotPasswordCount = 0;
+      user.forgotPasswordDate = today;
+
+    }
+
+    // allow only 2 times per day
+    if (user.forgotPasswordCount >= 2) {
+
+      return res.status(429).json({
+        message: "You can only reset password 2 times per day."
+      });
+
+    }
+
+    const otp = otpGenerator.generate(6, {
+
+      upperCaseAlphabets: false,
+      lowerCaseAlphabets: false,
+      specialChars: false
+
+    });
+
+    user.otp = otp;
+    user.otpExpire = Date.now() + 5 * 60 * 1000;
+
+    user.otpAttempts = 0;
+    user.otpBlockedUntil = null;
+
+    user.forgotPasswordCount += 1;
+
+    await user.save();
+
+    await transporter.sendMail({
+
+      from: "coderboyz.05@gmail.com",
+      to: email,
+      subject: "Password Reset OTP",
+
+      html: `
+        <h2>Password Reset OTP</h2>
+        <h1>${otp}</h1>
+        <p>This OTP will expire in 5 minutes.</p>
+        <p>You have used ${user.forgotPasswordCount}/2 attempts today.</p>
+        <b><b>Time:</b> ${new Date().toLocaleString()}</b>
+      `
+
+    });
+
+    res.json({
+      success: true,
+      message: `OTP sent to email. Attempts used today: ${user.forgotPasswordCount}/2`
+    });
+
+  }
+
+  catch (error) {
+
+    console.log(error);
+
+    res.status(500).json({
+      message: "Server error"
+    });
+
+  }
+
+});
+
+
+app.post("/reset-password", async (req, res) => {
+
+  try {
+
+    const { email, otp, newPassword } = req.body;
+
+    const user = await Userauth.findOne({ email });
+
+    if (!user) {
+      return res.status(400).json({
+        message: "User not found"
+      });
+    }
+
+    if (user.otp !== otp) {
+      return res.status(400).json({
+        message: "Invalid OTP"
+      });
+    }
+
+    if (user.otpExpire < Date.now()) {
+      return res.status(400).json({
+        message: "OTP expired"
+      });
+    }
+
+    // 🔐 SAME METHOD AS SIGNUP
+    user.password = newPassword;
+
+    user.otp = null;
+    user.otpExpire = null;
+
+    await user.save();
+
+    // 📧 Send email notification
+    const mailOptions = {
+      from: "coderboys.05@gmail.com",
+      to: user.email,
+      subject: "Password Reset Successful",
+      html: `
+        <h2>Password Reset Successful</h2>
+
+        <p>Hello ${user.uname},</p>
+
+        <p>Your account password has been successfully reset.</p>
+
+        <p>If you made this change, you can safely ignore this email.</p>
+
+        <p>If you did NOT reset your password, please contact support immediately.</p>
+        <p><b>Time:</b> ${new Date().toLocaleString()}</p>
+
+        <br>
+        <p>Regards,<br>College Management System</p>
+      `
+    };
+
+    await transporter.sendMail(mailOptions);
+
+
+
+    res.json({
+      success: true,
+      message: "Password reset successful"
+    });
+
+  }
+
+  catch (error) {
+
+    console.log(error);
+
+    res.status(500).json({
+      message: "Server error"
+    });
+
+  }
+
+});
+
+
+
+app.get("/admin/pending-students", async (req, res) => {
+  try {
+
+    const students = await Userauth.find({
+      role: "student",
+      status: "pending"
+    });
+
+    res.json(students);
+
+  } catch (error) {
+    res.status(500).json({ message: "Error fetching students" });
+  }
+});
+
+
+app.get("/admin/pending-staff", async (req, res) => {
+  try {
+
+    const staff = await Userauth.find({
+      role: "staff",
+      status: "pending"
+    });
+
+    res.json(staff);
+
+  } catch (error) {
+    res.status(500).json({ message: "Error fetching staff" });
+  }
+});
+app.put("/admin/approve-user/:id", async (req, res) => {
+  try {
+
+    const user = await Userauth.findByIdAndUpdate(
+      req.params.id,
+      { status: "active" },
+      { new: true }
+    );
+
+    // EMAIL TO USER
+    const mailOptions = {
+      from: "coderboyz.05@gmail.com",
+      to: user.email,
+      subject: "Account Approved",
+      html: `
+        <h2>Account Approved</h2>
+
+        <p>Hello ${user.uname},</p>
+
+        <p>Your account has been <b>approved</b> by the admin.</p>
+
+        <p>You can now login to the system.</p>
+
+        <p><b>Course:</b> ${user.course || "-"}</p>
+
+        <p><b>Date:</b> ${new Date().toLocaleString()}</p>
+
+        <br>
+
+        <p>Regards,<br>College Administration</p>
+      `
+    };
+
+    await transporter.sendMail(mailOptions);
+
+    res.json({
+      success: true,
+      message: "User approved and email sent"
+    });
+
+  } catch (error) {
+
+    console.log(error);
+
+    res.status(500).json({
+      message: "Error approving user"
+    });
+
+  }
+});
+app.put("/admin/reject-user/:id", async (req, res) => {
+  try {
+
+    const user = await Userauth.findByIdAndUpdate(
+      req.params.id,
+      { status: "rejected" },
+      { new: true }
+    );
+
+    // EMAIL TO USER
+    const mailOptions = {
+      from: "coderboyz.05@gmail.com",
+      to: user.email,
+      subject: "Account Request Rejected",
+      html: `
+        <h2>Account Request Rejected</h2>
+
+        <p>Hello ${user.uname},</p>
+
+        <p>We regret to inform you that your account request has been <b>rejected</b>.</p>
+
+        <p>If you believe this was a mistake, please contact the administration.</p>
+
+        <p><b>Date:</b> ${new Date().toLocaleString()}</p>
+
+        <br>
+
+        <p>Regards,<br>College Administration</p>
+      `
+    };
+
+    await transporter.sendMail(mailOptions);
+
+    res.json({
+      success: true,
+      message: "User rejected and email sent"
+    });
+
+  } catch (error) {
+
+    console.log(error);
+
+    res.status(500).json({
+      message: "Error rejecting user"
+    });
+
+  }
+});
+
+app.get("/user/my-profile", authenticate, async (req, res) => {
+
+  try {
+
+    const user = await Userauth.findById(req.user.id)
+      .select("-password");
+
+    res.json(user);
+
+  } catch (error) {
+
+    res.status(500).json({
+      message: "Error fetching profile"
+    });
+
+  }
+
+});
+
+
 
 
 
@@ -716,7 +1221,7 @@ app.put("/admin/unassign-student", authenticate, async (req, res) => {
 /////////////ADMIN CAN UPDATE ANYONE STUDENT OR STAFF//////////////////
 // GET users by role
 
-app.use(express.urlencoded({ extended: true }));
+app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 
 app.get("/admin/users/:role", async (req, res) => {
   try {
@@ -727,7 +1232,14 @@ app.get("/admin/users/:role", async (req, res) => {
       return res.status(400).json({ message: "Invalid role" });
     }
 
-    const users = await Userauth.find({ role })
+    // FILTER ACTIVE STUDENTS ONLY
+    let query = { role };
+
+    if (role === "student") {
+      query.status = "active";
+    }
+
+    const users = await Userauth.find(query)
       .select("-password")
       .sort({ createdAt: -1 });
 
@@ -931,49 +1443,101 @@ app.get("/student/my-subjects", authenticate, async (req, res) => {
 });
 
 
+// ===============================
+// STAFF → MY CLASSES WITH STUDENTS
+// ===============================
 
-app.get("/staff/my-students", authenticate, async (req, res) => {
-  try {
-    const students = await Userauth.find({
-      role: "student",
-      assignedStaff: req.user.id
-    }).select("-password");  // hide password
+app.get("/staff/my-classes", authenticate, async (req, res) => {
 
-    res.status(200).json(students);
-  } catch (error) {
-    console.log(error);
-    res.status(500).json({ message: "Error fetching students" });
-  }
-});
-
-
-app.get("/staff/all-students", authenticate, async (req, res) => {
   try {
 
     const staff = await Userauth.findById(req.user.id);
 
     if (!staff || staff.role !== "staff") {
       return res.status(403).json({
-        message: "Only staff allowed",
+        message: "Only staff allowed"
       });
     }
 
-    // Get students NOT already assigned
-    const students = await Userauth.find({
-      role: "student",
-      assignedStaff: null,
-      _id: { $nin: staff.assignedStudents }
-    }).select("uname course semester rno email");
+    const timetables = await TimeTable.find({
+      course: staff.course
+    });
 
-    res.json(students);
+    let classes = [];
+
+    for (let tt of timetables) {
+
+      for (let day of tt.schedule) {
+
+        for (let period of day.periods) {
+
+          if (period.faculty === staff.uname) {
+
+            const students = await Userauth.find({
+              role: "student",
+              course: tt.course,
+              semester: tt.semester
+            }).select("uname rno email");
+
+            classes.push({
+              course: tt.course,
+              semester: tt.semester,
+              subject: period.subject,
+              day: day.day,
+              time: period.time,
+              roomNo: period.roomNo,
+              students
+            });
+
+          }
+
+        }
+
+      }
+
+    }
+
+    res.json(classes);
 
   } catch (error) {
+
     console.log(error);
+
     res.status(500).json({
-      message: "Error fetching students"
+      message: "Error fetching classes"
     });
+
   }
+
 });
+
+// app.get("/staff/all-students", authenticate, async (req, res) => {
+//   try {
+
+//     const staff = await Userauth.findById(req.user.id);
+
+//     if (!staff || staff.role !== "staff") {
+//       return res.status(403).json({
+//         message: "Only staff allowed",
+//       });
+//     }
+
+//     // Get students NOT already assigned
+//     const students = await Userauth.find({
+//       role: "student",
+//       assignedStaff: null,
+//       _id: { $nin: staff.assignedStudents }
+//     }).select("uname course semester rno email");
+
+//     res.json(students);
+
+//   } catch (error) {
+//     console.log(error);
+//     res.status(500).json({
+//       message: "Error fetching students"
+//     });
+//   }
+// });
 
 
 app.get("/student/my-teacher", authenticate, async (req, res) => {
@@ -1182,15 +1746,17 @@ app.get("/student/my-timetable", authenticate, async (req, res) => {
     });
 
     const leaves = await Leave.find({
-      userId: student._id,
-      status: "Approved"
-    });
+      status: "Approved",
+      $or: [
+        { userId: student._id },
+        { role: "staff" }
+      ]
+    }).populate("userId", "uname role");
 
     if (!timetable) {
       return res.status(200).json({
         message: "No timetable uploaded yet",
         schedule: [],
-        leaves
       });
     }
 
@@ -1307,12 +1873,23 @@ app.get("/staff/my-timetable", authenticate, async (req, res) => {
       });
     }
 
+    // 🔹 Get timetable for staff course
     const timetables = await TimeTable.find({
       course: staff.course
     });
 
+    // 🔹 Get staff approved leaves
+    const leaves = await Leave.find({
+      userId: staff._id,
+      status: "Approved"
+    });
+
     if (!timetables.length) {
-      return res.json({ data: [] });
+      return res.json({
+        course: staff.course,
+        data: [],
+        leaves
+      });
     }
 
     let groupedData = [];
@@ -1328,33 +1905,45 @@ app.get("/staff/my-timetable", authenticate, async (req, res) => {
         );
 
         if (filteredPeriods.length > 0) {
+
           semesterSchedule.push({
             day: day.day,
             periods: filteredPeriods
           });
+
         }
+
       });
 
       if (semesterSchedule.length > 0) {
+
         groupedData.push({
           semester: tt.semester,
           schedule: semesterSchedule
         });
+
       }
+
     });
 
     res.json({
       course: staff.course,
-      data: groupedData
+      data: groupedData,
+      leaves
     });
 
   } catch (error) {
+
     console.log(error);
+
     res.status(500).json({
       message: "Error fetching timetable"
     });
+
   }
 });
+
+
 
 // admin show timetable 
 app.get("/admin/get-timetable", authenticate, async (req, res) => {
@@ -1482,79 +2071,80 @@ app.get("/admin/fee-structure-by-course-semester", async (req, res) => {
   }
 });
 
+// 🔥 Generate Fees For ALL Students (ALL COURSES + SEMESTERS)
 
-// 🔥 Generate Fees for ALL Students
-app.post("/admin/generate-fees-for-course", async (req, res) => {
+app.post("/admin/generate-fees-for-all", authenticate, async (req, res) => {
+
   try {
 
-    const { course, semester } = req.body;
-
-    if (!course || !semester) {
-      return res.status(400).json({
-        message: "Course and Semester required"
+    if (req.user.role !== "admin") {
+      return res.status(403).json({
+        message: "Only admin allowed"
       });
     }
 
-    // 🔥 CHECK FEE STRUCTURE FIRST
-    const feeStructure = await FeeStructure.findOne({
-      course,
-      semester: Number(semester)
-    });
+    const feeStructures = await FeeStructure.find({});
 
-    if (!feeStructure) {
+    if (feeStructures.length === 0) {
       return res.status(400).json({
-        message: "Fee structure not uploaded. Please upload first."
-      });
-    }
-
-    const students = await Userauth.find({
-      role: "student",
-      course,
-      semester: Number(semester)
-    });
-
-    if (students.length === 0) {
-      return res.status(404).json({
-        message: "No students found"
+        message: "No fee structures found"
       });
     }
 
     let generatedCount = 0;
 
-    for (let student of students) {
+    for (let structure of feeStructures) {
 
-      const existing = await StudentFee.findOne({
-        studentId: student._id,
-        semester: Number(semester)
+      const students = await Userauth.find({
+        role: "student",
+        course: structure.course,
+        semester: structure.semester,
+        status: "active"
       });
 
-      if (!existing) {
+      for (let student of students) {
 
-        await StudentFee.create({
+        const existing = await StudentFee.findOne({
           studentId: student._id,
-          course,
-          semester,
-          totalFee: feeStructure.totalFee,
-          dueAmount: feeStructure.totalFee
+          semester: structure.semester
         });
 
-        generatedCount++;
+        if (!existing) {
+
+          await StudentFee.create({
+            studentId: student._id,
+            course: structure.course,
+            semester: structure.semester,
+            totalFee: structure.totalFee,
+            paidAmount: 0,
+            dueAmount: structure.totalFee,
+            status: "Pending"
+          });
+
+          generatedCount++;
+
+        }
+
       }
+
     }
 
     res.json({
+      success: true,
       message: `Fees generated for ${generatedCount} students`
     });
 
   } catch (error) {
+
     console.log(error);
+
     res.status(500).json({
       message: "Error generating fees"
     });
+
   }
+
 });
-
-
 
 
 app.get("/admin/all-fee-structures", async (req, res) => {
@@ -1603,8 +2193,6 @@ const StudentFee = require("./server/models/StudentFee");
 // ==========================
 app.get("/student/my-fees", authenticate, async (req, res) => {
   try {
-
-    console.log("User from token:", req.user);
 
     const student = await Userauth.findById(req.user.id);
 
@@ -2211,32 +2799,32 @@ app.post("/admin/generate-attendance-fine", authenticate, async (req, res) => {
 // ADMIN → VIEW GENERATED FINES
 // ===============================
 
-app.get("/admin/generated-attendance-fines", authenticate, async (req,res)=>{
+app.get("/admin/generated-attendance-fines", authenticate, async (req, res) => {
 
-try{
+  try {
 
-const {course,semester} = req.query;
+    const { course, semester } = req.query;
 
-let filter = { type:"attendance" };
+    let filter = { type: "attendance" };
 
-if(course) filter.course = course;
-if(semester) filter.semester = semester;
+    if (course) filter.course = course;
+    if (semester) filter.semester = semester;
 
-const fines = await StudentFee.find(filter)
-.populate("studentId","uname rno email")
-.sort({createdAt:-1});
+    const fines = await StudentFee.find(filter)
+      .populate("studentId", "uname rno email")
+      .sort({ createdAt: -1 });
 
-res.json(fines);
+    res.json(fines);
 
-}catch(error){
+  } catch (error) {
 
-console.log(error);
+    console.log(error);
 
-res.status(500).json({
-message:"Error fetching fines"
-});
+    res.status(500).json({
+      message: "Error fetching fines"
+    });
 
-}
+  }
 
 });
 
@@ -2434,12 +3022,12 @@ app.get("/staff/students-for-attendance", authenticate, async (req, res) => {
 
     const students = await Userauth.find({
       role: "student",
-      course,
-      semester
+      course: course,
+      semester: Number(semester),
+      status: "active"
     }).select("uname rno email _id");
 
     res.json(students);
-
   } catch (error) {
 
     console.log(error);
@@ -2454,10 +3042,6 @@ app.get("/staff/students-for-attendance", authenticate, async (req, res) => {
 
 
 
-
-// =======================================
-// STAFF → MARK ATTENDANCE
-// =======================================
 // =======================================
 // STAFF → GET ATTENDANCE BY DATE
 // =======================================
@@ -2487,7 +3071,8 @@ app.get("/staff/get-attendance", authenticate, async (req, res) => {
     if (!attendance) {
       return res.json({ students: [] });
     }
-
+    console.log({ students: [] });
+    console.log(attendance);
     res.json(attendance);
 
   } catch (error) {
@@ -2800,6 +3385,28 @@ app.post("/leave/apply", authenticate, async (req, res) => {
     const start = new Date(fromDate);
     const end = new Date(toDate);
 
+
+    // ❌ Check if leave starts or ends on Sunday
+    if (start.getDay() === 0 || end.getDay() === 0) {
+      return res.status(400).json({
+        message: "Leave cannot be applied on Sunday"
+      });
+    }
+
+    // ❌ Check if any date between the range is Sunday
+    let checkDate = new Date(start);
+
+    while (checkDate <= end) {
+
+      if (checkDate.getDay() === 0) {
+        return res.status(400).json({
+          message: "Leave cannot include Sunday"
+        });
+      }
+
+      checkDate.setDate(checkDate.getDate() + 1);
+    }
+
     const days =
       Math.ceil((end - start) / (1000 * 60 * 60 * 24)) + 1;
 
@@ -2809,9 +3416,11 @@ app.post("/leave/apply", authenticate, async (req, res) => {
       });
     }
 
-    // 🔹 Get student info
-    const student = await Userauth.findById(req.user.id)
-      .populate("assignedStaff", "uname email");
+    let status = "Pending";
+
+    if (req.user.role === "staff") {
+      status = "Approved";
+    }
 
     const leave = new Leave({
       userId: req.user.id,
@@ -2819,81 +3428,98 @@ app.post("/leave/apply", authenticate, async (req, res) => {
       fromDate,
       toDate,
       days,
-      reason
+      reason,
+      status
     });
 
     await leave.save();
 
-    /* =========================
-       EMAIL TO STUDENT
-    ========================= */
+    // 🔹 Get student info
+    const student = await Userauth.findById(req.user.id);
 
+    // 🔹 Send email to student
     const studentMail = {
-      from: "College ERP <coderboyz.05@gmail.com>",
+      from: "coderboys.05@gmail.com",
       to: student.email,
-      subject: "Leave Application Submitted",
+      subject: "Leave Application Submitted Successfully",
       html: `
-        <h2>Hello ${student.uname}</h2>
+        <h2>Leave Application Submitted</h2>
 
-        <p>Your leave application has been submitted successfully.</p>
+        <p>Hello ${student.uname},</p>
 
-        <h3>Leave Details</h3>
+        <p>Your leave request has been submitted successfully.</p>
 
-        <p><b>From:</b> ${fromDate}</p>
-        <p><b>To:</b> ${toDate}</p>
-        <p><b>Total Days:</b> ${days}</p>
-        <p><b>Reason:</b> ${reason}</p>
+        <h3>Leave Details:</h3>
+        <ul>
+          <li><b>From Date:</b> ${fromDate}</li>
+          <li><b>To Date:</b> ${toDate}</li>
+          <li><b>Total Days:</b> ${days}</li>
+          <li><b>Reason:</b> ${reason}</li>
+          <li><b>Status:</b> ${status}</li>
+        </ul>
 
-        <p>Status: <b>Pending Approval</b></p>
+        <p>You will be notified once your leave is approved.</p>
 
         <br>
-
-        <p>College ERP System</p>
+        <p>Regards,<br>College Management System</p>
       `
     };
 
     await transporter.sendMail(studentMail);
 
-    /* =========================
-       EMAIL TO STAFF
-    ========================= */
 
+    // 🔹 Send email to assigned staff
     if (student.assignedStaff) {
 
-      const staffMail = {
-        from: "College ERP <coderboyz.05@gmail.com>",
-        to: student.assignedStaff.email,
-        subject: "New Leave Request",
-        html: `
-          <h2>Hello ${student.assignedStaff.uname}</h2>
+      const staff = await Userauth.findById(student.assignedStaff);
 
-          <p>A student has applied for leave.</p>
+      if (staff) {
 
-          <h3>Student Details</h3>
+        const staffMail = {
+          from: "coderboys.05@gmail.com",
+          to: staff.email,
+          subject: "Student Leave Application",
+          html: `
+            <h2>Student Leave Request</h2>
 
-          <p><b>Name:</b> ${student.uname}</p>
-          <p><b>Email:</b> ${student.email}</p>
+            <p>Dear ${staff.uname},</p>
 
-          <h3>Leave Details</h3>
+            <p>A student has applied for leave.</p>
 
-          <p><b>From:</b> ${fromDate}</p>
-          <p><b>To:</b> ${toDate}</p>
-          <p><b>Total Days:</b> ${days}</p>
-          <p><b>Reason:</b> ${reason}</p>
+            <h3>Student Details:</h3>
+            <ul>
+              <li><b>Name:</b> ${student.uname}</li>
+              <li><b>Email:</b> ${student.email}</li>
+            </ul>
 
-          <br>
+            <h3>Leave Details:</h3>
+            <ul>
+              <li><b>From:</b> ${fromDate}</li>
+              <li><b>To:</b> ${toDate}</li>
+              <li><b>Days:</b> ${days}</li>
+              <li><b>Reason:</b> ${reason}</li>
+              <li><b>Status:</b> ${status}</li>
+            </ul>
 
-          <p>Please login to the ERP system to approve or reject the leave.</p>
-        `
-      };
+            <p>Please review this leave request in the system.</p>
 
-      await transporter.sendMail(staffMail);
+            <br>
+            <p>College Management System</p>
+          `
+        };
+
+        await transporter.sendMail(staffMail);
+
+      }
 
     }
 
     res.json({
       success: true,
-      message: "Leave Applied Successfully"
+      message:
+        req.user.role === "staff"
+          ? "Leave applied and automatically approved"
+          : "Leave applied successfully"
     });
 
   } catch (error) {
@@ -2930,7 +3556,6 @@ app.get("/leave/my-leaves", authenticate, async (req, res) => {
   }
 
 });
-
 
 // ================= STAFF → LEAVES OF ASSIGNED STUDENTS =================
 app.get("/leave/staff-leaves", authenticate, async (req, res) => {
@@ -2973,6 +3598,7 @@ app.get("/leave/staff-leaves", authenticate, async (req, res) => {
   }
 
 });
+
 
 // ================= UPDATE LEAVE =================
 app.put("/leave/update/:id", authenticate, async (req, res) => {
@@ -3064,29 +3690,23 @@ app.get("/leave/balance", authenticate, async (req, res) => {
 
 });
 
-
-// ================= GET TODAY LEAVES =================
 app.get("/leave/today", authenticate, async (req, res) => {
 
   try {
 
-    // today's date (start of day)
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const { date } = req.query;
 
-    // tomorrow for comparison
-    const tomorrow = new Date(today);
-    tomorrow.setDate(today.getDate() + 1);
+    const start = new Date(date);
+    start.setHours(0, 0, 0, 0);
+
+    const end = new Date(date);
+    end.setHours(23, 59, 59, 999);
 
     const leaves = await Leave.find({
-
       status: "Approved",
-
-      fromDate: { $lte: tomorrow },
-
-      toDate: { $gte: today }
-
-    }).populate("userId", "uname role");
+      fromDate: { $lte: end },
+      toDate: { $gte: start }
+    }).populate("userId", "_id uname role");
 
     res.json(leaves);
 
@@ -3095,7 +3715,52 @@ app.get("/leave/today", authenticate, async (req, res) => {
     console.log(error);
 
     res.status(500).json({
-      message: "Error fetching today's leaves"
+      message: "Error fetching leave data"
+    });
+
+  }
+
+});
+// ================= DELETE LEAVE (ONLY PENDING) =================
+app.delete("/leave/delete/:id", authenticate, async (req, res) => {
+
+  try {
+
+    const leave = await Leave.findById(req.params.id);
+
+    if (!leave) {
+      return res.status(404).json({
+        message: "Leave not found"
+      });
+    }
+
+    // only owner can delete
+    if (leave.userId.toString() !== req.user.id) {
+      return res.status(403).json({
+        message: "You cannot delete this leave"
+      });
+    }
+
+    // only pending leaves can be deleted
+    if (leave.status !== "Pending") {
+      return res.status(400).json({
+        message: "Only pending leaves can be deleted"
+      });
+    }
+
+    await Leave.findByIdAndDelete(req.params.id);
+
+    res.json({
+      success: true,
+      message: "Leave request deleted successfully"
+    });
+
+  } catch (error) {
+
+    console.log(error);
+
+    res.status(500).json({
+      message: "Error deleting leave"
     });
 
   }
@@ -3104,192 +3769,328 @@ app.get("/leave/today", authenticate, async (req, res) => {
 
 
 
-
-
-
-
-
-const UserSchema = mongoose.Schema({
-  username: String,
-  fname: String,
-  gender: String,
-  mail: String,
-  dob: Date,
-  phone: String,
-  profileImage: String
-})
-
-
-// multer
-
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, "uploads/");
-  },
-  filename: (req, file, cb) => {
-    cb(null, Date.now() + "-" + file.originalname);
-  }
-});
-const upload = multer({
-  storage: storage,
-  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
-});
-
-app.use("/uploads", express.static("uploads"));
-
-
-
-
-// =====================
-// UPLOAD PROFILE PHOTO
-// =====================
 app.post(
-  "/user/upload-profile-photo",
+  "/admin/send-mail",
   authenticate,
-  upload.single("profileImage"),
+  upload.fields([
+    { name: "image", maxCount: 1 },
+    { name: "pdf", maxCount: 1 }
+  ]),
   async (req, res) => {
+
     try {
 
-      if (!req.file) {
-        return res.status(400).json({
-          message: "No file uploaded"
+      if (req.user.role !== "admin") {
+        return res.status(403).json({ message: "Admin only" });
+      }
+
+      const { subject, heading, message, course, semester, sendTo } = req.body;
+
+      let filter = {};
+      let users = [];
+
+      // ================= STUDENTS =================
+
+      if (sendTo === "allStudents") {
+        filter = { role: "student" };
+        users = await Userauth.find(filter);
+      }
+
+      if (sendTo === "courseStudents") {
+        filter = { role: "student", course };
+        users = await Userauth.find(filter);
+      }
+
+      if (sendTo === "semesterStudents") {
+        filter = { role: "student", course, semester };
+        users = await Userauth.find(filter);
+      }
+
+      // ================= STAFF =================
+
+      if (sendTo === "allStaff") {
+        filter = { role: "staff" };
+        users = await Userauth.find(filter);
+      }
+
+      if (sendTo === "courseStaff") {
+        filter = { role: "staff", course };
+        users = await Userauth.find(filter);
+      }
+
+      if (!users.length) {
+        return res.status(404).json({
+          message: "No users found"
         });
       }
 
-      const user = await Userauth.findByIdAndUpdate(
-        req.user.id,
-        { profileImage: req.file.filename },
-        { new: true }
-      ).select("-password");
+      let attachments = [];
 
-      res.status(200).json({
+      if (req.files?.image) {
+        attachments.push({
+          filename: req.files.image[0].originalname,
+          path: path.resolve(req.files.image[0].path),
+          cid: "announcementImage"
+        });
+      }
+
+      if (req.files?.pdf) {
+        attachments.push({
+          filename: req.files.pdf[0].originalname,
+          path: path.resolve(req.files.pdf[0].path)
+        });
+      }
+
+      const emails = users.map(u => u.email);
+
+      const mailOptions = {
+        from: "coderboys.05@gmail.com",
+        bcc: emails,
+        subject: subject,
+        html: `
+<div style="font-family: Arial, Helvetica, sans-serif; background:#f4f6f9; padding:20px">
+
+  <div style="max-width:700px;margin:auto;background:white;padding:30px;border-radius:8px">
+
+    <h2 style="color:#0d6efd;text-align:center;">
+      📢 Official College Announcement
+    </h2>
+
+     <p style="font-size:14px;color:#666">
+      <b>Subject:</b> ${subject}
+    </p>
+
+    <hr style="margin:20px 0"/>
+
+    <h1 style="color:#333;">
+      ${heading || subject}
+    </h1>
+
+    <p style="font-size:16px;color:#555;">
+      ${message}
+    </p>
+
+    ${req.files?.image ? `
+      <div style="text-align:center;margin-top:20px">
+        <img src="cid:announcementImage" 
+             style="max-width:100%;border-radius:6px"/>
+      </div>
+    ` : ""}
+
+    <br/>
+
+    <hr style="margin:20px 0"/>
+
+    <p style="font-size:15px">
+      Regards,<br/>
+      <b>Administration Office</b><br/>
+      Sharma's College
+    </p>
+
+  </div>
+
+</div>
+`,
+        attachments
+      };
+
+      await transporter.sendMail(mailOptions);
+
+      res.json({
         success: true,
-        message: "Profile photo updated",
-        user
+        message: `Email sent to ${users.length} users`
       });
 
     } catch (error) {
+
       console.log(error);
+
       res.status(500).json({
-        message: "Error uploading image"
+        message: "Server error"
       });
+
     }
+
   }
 );
 
+app.get("/admin/staff-list", authenticate, async (req, res) => {
 
-app.post(
-  "/user/adduser",
-  upload.single("profileImage"),
-  async (req, res) => {
-    try {
-      const addUser = new User({
-        username: req.body.username,
-        fname: req.body.fname,
-        gender: req.body.gender,
-        mail: req.body.mail,
-        dob: req.body.dob,
-        phone: req.body.phone,
-        profileImage: req.file ? req.file.filename : null
-      });
-
-      await addUser.save();
-      res.status(200).json({ success: true, message: "User added" });
-
-    }
-    catch (error) {
-      console.log(error);
-      if (error && error.response.status === 401) {
-        res.status(500).json({ message: "You Are Not Authorized" });
-      }
-      else {
-        res.status(500).json({ message: "FAILED To Save User" });
-      }
-    }
-  });
-
-const User = mongoose.model('User', UserSchema)
-
-
-app.post('/user/getallusersnew', authenticate, async (req, res) => {
   try {
-    const searched_user_name = (req.body.user_name || '').toLowerCase();
-    let docs;
 
-    if (!searched_user_name) {
-      docs = await User.find({});
-    } else {
-      docs = await User.find({
-        username: { $regex: searched_user_name, $options: "i" }
+    if (req.user.role !== "admin") {
+      return res.status(403).json({
+        message: "Admin only"
       });
     }
 
-    return res.status(200).json(docs);
+    const staff = await Userauth.find({ role: "staff" })
+      .select("_id uname email course");
+
+    res.json(staff);
+
   } catch (error) {
-    console.log(error);
-    return res.status(404).json({ message: 'error fetching users' });
+    res.status(500).json({
+      message: error.message
+    });
   }
+
 });
 
 
 
 
+const Payslip = require("./server/models/Payslip");
 
+app.post("/admin/generate-payslip", authenticate, async (req, res) => {
 
-app.post('/user/deleteuserbyid', async (req, res) => {
   try {
-    const id = req.body.userid;
-    let doc = await User.findByIdAndDelete({ _id: id });
-    if (!doc) {
-      return res.status(404).json({ message: "User Not Found " });
+
+    if (req.user.role !== "admin") {
+      return res.status(403).json({
+        message: "Admin only"
+      });
     }
-    return res.json({ message: " deleted ", id });
+
+    const {
+      staffId,
+      staffName,
+      email,
+      month,
+      year,
+      basicSalary,
+      hra,
+      da,
+      bonus,
+      deductions
+    } = req.body;
+
+    // prevent duplicate payslip
+    const existing = await Payslip.findOne({
+      staffId,
+      month,
+      year
+    });
+
+
+    const netSalary =
+      Number(basicSalary) +
+      Number(hra) +
+      Number(da) +
+      Number(bonus) -
+      Number(deductions);
+
+    if (existing) {
+      return res.status(400).json({
+        message: "Payslip already generated for this month"
+      });
+    }
+
+    const payslip = new Payslip({
+
+      staffId,
+      staffName,
+      email,
+      month,
+      year,
+      basicSalary,
+      hra,
+      da,
+      bonus,
+      deductions,
+      netSalary,
+      generatedBy: req.user.id
+
+    });
+
+    await payslip.save();
+
+    res.json({
+      success: true,
+      message: "Payslip generated",
+      payslip
+    });
+
   } catch (error) {
-    console.log(error);
-    return res.status(500).json({ message: "Error Deteting User" });
+
+    res.status(500).json({
+      message: error.message
+    });
+
   }
-})
 
+});
 
+app.get("/admin/payslips", authenticate, async (req, res) => {
 
-app.post(
-  "/user/updateuser",
-  upload.single("profileImage"),
-  async (req, res) => {
+  try {
 
-    const update = {
-      username: req.body.username,
-      fname: req.body.fname,
-      gender: req.body.gender,
-      mail: req.body.mail,
-      phone: req.body.phone,
-      dob: req.body.dob
+    if (req.user.role !== "admin") {
+      return res.status(403).json({
+        message: "Admin only"
+      });
+    }
+
+    const { month, year } = req.query;
+
+    let filter = {};
+
+    if (month && year) {
+      filter = { month, year };
+    }
+
+    const payslips = await Payslip.find(filter)
+      .sort({ createdAt: -1 });
+
+    res.json(payslips);
+
+  } catch (error) {
+
+    res.status(500).json({
+      message: error.message
+    });
+
+  }
+
+});
+app.get("/staff/my-payslips", authenticate, async (req, res) => {
+
+  try {
+
+    const staff = await Userauth.findById(req.user.id);
+
+    if (!staff || staff.role !== "staff") {
+      return res.status(403).json({
+        message: "Only staff allowed"
+      });
+    }
+
+    const { month, year } = req.query;
+
+    let filter = {
+      staffId: req.user.id
     };
 
-    if (req.file) {
-      update.profileImage = req.file.filename;
+    // If month & year provided → filter month wise
+    if (month && year) {
+      filter.month = month;
+      filter.year = year;
     }
 
-    const user = await User.findByIdAndUpdate(
-      req.body.id,
-      { $set: update },
-      { new: true }
-    );
-    res.json(user);
+    const payslips = await Payslip.find(filter)
+      .sort({ createdAt: -1 });
+
+    res.json(payslips);
+
+  } catch (error) {
+
+    res.status(500).json({
+      message: error.message
+    });
+
   }
-);
 
-app.post("/user/showuserbyid", async (req, res) => {
-
-
-  const user = await User.findById(req.body.userid);
-  res.json(user);
 });
-
-
-
-
-
 
 
 

@@ -3,6 +3,7 @@ import axios from "axios";
 import "../src/assets/index.css";
 import Navbar from "../components/Navbar";
 
+import AdminPendingUsers from "./AdminPendingUsers";
 import UploadSubjects from "./UploadSubjects";
 import AdminSubjects from "./AdminSubjects";
 import Admintable from "./AdminUploadTimeTable";
@@ -16,6 +17,9 @@ import AdminUpdateUsers from "./AdminUpdateUsers";
 import AdminResetAttendance from "./AdminResetAttendence";
 import AdminGenerateFine from "./AdminGenerateFine";
 import AdminSetFine from "./AdminSetFine";
+import AdminSendMail from "./AdminSendEmail";
+
+import AdminGeneratePayslip from "./GeneratePaySlip";
 
 const AdminDashboard = () => {
 
@@ -35,6 +39,9 @@ const AdminDashboard = () => {
 
   const [selectedCourse, setSelectedCourse] = useState("");
   const [selectedSemester, setSelectedSemester] = useState("");
+
+  const [staffSearch, setStaffSearch] = useState("");
+  const [studentSearch, setStudentSearch] = useState("");
 
   const [statusFilter, setStatusFilter] = useState("active");
 
@@ -90,23 +97,15 @@ const AdminDashboard = () => {
     }
   };
 
-  // ================= GROUP STAFF =================
-  const groupedStaff = staffData.reduce((acc, staff) => {
-    if (!acc[staff.course]) acc[staff.course] = [];
-    acc[staff.course].push(staff);
-    return acc;
-  }, {});
 
-  // ================= GROUP ONLY ACTIVE STUDENTS =================
-  const groupedStudents = studentData
-    .filter(student => student.status === "active")
-    .reduce((acc, student) => {
-      if (!acc[student.course]) acc[student.course] = {};
-      if (!acc[student.course][student.semester])
-        acc[student.course][student.semester] = [];
-      acc[student.course][student.semester].push(student);
-      return acc;
-    }, {});
+  const filteredStaff = staffData.filter((staff) =>
+    staff.uname.toLowerCase().includes(staffSearch.toLowerCase()) ||
+    staff.email.toLowerCase().includes(staffSearch.toLowerCase()) ||
+    staff.course.toLowerCase().includes(staffSearch.toLowerCase())
+  );
+
+
+
 
   const renderComponent = () => {
     switch (activeComponent) {
@@ -127,65 +126,78 @@ const AdminDashboard = () => {
         return <AdminUploadFees />;
 
       case "generatefees":
-        return <AdminGenerateFeesforStudents/>;
+        return <AdminGenerateFeesforStudents />;
 
       case "promotestudents":
         return <AdminPromotion />;
+      case "pendingusers":
+        return <AdminPendingUsers />;
 
       case "updateusers":
-        return <AdminUpdateUsers/>
+        return <AdminUpdateUsers />
       case "approveleave":
         return <AdminViewTimetable />;
       case "resetattendence":
-        return <AdminResetAttendance/>
+        return <AdminResetAttendance />
       case "attendencefine":
-        return <AdminGenerateFine/>
+        return <AdminGenerateFine />
       case "setattendencefine":
-        return <AdminSetFine/>;
+        return <AdminSetFine />;
+      case "sendmail":
+        return <AdminSendMail />;
+      case "generatepayslip":
+        return <AdminGeneratePayslip />;
 
       // ================= STAFF LIST =================
       case "stafflist":
         return (
           <div>
+
             <h4 className="mb-4 text-center fw-bold">📚 Staff List</h4>
 
-            {loadingStaff ? (
-              <div className="text-center py-5">
-                <div className="spinner-border text-primary"></div>
-              </div>
-            ) : Object.keys(groupedStaff).length === 0 ? (
-              <div className="text-center">No staff found</div>
-            ) : (
-              Object.keys(groupedStaff).map((course, index) => (
-                <div key={index} className="mb-5">
+            {/* SEARCH BOX */}
+            <div className="mb-3">
+              <input
+                type="text"
+                className="form-control"
+                placeholder="Search by name, email, or course..."
+                value={staffSearch}
+                onChange={(e) => setStaffSearch(e.target.value)}
+              />
+            </div>
 
-                  <h5 className="mb-3">
-                    <span className="badge bg-primary px-3 py-2">
-                      {course}
-                    </span>
-                  </h5>
+            <div className="table-responsive">
+              <table className="table table-striped table-bordered">
 
-                  <div className="row g-3">
-                    {groupedStaff[course].map((staff) => (
-                      <div key={staff._id} className="col-md-4">
-                        <div className="card shadow-sm border-0">
-                          <div className="card-body">
-                            <h6 className="fw-bold">{staff.uname}</h6>
-                            <p className="small text-muted mb-1">📧 {staff.email}</p>
-                            <p className="small text-muted">📱 {staff.phone}</p>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+                <thead className="table-dark">
+                  <tr>
+                    <th>#</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Course</th>
+                  </tr>
+                </thead>
 
-                </div>
-              ))
-            )}
+                <tbody>
+                  {filteredStaff.map((staff, index) => (
+                    <tr key={staff._id}>
+                      <td>{index + 1}</td>
+                      <td>{staff.uname}</td>
+                      <td>{staff.email}</td>
+                      <td>{staff.phone}</td>
+                      <td>{staff.course}</td>
+                    </tr>
+                  ))}
+                </tbody>
+
+              </table>
+            </div>
+
           </div>
-        );
+        );  // ================= STUDENT LIST =================
 
-      // ================= STUDENT LIST =================
+
       case "studentlist":
         {
           const totalActive = studentData.filter(s => s.status === "active").length;
@@ -218,6 +230,13 @@ const AdminDashboard = () => {
               ? groupedStudents[selectedCourse][selectedSemester]
               : [];
 
+          // 🔍 SEARCH FILTER
+          const searchedStudents = filteredStudents.filter(student =>
+            student.uname.toLowerCase().includes(studentSearch.toLowerCase()) ||
+            student.email.toLowerCase().includes(studentSearch.toLowerCase()) ||
+            student.rno.toString().includes(studentSearch)
+          );
+
           return (
             <div>
 
@@ -229,8 +248,8 @@ const AdminDashboard = () => {
               <div className="text-center mb-4">
                 <button
                   className={`btn me-2 ${statusFilter === "active"
-                      ? "btn-primary"
-                      : "btn-outline-primary"
+                    ? "themebutton"
+                    : "btn-outline-success"
                     }`}
                   onClick={() => {
                     setStatusFilter("active");
@@ -243,8 +262,8 @@ const AdminDashboard = () => {
 
                 <button
                   className={`btn ${statusFilter === "graduated"
-                      ? "btn-warning"
-                      : "btn-outline-warning"
+                    ? "btn-success"
+                    : "btn-outline-success"
                     }`}
                   onClick={() => {
                     setStatusFilter("graduated");
@@ -256,9 +275,10 @@ const AdminDashboard = () => {
                 </button>
               </div>
 
-              {/* FILTER DROPDOWN */}
-              <div className="row mb-4">
-                <div className="col-md-6">
+              {/* FILTERS */}
+              <div className="row mb-3">
+
+                <div className="col-md-4">
                   <label className="form-label">Select Course</label>
                   <select
                     className="form-select"
@@ -277,7 +297,7 @@ const AdminDashboard = () => {
                   </select>
                 </div>
 
-                <div className="col-md-6">
+                <div className="col-md-4">
                   <label className="form-label">Select Semester</label>
                   <select
                     className="form-select"
@@ -293,50 +313,91 @@ const AdminDashboard = () => {
                     ))}
                   </select>
                 </div>
+
+                {/* SEARCH */}
+                <div className="col-md-4">
+                  <label className="form-label">Search Student</label>
+                  <input
+                    type="text"
+                    className="form-control"
+                    placeholder="Search by name, email, roll no..."
+                    value={studentSearch}
+                    onChange={(e) => setStudentSearch(e.target.value)}
+                  />
+                </div>
+
               </div>
 
-              {/* STUDENT CARDS */}
-              {filteredStudents.length > 0 ? (
-                <div className="row g-3">
-                  {filteredStudents.map((student) => (
-                    <div key={student._id} className="col-md-4">
-                      <div className="card shadow-sm border-0">
-                        <div className="card-body">
-                          <h6 className="fw-bold">{student.uname}</h6>
-                          <p className="small mb-1">
-                            📧 {student.email}
-                          </p>
-                          <p className="small mb-1">
-                            📱 {student.phone}
-                          </p>
-                          <p className="small">
-                            Roll No: {student.rno}
-                          </p>
+              {/* TABLE */}
+              {searchedStudents.length > 0 ? (
 
-                          <span
-                            className={`badge ${student.status === "active"
+                <div className="table-responsive">
+
+                  <table className="table table-striped table-bordered table-hover">
+
+                    <thead className="table-dark">
+
+                      <tr>
+                        <th>#</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Roll No</th>
+                        <th>Course</th>
+                        <th>Semester</th>
+                        <th>Status</th>
+                      </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                      {searchedStudents.map((student, index) => (
+
+                        <tr key={student._id}>
+
+                          <td>{index + 1}</td>
+                          <td>{student.uname}</td>
+                          <td>{student.email}</td>
+                          <td>{student.phone}</td>
+                          <td>{student.rno}</td>
+                          <td>{student.course}</td>
+                          <td>{student.semester}</td>
+
+                          <td>
+                            <span
+                              className={`badge ${student.status === "active"
                                 ? "bg-success"
                                 : "bg-warning"
-                              }`}
-                          >
-                            {student.status}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
+                                }`}
+                            >
+                              {student.status}
+                            </span>
+                          </td>
+
+                        </tr>
+
+                      ))}
+
+                    </tbody>
+
+                  </table>
+
                 </div>
+
               ) : (
+
                 <div className="text-center mt-4">
-                  <h6 className="text-muted">
-                    No students found
-                  </h6>
+                  <h6 className="text-muted">No students found</h6>
                 </div>
+
               )}
 
             </div>
           );
+
         }
+
 
       default:
         return null;
@@ -387,8 +448,9 @@ const AdminDashboard = () => {
             </div>
 
             {/* ACTION CARDS */}
-            <div className="row g-4">
+            <div className="row g-2">
               {[
+                ["Pending Users", "pendingusers"],
                 ["Upload Subjects", "uploadsubjects"],
                 ["Show Subjects", "showsubjects"],
                 ["Upload Fees", "uploadfees"],
@@ -397,11 +459,13 @@ const AdminDashboard = () => {
                 ["Show Time Table", "viewtimetableadmin"],
                 ["Manage Assignments", "manageassign"],
                 ["Promote Students", "promotestudents"],
-                ["Update Users","updateusers"],
-                ["Reset Attendence","resetattendence"],
-                ["Generate Attendence Fine","attendencefine"],
-                ["upload Attendence Fine","setattendencefine"]
-                
+                ["Update Users", "updateusers"],
+                ["Reset Attendence", "resetattendence"],
+                ["Generate Attendence Fine", "attendencefine"],
+                ["upload Attendence Fine", "setattendencefine"],
+                ["Send Email", "sendmail"],
+                ["Staff Payslip", "generatepayslip"]
+
               ].map(([label, key], index) => (
                 <div key={index} className="col-md-4">
                   <div
@@ -410,7 +474,7 @@ const AdminDashboard = () => {
                     onClick={() => setActiveComponent(key)}
                   >
                     <div className="card-body">
-                      <h5>{label}</h5>
+                      <h5 className="themetextcolor">{label}</h5>
                     </div>
                   </div>
                 </div>
@@ -423,7 +487,7 @@ const AdminDashboard = () => {
           <div className="card shadow mt-4">
             <div className="card-header">
               <button
-                className="btn btn-outline-secondary btn-sm"
+                className="btn btn-sm themebutton "
                 onClick={() => {
                   setActiveComponent(null);
                   setSelectedCourse("");

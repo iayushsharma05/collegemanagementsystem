@@ -1,71 +1,69 @@
 import { useState } from "react";
-import "../src/assets/index.css"
+import "../src/assets/index.css";
 
 import StaffProfile from "./StaffProfile";
-import MyStudents from "./MyStudents";
 import Addnewstudent from "./Addnewstudent";
 import MyClasses from "./Myclasses";
 import AttendenceMark from "./AttendenceMark";
 import StaffTimetable from "./StaffTimetable";
 import MySubjects from "./MySubjcts";
 
-
 import Navbar from "../components/Navbar";
 import ApplyLeave from "../components/ApplyLeave";
 import MyLeaves from "../components/MyLeaves";
 import ApproveLeave from "./ApproveLeave";
+import UploadMarks from "./UploadMarks";
 
-
+import StaffPayslips from "./ViewPaySlip";
 
 const StaffDashboard = () => {
 
   const [activeComponent, setActiveComponent] = useState(null);
 
-
-
   const renderComponent = () => {
     switch (activeComponent) {
       case "profile":
         return <StaffProfile />;
-      case "mystudents":
-        return <MyStudents />;
       case "addnewstudent":
         return <Addnewstudent />;
       case "myclasses":
         return <MyClasses />;
       case "attendencemark":
-        return <AttendenceMark />
+        return <AttendenceMark />;
       case "stafftimetable":
-        return <StaffTimetable />
+        return <StaffTimetable />;
       case "subjects":
-        return <MySubjects />
+        return <MySubjects />;
       case "leave":
-        return <ApplyLeave />
+        return <ApplyLeave />;
       case "myleaves":
         return <MyLeaves />;
       case "approveleave":
         return <ApproveLeave />;
+      case "uploadmarks":
+        return <UploadMarks />;
+      case "mypayslips":
+        return <StaffPayslips />;
       default:
         return null;
     }
   };
-
 
   return (
     <>
       <h1 className="text-center my-4">Staff Dashboard</h1>
       <Navbar />
 
-      <div className="container my-4">
+      <div className="container my-5">
 
         {/* Cards Section */}
         {!activeComponent && (
           <div className="row g-4">
 
-            <div className="col-md-4">
+            {/* Profile */}
+            <div className="col-md-3">
               <div
-                className="card text-center h-100 shadow-sm"
-                role="button"
+                className="dashboard-card shadow-sm"
                 onClick={() => setActiveComponent("profile")}
               >
                 <div className="card-body">
@@ -74,10 +72,10 @@ const StaffDashboard = () => {
               </div>
             </div>
 
-            <div className="col-md-4">
+            {/* Classes */}
+            <div className="col-md-3">
               <div
-                className="card text-center h-100 shadow-sm"
-                role="button"
+                className="dashboard-card shadow-sm"
                 onClick={() => setActiveComponent("myclasses")}
               >
                 <div className="card-body">
@@ -86,10 +84,10 @@ const StaffDashboard = () => {
               </div>
             </div>
 
-            <div className="col-md-4">
+            {/* Subjects */}
+            <div className="col-md-3">
               <div
-                className="card text-center h-100 shadow-sm"
-                role="button"
+                className="dashboard-card shadow-sm"
                 onClick={() => setActiveComponent("subjects")}
               >
                 <div className="card-body">
@@ -98,10 +96,10 @@ const StaffDashboard = () => {
               </div>
             </div>
 
-            <div className="col-md-4">
+            {/* Timetable */}
+            <div className="col-md-3">
               <div
-                className="card text-center h-100 shadow-sm"
-                role="button"
+                className="dashboard-card shadow-sm"
                 onClick={() => setActiveComponent("stafftimetable")}
               >
                 <div className="card-body">
@@ -110,10 +108,10 @@ const StaffDashboard = () => {
               </div>
             </div>
 
-            <div className="col-md-4">
+            {/* Attendance */}
+            <div className="col-md-3">
               <div
-                className="card text-center h-100 shadow-sm"
-                role="button"
+                className="dashboard-card shadow-sm"
                 onClick={() => setActiveComponent("attendencemark")}
               >
                 <div className="card-body">
@@ -122,11 +120,11 @@ const StaffDashboard = () => {
               </div>
             </div>
 
-            <div className="col-md-4">
+            {/* Upload Marks */}
+            <div className="col-md-3">
               <div
-                className="card text-center h-100 shadow-sm"
-                role="button"
-                onClick={() => setActiveComponent("marks")}
+                className="dashboard-card shadow-sm"
+                onClick={() => setActiveComponent("uploadmarks")}
               >
                 <div className="card-body">
                   <h5 className="card-title">📝 Upload Marks</h5>
@@ -134,10 +132,10 @@ const StaffDashboard = () => {
               </div>
             </div>
 
-            <div className="col-md-4">
+            {/* Apply Leave */}
+            <div className="col-md-3">
               <div
-                className="card text-center h-100 shadow-sm"
-                role="button"
+                className="dashboard-card shadow-sm"
                 onClick={() => setActiveComponent("leave")}
               >
                 <div className="card-body">
@@ -146,59 +144,58 @@ const StaffDashboard = () => {
               </div>
             </div>
 
-            <div className="col-md-4">
+            {/* My Leaves */}
+            <div className="col-md-3">
               <div
-                className="card text-center h-100 shadow-sm"
-                role="button"
+                className="dashboard-card shadow-sm"
                 onClick={() => setActiveComponent("myleaves")}
               >
                 <div className="card-body">
-                  <h5 className="card-title">📩My Leave </h5>
+                  <h5 className="card-title">📩 My Leaves</h5>
                 </div>
               </div>
             </div>
 
-
-
-            <div className="col-md-4">
+            {/* Approve Leave */}
+            <div className="col-md-3">
               <div
-                className="card text-center h-100 shadow-sm"
-                role="button"
+                className="dashboard-card shadow-sm"
                 onClick={() => setActiveComponent("approveleave")}
               >
                 <div className="card-body">
-                  <h5 className="card-title">Approve Leave </h5>
+                  <h5 className="card-title">✔ Approve Leave</h5>
                 </div>
               </div>
             </div>
 
 
-
-
-            <div className="col-md-4">
+            {/* Add Student */}
+            <div className="col-md-3">
               <div
-                className="card text-center h-100 shadow-sm"
-                role="button"
-                onClick={() => setActiveComponent("mystudents")}
-              >
-                <div className="card-body">
-                  <h5 className="card-title">🧑‍🎓 My Students</h5>
-                </div>
-              </div>
-            </div>
-
-
-            <div className="col-md-4">
-              <div
-                className="card text-center h-100 shadow-sm"
-                role="button"
+                className="dashboard-card shadow-sm"
                 onClick={() => setActiveComponent("addnewstudent")}
               >
                 <div className="card-body">
-                  <h5 className="card-title">🧑‍🎓 Add New Student</h5>
+                  <h5 className="card-title">➕ Add New Student</h5>
                 </div>
               </div>
             </div>
+
+
+             {/* PaySlip */}
+            <div className="col-md-3">
+              <div
+                className="dashboard-card shadow-sm"
+                onClick={() => setActiveComponent("mypayslips")}
+              >
+                <div className="card-body">
+                  <h5 className="card-title">➕ View Payslips</h5>
+                </div>
+              </div>
+            </div>
+
+            
+
           </div>
         )}
 
@@ -207,7 +204,7 @@ const StaffDashboard = () => {
           <div className="card shadow mt-4">
             <div className="card-header">
               <button
-                className="btn btn-outline-secondary btn-sm"
+                className="btn btn-success"
                 onClick={() => setActiveComponent(null)}
               >
                 ← Back to Dashboard
@@ -222,7 +219,6 @@ const StaffDashboard = () => {
 
       </div>
     </>
-
   );
 };
 

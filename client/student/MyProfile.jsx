@@ -1,14 +1,13 @@
 import "../src/assets/index.css";
-import Cookies from "js-cookie";
-
-import { useAuth } from "../src/context/AuthContext";
-
+import { useEffect, useState } from "react";
+import api from "../src/api/axiosConfig";
 
 const MyProfile = () => {
 
-    const { user } = useAuth();
+    const [profile, setProfile] = useState(null);
+    const [loading, setLoading] = useState(true);
 
-     const formatDOB = (dob) => {
+    const formatDOB = (dob) => {
         if (!dob) return "N/A";
         return new Date(dob).toLocaleDateString("en-IN", {
             day: "2-digit",
@@ -17,71 +16,139 @@ const MyProfile = () => {
         });
     };
 
+    // 🔹 Fetch profile from database
+    useEffect(() => {
 
-    if (!user) return <div className="text-center my-4">
-        <div className="spinner-border text-primary" />
-        <p className="mt-2">Please wait, loading users...</p>
-    </div>;
+        const fetchProfile = async () => {
 
-  const savedUser = user || JSON.parse(Cookies.get("user") || "{}");
+            try {
 
+                const res = await api.get("/user/my-profile", {
+                    withCredentials: true
+                });
+
+                setProfile(res.data);
+
+            } catch (error) {
+
+                console.log("Profile fetch error:", error);
+
+            } finally {
+
+                setLoading(false);
+
+            }
+
+        };
+        fetchProfile();
+
+
+    }, []);
+
+    // Loading spinner
+    if (loading) {
+        return (
+            <div className="text-center my-4">
+                <div className="spinner-border text-primary" />
+                <p className="mt-2">Loading profile...</p>
+            </div>
+        );
+    }
+
+    if (!profile) {
+        return <p className="text-center">Profile not found</p>;
+    }
+
+    console.log("Profile data:", profile.photo);
 
     return (
         <div className="profile-page">
 
-            {/* Left Card */}
+            {/* LEFT CARD */}
             <div className="profile-left">
-                <div className="avatar-circle">  {savedUser?.uname?.charAt(0).toUpperCase() || "-"}</div>
-                <h2>{user.uname}</h2>
-                <p className="role badge bg-success">{savedUser?.role}</p>
+
+                {/* Profile Photo */}
+                <div className="profile-photo-container">
+
+                    {profile?.photo ? (
+
+                        <img
+                            src={`http://localhost:3001/uploads/photos/${profile.photo}`}
+                            alt="Profile"
+                            className="profile-photo"
+                        />
+
+                    ) : (
+
+                        <div className="avatar-circle">
+                            {profile?.uname?.charAt(0).toUpperCase()}
+                        </div>
+
+                    )}
+
+                </div>
+
+                <h2>{profile.uname}</h2>
+
+                <p className="role badge bg-danger">
+                    {profile.role}
+                </p>
 
                 <div className="quick-info">
+
                     <div>
                         <h4>Course</h4>
-                        <p>{savedUser?.course}</p>
+                        <p>{profile.course}</p>
                     </div>
+
                     <div>
                         <h4>Semester</h4>
-                        <p>{savedUser?.semester}st</p>
+                        <p>{profile.semester}st</p>
                     </div>
+
                 </div>
+
             </div>
 
-            {/* Right Card */}
+            {/* RIGHT CARD */}
             <div className="profile-right">
+
                 <h3>Personal Information</h3>
 
                 <div className="info-grid">
+
                     <div>
                         <label>Roll Number</label>
-                        <p>{savedUser?.rno}</p>
+                        <p>{profile.rno}</p>
                     </div>
 
                     <div>
                         <label>Email</label>
-                        <p>{savedUser?.email}</p>
+                        <p>{profile.email}</p>
                     </div>
 
                     <div>
                         <label>Phone</label>
-                        <p>{savedUser?.phone}</p>
+                        <p>{profile.phone}</p>
                     </div>
 
                     <div>
                         <label>Date of Birth</label>
-                        <p> {formatDOB(savedUser?.dob)}</p>
+                        <p>{formatDOB(profile.dob)}</p>
                     </div>
 
                     <div>
                         <label>Gender</label>
-                        <p>{savedUser?.gender}</p>
+                        <p>{profile.gender}</p>
                     </div>
 
                     <div>
                         <label>Address</label>
-                        <p>{savedUser?.address}</p>
+                        <p>{profile.address}</p>
                     </div>
+
                 </div>
+
             </div>
 
         </div>

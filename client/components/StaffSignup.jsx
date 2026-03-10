@@ -11,6 +11,7 @@ const StaffSignup = () => {
 
     const [form, setForm] = useState({
         username: "",
+        fullname: "",
         email: "",
         phone: "",
         password: "",
@@ -35,7 +36,7 @@ const StaffSignup = () => {
         setLoading(true);
 
         if (form.password !== form.confirmPassword) {
-            toast.danger("Passwords do not match!");
+            toast.error("Passwords do not match!");
             return;
         }
 
@@ -44,6 +45,7 @@ const StaffSignup = () => {
                 toast.success("Success to Register !");
                 setForm({
                     username: "",
+                    fullname: "",
                     email: "",
                     phone: "",
                     confirmPassword: "",
@@ -59,7 +61,7 @@ const StaffSignup = () => {
                 }, 1000);
             })
             .catch(error => {
-                toast.danger("Failed to Signup !" + error.response?.data?.message);
+                toast.error("Failed to Signup !" + error.response?.data?.message);
                 setLoading(false);
             });
     };
@@ -74,6 +76,7 @@ const StaffSignup = () => {
     const resetform = () => {
         setForm({
             username: "",
+            fullname: "",
             email: "",
             phone: "",
             confirmPassword: "",
@@ -101,7 +104,7 @@ const StaffSignup = () => {
                             <div className="card shadow-lg border-0 rounded-4 overflow-hidden">
 
                                 {/* Gradient Header */}
-                                <div className="bg-danger text-white text-center py-4">
+                                <div className="bg-primary text-white text-center py-4">
                                     <h3 className="fw-bold mb-1">Create Staff Account</h3>
                                     <small className="opacity-75">
                                         Register new faculty member
@@ -128,6 +131,20 @@ const StaffSignup = () => {
                                                     required
                                                 />
                                             </div>
+
+                                             <div className="col-md-6">
+                                                <small htmlFor="">Name  :</small>
+                                                <input
+                                                    type="text"
+                                                    className="form-control form-control-lg"
+                                                    placeholder="Enter Your Name : "
+                                                    name="fullname"
+                                                    value={form.fullname}
+                                                    onChange={handleChange}
+                                                    required
+                                                />
+                                            </div>
+
 
                                             <div className="col-md-6">
                                                 <small htmlFor="">Email :</small>
@@ -204,7 +221,7 @@ const StaffSignup = () => {
                                                 </select>
                                             </div>
 
-                                            <div className="col-12">
+                                            <div className="col-6">
                                                 <small htmlFor="">Address :</small>
                                                 <textarea
                                                     className="form-control form-control-lg"
@@ -281,9 +298,9 @@ const StaffSignup = () => {
 
                                     </form>
                                     <div className="text-center mt-4">
-                                        <small className="text-muted">
+                                        <small className="text-bold">
                                             Already Registered ?{" "}
-                                            <a href="/login" className="fw-semibold text-decoration-none">
+                                            <a href="/login" className="fw-semibold text-decoration-none text-success">
                                                 Login
                                             </a>
                                         </small>
