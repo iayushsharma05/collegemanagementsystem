@@ -93,9 +93,7 @@ const AdminGenerateAttendanceFine = () => {
       setLoadingGenerate(true);
 
       const res = await axios.post(
-        `${API}/admin/generate-attendance-fine`,
-        { course, semester },
-        { withCredentials: true }
+        `${API}/admin/generate-attendance-fine`,{ course, semester },{ withCredentials: true }
       );
 
       toast.success(res.data.message);
@@ -122,7 +120,7 @@ const AdminGenerateAttendanceFine = () => {
       setLoadingView(true);
 
       const res = await axios.get(
-        `${API}/admin/generated-attendance-fines`,,
+        `${API}/admin/generated-attendance-fines`,
         {
           params: { course, semester },
           withCredentials: true
