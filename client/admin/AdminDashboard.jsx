@@ -2,7 +2,8 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import "../src/assets/index.css";
 import Navbar from "../components/Navbar";
-import API from "../src/api";
+
+import API from "../src/api.js";
 
 import AdminPendingUsers from "./AdminPendingUsers";
 import UploadSubjects from "./UploadSubjects";
@@ -46,7 +47,6 @@ const AdminDashboard = () => {
 
   const [statusFilter, setStatusFilter] = useState("active");
   
-  const API = import.meta.env.VITE_API_URL;
 
 
   // ================= FETCH DASHBOARD COUNTS =================
@@ -72,7 +72,7 @@ const AdminDashboard = () => {
     try {
       setLoadingStaff(true);
       const res = await axios.get(
-        "${API}/stafflist",
+        `${API}/stafflist`,
         { withCredentials: true }
       );
       setStaffData(res.data);
@@ -89,7 +89,7 @@ const AdminDashboard = () => {
     try {
       setLoadingStudents(true);
       const res = await axios.get(
-        "${API}/admin/all-students",
+        `${API}/admin/all-students`,
         { withCredentials: true }
       );
       setStudentData(res.data);
