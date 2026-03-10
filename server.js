@@ -21,9 +21,10 @@ mongoose.connect(mongourl);
 app.use(express.json());// bodyParser
 app.use(cookieParser());
 
+const cors = require("cors");
 
 app.use(cors({
-  origin: "*", // fronteapp.use("/user", staffSignupRoute);nd URL
+  origin: "https://collegemanagementsystem-fuzpl5doq-iayushsharma05-4486s-projects.vercel.app",
   credentials: true
 }));
 
@@ -560,8 +561,8 @@ app.post('/user/login', async (req, res) => {
 
         res.cookie("mycookie", user.token, {
           httpOnly: true,
-          secure: false,
-          sameSite: "lax",
+          secure: true,
+          sameSite: "None",
           maxAge: 7 * 24 * 60 * 60 * 1000
         });
 
