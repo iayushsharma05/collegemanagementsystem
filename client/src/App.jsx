@@ -5,7 +5,6 @@ import "bootstrap/dist/css/bootstrap.min.css";
 import "bootstrap/dist/js/bootstrap.bundle.min.js";
 
 
-import Search from '../components/search';
 import Index from '../components/index';
 import Login from '../components/login';
 import NoInternetToast from '../components/NoConnection';
@@ -49,7 +48,6 @@ const App = () => {
       {/* Global Theme Panel */}
       <Routes>
 
-        <Route path="/searchuser" element={<Search />} />
         <Route path="/" element={<Index />} />
         <Route path="/login" element={<Login />} />
         <Route path="/forgetpassword" element={<ForgetPassword />} />
