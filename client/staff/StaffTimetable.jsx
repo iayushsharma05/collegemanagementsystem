@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
-import API from "../../src/api.js";
+import API from "../src/api.js";
 
 const days = [
   "Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"

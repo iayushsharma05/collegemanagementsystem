@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import * as XLSX from "xlsx";
 import { saveAs } from "file-saver";
-import API from "../../src/api.js";
+import API from "../src/api.js";
 
 const AdminPendingUsers = () => {
 

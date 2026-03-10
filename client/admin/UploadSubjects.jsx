@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import axios from "axios";
-import API from "../../src/api.js";
+import API from "../src/api.js";
 
 const UploadSubjects = () => {
   const [course, setCourse] = useState("");

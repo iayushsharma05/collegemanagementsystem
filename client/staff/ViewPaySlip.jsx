@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { toast, ToastContainer } from "react-toastify";
-import API from "../../src/api.js";
+import API from "../src/api.js";
 
 
 
