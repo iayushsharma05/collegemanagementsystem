@@ -8,6 +8,7 @@ import API from "../src/api";
 
 const Index = () => {
 
+    axios.defaults.withCredentials = true;
     const navigate = useNavigate();
 
     const [step, setStep] = useState(1);
@@ -78,7 +79,10 @@ const Index = () => {
                 setLoading(false);
                 console.log("Signup Response:");
 
-            }).catch(error => {
+            }, {
+                withCredentials: true
+            }
+            ).catch(error => {
 
                 toast.error(error.response?.data?.message || "Error");
                 setLoading(false);
@@ -96,13 +100,13 @@ const Index = () => {
                 <h2 className="text-center">Signup Here !</h2>
 
                 <Navbar />
- 
+
                 <section className="container py-5">
 
                     <div className="row justify-content-center">
 
                         <div className="col-lg-8 ">
- 
+
                             <div className="card shadow-lg border-0 rounded-5">
 
                                 <div className="bg-primary text-white text-center rounded-top p-4">
