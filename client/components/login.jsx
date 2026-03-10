@@ -93,6 +93,7 @@ const Login = () => {
             })
             .catch(error => {
                 setAlertMsg(error.response.data.message);
+                console.log(error.response.data);
                 setAlertType("danger");
                 setLoading(false);
 
