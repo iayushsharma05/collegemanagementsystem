@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
+import API from "../../src/api.js";
 
 const AdminSendMail = () => {
 
@@ -29,7 +30,7 @@ const AdminSendMail = () => {
       try {
 
         const res = await axios.get(
-          "http://localhost:3001/admin/all-courses",
+          `${API}/admin/all-courses`,
           { withCredentials: true }
         );
 
@@ -57,7 +58,7 @@ const AdminSendMail = () => {
       try {
 
         const res = await axios.get(
-          `http://localhost:3001/admin/semesters-by-course?course=${course}`,
+          `${API}/admin/semesters-by-course?course=${course}`,
           { withCredentials: true }
         );
 
@@ -103,7 +104,7 @@ const AdminSendMail = () => {
       }
 
       await axios.post(
-        "http://localhost:3001/admin/send-mail",
+        `${API}/admin/send-mail`,
         formData,
         {
           withCredentials: true,

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { toast, ToastContainer } from "react-toastify";
+import API from "../../src/api.js";
 
 const AdminManageAssignments = () => {
 
@@ -15,7 +16,7 @@ const AdminManageAssignments = () => {
       setLoading(true);
 
       const res = await axios.get(
-        "http://localhost:3001/admin/all-students",
+        `${API}/admin/all-students`,
         { withCredentials: true }
       );
 
@@ -33,7 +34,7 @@ const AdminManageAssignments = () => {
   const fetchStaff = async () => {
     try {
       const res = await axios.get(
-        "http://localhost:3001/stafflist"
+        `${API}/stafflist`
       );
       setStaffList(res.data);
     } catch (error) {
@@ -66,7 +67,7 @@ const AdminManageAssignments = () => {
     try {
 
       await axios.put(
-        "http://localhost:3001/admin/change-student-staff",
+        `${API}/admin/change-student-staff`,
         { studentId, newStaffId },
         { withCredentials: true }
       );
@@ -85,7 +86,7 @@ const AdminManageAssignments = () => {
     try {
 
       await axios.put(
-        "http://localhost:3001/admin/unassign-student",
+        `${API}/admin/unassign-student`,
         { studentId },
         { withCredentials: true }
       );

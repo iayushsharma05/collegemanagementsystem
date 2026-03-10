@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
+import API from "../../src/api.js";
 
 const AdminSubjects = () => {
   const [groupedData, setGroupedData] = useState({});
@@ -13,7 +14,7 @@ const AdminSubjects = () => {
   const fetchSubjects = async () => {
     try {
       const res = await axios.get(
-        "http://localhost:3001/subjects/all",
+        `${API}/subjects/all`,
         { withCredentials: true }
       );
 

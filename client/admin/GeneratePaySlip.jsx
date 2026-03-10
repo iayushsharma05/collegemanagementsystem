@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { toast, ToastContainer } from "react-toastify";
+import API from "../../src/api.js";
 
 const AdminGeneratePayslip = () => {
 
@@ -44,7 +45,7 @@ const AdminGeneratePayslip = () => {
             setLoadingStaff(true);
 
             const res = await axios.get(
-                "http://localhost:3001/admin/staff-list",
+                `${API}/admin/staff-list`,
                 { withCredentials: true }
             );
 
@@ -69,7 +70,7 @@ const AdminGeneratePayslip = () => {
             const [year, month] = filterMonth.split("-");
 
             const res = await axios.get(
-                "http://localhost:3001/admin/payslips",
+                `${API}/admin/payslips`,
                 {
                     params: { month, year },
                     withCredentials: true
@@ -155,7 +156,7 @@ const AdminGeneratePayslip = () => {
                 const staff = staffList.find(s => s._id === id);
 
                 await axios.post(
-                    "http://localhost:3001/admin/generate-payslip",
+                    `${API}/admin/generate-payslip`,
                     {
                         staffId: staff._id,
                         staffName: staff.uname,

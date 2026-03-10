@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import * as XLSX from "xlsx";
 import { saveAs } from "file-saver";
+import API from "../../src/api.js";
 
 const AdminPendingUsers = () => {
 
@@ -11,12 +12,12 @@ const AdminPendingUsers = () => {
   const [loading, setLoading] = useState(true);
 
   const fetchStudents = async () => {
-    const res = await axios.get("http://localhost:3001/admin/pending-students");
+    const res = await axios.get(`${API}/admin/pending-students`);
     setStudents(res.data);
   };
 
   const fetchStaff = async () => {
-    const res = await axios.get("http://localhost:3001/admin/pending-staff");
+    const res = await axios.get(`${API}/admin/pending-staff`);
     setStaff(res.data);
   };
 
@@ -35,12 +36,12 @@ const AdminPendingUsers = () => {
   }, []);
 
   const approveUser = async (id) => {
-    await axios.put(`http://localhost:3001/admin/approve-user/${id}`);
+    await axios.put(`${API}/admin/approve-user/${id}`);
     fetchData();
   };
 
   const rejectUser = async (id) => {
-    await axios.put(`http://localhost:3001/admin/reject-user/${id}`);
+    await axios.put(`${API}/admin/reject-user/${id}`);
     fetchData();
   };
   // DOWNLOAD STUDENT EXCEL
@@ -53,10 +54,10 @@ const AdminPendingUsers = () => {
       Course: u.course,
       Semester: u.semester,
       Photo: u.photo
-        ? `http://localhost:3001/uploads/photos/${u.photo}`
+        ? `${API}/uploads/photos/${u.photo}`
         : "No Photo",
       Document: u.documents
-        ? `http://localhost:3001/uploads/documents/${u.documents}`
+        ? `${API}/uploads/documents/${u.documents}`
         : "No Document"
     }));
 
@@ -209,7 +210,7 @@ const AdminPendingUsers = () => {
 
                           {user.photo ? (
                             <img
-                              src={`http://localhost:3001/uploads/photos/${user.photo}`}
+                              src={`${API}/uploads/photos/${user.photo}`}
                               style={{
                                 width: 50,
                                 height: 50,
@@ -253,7 +254,7 @@ const AdminPendingUsers = () => {
                         <td>
                           {user.documents ? (
                             <a
-                              href={`http://localhost:3001/uploads/documents/${user.documents}`}
+                              href={`${API}/uploads/documents/${user.documents}`}
                               target="_blank"
                               className="btn btn-sm btn-outline-primary"
                             >

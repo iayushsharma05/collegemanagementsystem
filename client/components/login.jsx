@@ -6,6 +6,9 @@ import { useAuth } from "../src/context/AuthContext";
 import api from "../src/api/axiosConfig";
 import { ToastContainer } from "react-toastify";
 
+import API from "../src/api";
+
+
 import Cookies from "js-cookie";
 
 const Login = () => {
@@ -41,7 +44,7 @@ const Login = () => {
         setLoading(true);
 
 
-        api.post('/user/login', {
+        api.post(`${API}/user/login`, {
             usernameauth: Usermaillogin,  // email
             passwordauth: Userpasswordlogin
         })

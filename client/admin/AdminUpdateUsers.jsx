@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { toast, ToastContainer } from "react-toastify";
+import API from "../../src/api.js";
 
 const AdminUpdateUsers = () => {
 
@@ -12,8 +13,6 @@ const AdminUpdateUsers = () => {
     const [editingUser, setEditingUser] = useState(null);
     const [formData, setFormData] = useState({});
     const [search, setSearch] = useState("");
-
-    const API = "http://localhost:3001";
 
     // ================= FETCH USERS =================
     const fetchUsers = async () => {

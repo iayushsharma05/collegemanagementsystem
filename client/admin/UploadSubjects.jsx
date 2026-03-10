@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import axios from "axios";
+import API from "../../src/api.js";
 
 const UploadSubjects = () => {
   const [course, setCourse] = useState("");
@@ -50,7 +51,7 @@ const UploadSubjects = () => {
       setMessage("");
 
       const res = await axios.post(
-        "http://localhost:3001/subjects/upload",
+        `${API}/subjects/upload`,
         {
           course,
           semester: Number(semester),

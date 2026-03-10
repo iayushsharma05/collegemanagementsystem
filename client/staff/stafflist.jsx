@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import Navbar from "../components/Navbar";
+import API from "../src/api.js";
 
 const StaffList = () => {
 
@@ -8,7 +9,7 @@ const StaffList = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    axios.get("http://localhost:3001/stafflist")
+    axios.get(`${API}/stafflist`)
       .then(res => {
         setStaff(res.data);
         setLoading(false);

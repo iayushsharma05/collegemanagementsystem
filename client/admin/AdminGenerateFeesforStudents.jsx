@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { toast, ToastContainer } from "react-toastify";
+import API from "../../src/api.js";
 
 const AdminGenerateFeesforStudents = () => {
 
@@ -23,14 +24,14 @@ const AdminGenerateFeesforStudents = () => {
 
   const fetchCourses = async () => {
     const res = await axios.get(
-      "http://localhost:3001/admin/all-courses"
+      `${API}/admin/all-courses`
     );
     setCourses(res.data);
   };
 
   const fetchSemesters = async (selectedCourse) => {
     const res = await axios.get(
-      `http://localhost:3001/admin/semesters-by-course?course=${selectedCourse}`
+      `${API}/admin/semesters-by-course?course=${selectedCourse}`
     );
     setSemesters(res.data);
   };
@@ -47,7 +48,7 @@ const AdminGenerateFeesforStudents = () => {
       setViewLoading(true);
 
       const res = await axios.get(
-        `http://localhost:3001/admin/generated-fees?course=${course}&semester=${semester}`
+        `${API}/admin/generated-fees?course=${course}&semester=${semester}`
       );
 
       setGeneratedFees(res.data);
@@ -81,7 +82,7 @@ const AdminGenerateFeesforStudents = () => {
       setGenerateLoading(true);
 
       const res = await axios.post(
-        "http://localhost:3001/admin/generate-fees-for-course",
+        `${API}/admin/generate-fees-for-course`,
         { course, semester }
       );
 
@@ -147,7 +148,7 @@ const AdminGenerateFeesforStudents = () => {
     setGenerateLoading(true);
 
     const res = await axios.post(
-      "http://localhost:3001/admin/generate-fees-for-all",
+      `${API}/admin/generate-fees-for-all`,
       {},
       { withCredentials: true }
     );

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ToastContainer, toast } from "react-toastify";
 import "../src/assets/index.css";
 import Navbar from "./Navbar";
+import API from "../src/api";
 
 const Index = () => {
 
@@ -63,7 +64,7 @@ const Index = () => {
         if (documents) formData.append("documents", documents);
         if (photo) formData.append("photo", photo);
 
-        axios.post("/user/signupuser", formData)
+        axios.post(`${API}/user/signupuser`, formData)
 
             .then(response => {
 

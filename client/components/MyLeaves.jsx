@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from "react";
 import api from "../src/api/axiosConfig";
+import API from "../src/api";
+
 
 const MyLeaves = () => {
 
@@ -16,7 +18,7 @@ const MyLeaves = () => {
 
       setLoading(true);
 
-      const res = await api.get("/leave/my-leaves");
+      const res = await api.get(`${API}/leave/my-leaves`);
 
       setLeaves(res.data);
 
@@ -43,7 +45,7 @@ const MyLeaves = () => {
 
     try {
 
-      await api.delete(`/leave/delete/${id}`);
+      await api.delete(`${API}/leave/delete/${id}`);
 
       fetchLeaves();
 

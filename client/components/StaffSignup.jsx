@@ -3,6 +3,7 @@ import axios from "axios";
 import Navbar from "../components/Navbar";
 import { ToastContainer, toast } from 'react-toastify';
 import { Link, useNavigate } from "react-router-dom";
+import API from "../src/api.js";
 
 
 const StaffSignup = () => {
@@ -40,7 +41,7 @@ const StaffSignup = () => {
             return;
         }
 
-        axios.post("http://localhost:3001/staffsignup", form)
+        axios.post(`${API}/staffsignup`, form)
             .then(() => {
                 toast.success("Success to Register !");
                 setForm({

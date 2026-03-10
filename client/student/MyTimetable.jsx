@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
+import API from "../src/api.js";
 
 const days = [
   "Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"
@@ -51,12 +52,12 @@ const MyTimetable = () => {
       setLoading(true);
 
       const timetableRes = await axios.get(
-        "http://localhost:3001/student/my-timetable",
+        `${API}/student/my-timetable`,
         {withCredentials:true}
       );
 
       const attendanceRes = await axios.get(
-        "http://localhost:3001/student/my-attendance",
+        `${API}/student/my-attendance`,
         {withCredentials:true}
       );
 

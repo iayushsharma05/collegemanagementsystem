@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
+import API from "../../src/api.js";
 
 const MySubjects = () => {
 
@@ -14,7 +15,7 @@ const MySubjects = () => {
   const fetchSubjects = async () => {
     try {
       const res = await axios.get(
-        "http://localhost:3001/staff/my-subjects",
+        `${API}/staff/my-subjects`,
         { withCredentials: true }
       );
 

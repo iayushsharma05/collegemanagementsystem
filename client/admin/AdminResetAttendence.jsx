@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { ToastContainer, toast } from "react-toastify";
+import API from "../../src/api.js";
 
 const AdminAttendanceReset = () => {
 
@@ -21,7 +22,7 @@ const AdminAttendanceReset = () => {
             try {
 
                 const res = await axios.get(
-                    "http://localhost:3001/admin/course-semesters",
+                    `${API}/admin/course-semesters`,
                     { withCredentials: true }
                 );
 
@@ -49,7 +50,7 @@ const AdminAttendanceReset = () => {
         try {
 
             const res = await axios.delete(
-                "http://localhost:3001/admin/reset-all-attendance",
+                `${API}/admin/reset-all-attendance`,
                 { withCredentials: true }
             );
 
@@ -72,7 +73,7 @@ const AdminAttendanceReset = () => {
         try {
 
             const res = await axios.delete(
-                "http://localhost:3001/admin/reset-course-attendance",
+                `${API}/admin/reset-course-attendance`,
                 {
                     data: { course, semester },
                     withCredentials: true

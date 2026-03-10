@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
+import API from "../src/api.js";
 
 const StudentAttendanceSummary = () => {
 
@@ -14,7 +15,7 @@ const StudentAttendanceSummary = () => {
     try {
 
       const res = await axios.get(
-        "http://localhost:3001/student/attendance-summary",
+        `${API}/student/attendance-summary`,
         { withCredentials: true }
       );
 

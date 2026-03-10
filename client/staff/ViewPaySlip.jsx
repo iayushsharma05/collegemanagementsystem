@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { toast, ToastContainer } from "react-toastify";
+import API from "../../src/api.js";
 
 
 
@@ -26,7 +27,7 @@ const StaffPayslips = () => {
       const [year, month] = filterMonth.split("-");
 
       const res = await axios.get(
-        "http://localhost:3001/staff/my-payslips",
+        `${API}/staff/my-payslips`,
         {
           params: { month, year },
           withCredentials: true

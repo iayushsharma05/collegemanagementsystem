@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { ToastContainer, toast } from "react-toastify";
+import API from "../../src/api.js";
 
 const StaffAttendance = () => {
 
@@ -35,7 +36,7 @@ const StaffAttendance = () => {
       setLoadingLectures(true);
 
       const res = await axios.get(
-        "http://localhost:3001/staff/today-lectures",
+        `${API}/staff/today-lectures`,
         {
           params: { date: attendanceDate },
           withCredentials: true
@@ -80,7 +81,7 @@ const StaffAttendance = () => {
     try {
 
       const studentsRes = await axios.get(
-        "http://localhost:3001/staff/students-for-attendance",
+        `${API}/staff/students-for-attendance`,
         {
           params: {
             course: lecture.course,
@@ -91,7 +92,7 @@ const StaffAttendance = () => {
       );
 
       const attendanceRes = await axios.get(
-        "http://localhost:3001/staff/get-attendance",
+        `${API}/staff/get-attendance`,
         {
           params: {
             course: lecture.course,
@@ -104,7 +105,7 @@ const StaffAttendance = () => {
         }
       );
       const leaveRes = await axios.get(
-        "http://localhost:3001/leave/today",
+        `${API}/leave/today`,
         {
           params: { date: attendanceDate },
           withCredentials: true
@@ -201,7 +202,7 @@ const StaffAttendance = () => {
       setSavingAttendance(true);
 
       await axios.post(
-        "http://localhost:3001/staff/mark-attendance",
+        `${API}/staff/mark-attendance`,
         {
           ...selectedLecture,
           date: attendanceDate,

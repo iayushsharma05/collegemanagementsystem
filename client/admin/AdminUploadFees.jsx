@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { toast,ToastContainer } from "react-toastify";
+import API from "../../src/api.js";
 
 const AdminSetFeeStructure = () => {
 
@@ -25,7 +26,7 @@ const AdminSetFeeStructure = () => {
   const fetchCourses = async () => {
     try {
       const res = await axios.get(
-        "http://localhost:3001/admin/all-courses"
+        `${API}/admin/all-courses`
       );
       setCourses(res.data);
     } catch (err) {
@@ -37,7 +38,7 @@ const AdminSetFeeStructure = () => {
   const fetchSemesters = async (course) => {
     try {
       const res = await axios.get(
-        `http://localhost:3001/admin/semesters-by-course?course=${course}`
+        `${API}/admin/semesters-by-course?course=${course}`
       );
       setSemesters(res.data);
     } catch (err) {
@@ -49,7 +50,7 @@ const AdminSetFeeStructure = () => {
   const fetchExistingFee = async (course, semester) => {
     try {
       const res = await axios.get(
-        `http://localhost:3001/admin/fee-structure-by-course-semester?course=${course}&semester=${semester}`
+        `${API}/admin/fee-structure-by-course-semester?course=${course}&semester=${semester}`
       );
 
       if (res.data) {
@@ -71,7 +72,7 @@ const AdminSetFeeStructure = () => {
   const fetchAllFees = async () => {
     try {
       const res = await axios.get(
-        "http://localhost:3001/admin/all-fee-structures"
+        "        `${API}/admin/all-fee-structures`"
       );
       setFeeList(res.data);
     } catch (err) {
@@ -108,7 +109,7 @@ const AdminSetFeeStructure = () => {
 
     try {
       const res = await axios.post(
-        "http://localhost:3001/admin/set-fee-structure",
+        `${API}/admin/set-fee-structure`,
         formData
       );
 

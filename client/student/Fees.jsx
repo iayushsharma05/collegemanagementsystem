@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import API from "../src/api.js";
 
 const Fees = () => {
 
@@ -14,8 +15,6 @@ const Fees = () => {
   const [showSuccess, setShowSuccess] = useState(false);
   const [showFail, setShowFail] = useState(false);
   const [paidFeeId, setPaidFeeId] = useState(null);
-
-  const API = "http://localhost:3001";
 
   useEffect(() => {
 
