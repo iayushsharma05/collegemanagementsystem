@@ -23,7 +23,7 @@ app.use(cookieParser());
 
 
 app.use(cors({
-  origin: "http://localhost:5173", // fronteapp.use("/user", staffSignupRoute);nd URL
+  origin: "*", // fronteapp.use("/user", staffSignupRoute);nd URL
   credentials: true
 }));
 

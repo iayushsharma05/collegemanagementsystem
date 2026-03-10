@@ -58,7 +58,6 @@ const App = () => {
 
         <Route path="/staffsignup" element={<StaffSignup />} />
         <Route path="/stafflist" element={<StaffList />} />
-        <Route path="/adduser" element={<Adduser />} />
         <Route path="/unauthorized" element={<Unauthorized />} />
         <Route path="/logoutmessage" element={<LogoutMessage />} />
 
