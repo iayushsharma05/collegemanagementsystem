@@ -4,7 +4,7 @@ import { useEffect } from "react";   // ✅ add this
 import "bootstrap/dist/css/bootstrap.min.css";
 import "bootstrap/dist/js/bootstrap.bundle.min.js";
 
-import Adduser from '../components/adduser';
+
 import Search from '../components/search';
 import Index from '../components/index';
 import Login from '../components/login';
