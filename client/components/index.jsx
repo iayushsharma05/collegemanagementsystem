@@ -65,8 +65,8 @@ const Index = () => {
         if (photo) formData.append("photo", photo);
 
         api.post("/user/signupuser", formData)
-
-            .then(response => {
+        
+        .then(response => {
 
                 toast.success("Success to Register ! Wait for admin approval. !");
                 console.log(response.data);
@@ -79,8 +79,7 @@ const Index = () => {
                 console.log("Signup Response:");
 
             }).catch(error => {
-
-                toast.error(error.response?.data?.message || "Error");
+                toast.error(error || "Error");
                 setLoading(false);
 
             });
