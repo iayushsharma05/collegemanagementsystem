@@ -41,19 +41,20 @@ const Login = () => {
 
 
         api.post('/user/login', {
-            usernameauth: Usermaillogin,  // email
+            usernameauth: Usermaillogin,  
             passwordauth: Userpasswordlogin
         })
             .then(response => {
 
                 setLoading(true);
+
                 const token = response.data.token;
                 const user = response.data.user;
-                console.log("Received token:", token);
-                console.log("Received user:", user);
+                // console.log("Received token:", token);
+                // console.log("Received user:", user);
 
-                // localStorage.setItem("token", token);
-                // localStorage.setItem("user", JSON.stringify(user));
+                localStorage.setItem("token", token);
+                localStorage.setItem("user", JSON.stringify(user));
                 // console.log("Token stored in localStorage:", localStorage.getItem("token"));
                 // console.log("User stored in localStorage:", JSON.parse(localStorage.getItem("user")));
 

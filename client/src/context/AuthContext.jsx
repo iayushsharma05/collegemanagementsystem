@@ -9,40 +9,68 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
+
   useEffect(() => {
 
     const token = localStorage.getItem("token");
     const storedUser = localStorage.getItem("user");
 
-    if (token && storedUser) {
+    const checkAuth = async () => {
 
-      setIsLoggedIn(true);
-      setUser(JSON.parse(storedUser));
+      // If no token → user is logged out
+      if (!token) {
+        setIsLoggedIn(false);
+        setUser(null);
+        setLoading(false);
+        return;
+      }
 
-    } else {
+      try {
 
-      setIsLoggedIn(false);
-      setUser(null);
+        const res = await api.get("/user/check-auth");
 
-    }
+        setIsLoggedIn(true);
 
-    setLoading(false);
+        if (storedUser) {
+          setUser(JSON.parse(storedUser));
+        }
+
+      } catch (error) {
+        
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        console.log(error);
+
+        setIsLoggedIn(false);
+        setUser(null);
+
+      } finally {
+
+        setLoading(false);
+
+      }
+
+    };
+
+    checkAuth();
 
   }, []);
+
 
   return (
     <AuthContext.Provider
       value={{
         isLoggedIn,
         setIsLoggedIn,
+        loading,
         user,
-        setUser,
-        loading
+        setUser
       }}
     >
       {children}
     </AuthContext.Provider>
   );
+
 };
 
 export const useAuth = () => useContext(AuthContext);

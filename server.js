@@ -1,3 +1,4 @@
+const axios = require('axios');
 const bodyParser = require('body-parser');
 const express = require("express");
 const mongoose = require('mongoose');
@@ -50,13 +51,12 @@ const cashfree = new Cashfree(
 
 const nodemailer = require("nodemailer");
 
-
 // ================= EMAIL SETUP =================
 const transporter = nodemailer.createTransport({
-  host: "smtp.gmail.com",
+  service: "gmail",
   auth: {
-    user: process.env.EMAIL_USER,       // your gmail
-    pass: process.env.EMAIL_PASS           // gmail app password
+    user: "coderboyz.05@gmail.com",        // your gmail
+    pass: "medw ktkg rtut ipsc"           // gmail app password
   }
 });
 
@@ -121,19 +121,19 @@ app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 const { Userauth } = require('./server/models/userauth');
 
+let authenticate = (req, res, next) => {
 
-// define a middleware for token verification 
-const authenticate = (req, res, next) => {
+  let token = req.headers.authorization;
 
-  const authHeader = req.headers.authorization;
-
-  if (!authHeader) {
-    return res.status(401).json({
-      message: "No token provided"
-    });
+  if (token && token.startsWith("Bearer ")) {
+    token = token.split(" ")[1];
   }
 
-  const token = authHeader.split(" ")[1];
+  if (!token) {
+    return res.status(401).json({
+      message: "Not Logged In"
+    });
+  }
 
   jwt.verify(token, "thisissecret", (err, decoded) => {
 
@@ -151,28 +151,36 @@ const authenticate = (req, res, next) => {
 };
 
 
-
-
 app.get("/user/check-auth", (req, res) => {
-  const token = req.cookies.mycookie;
 
-  if (!token) {
-    return res.status(401).json({ authenticated: false });
+  let token = req.headers.authorization;
+
+  if (token && token.startsWith("Bearer ")) {
+    token = token.split(" ")[1];
   }
 
-  jwt.verify(token, "thisissecret", (err, userDoc) => {
+  if (!token) {
+    return res.status(401).json({
+      authenticated: false
+    });
+  }
+
+  jwt.verify(token, "thisissecret", (err, decoded) => {
+
     if (err) {
-      return res.status(401).json({ authenticated: false });
+      return res.status(401).json({
+        authenticated: false
+      });
     }
 
     return res.status(200).json({
       authenticated: true,
-      user: userDoc
+      user: decoded
     });
+
   });
+
 });
-
-
 
 app.post("/user/logout", async (req, res) => {
   try {
@@ -360,7 +368,7 @@ app.post("/user/signupuser", upload.fields([{ name: "documents", maxCount: 2 }, 
 
     const mailOptions = {
 
-      from: process.env.EMAIL_USER,
+      from: "coderboys.05@gmail.com",
 
       to: email,
 
@@ -595,9 +603,6 @@ app.post('/user/login', async (req, res) => {
         }
       });
 
-      console.log("User logged in:", user.uname);
-
-
       const token = user.generatetoken();
       return res.status(200).json({
         success: true,
@@ -692,7 +697,7 @@ app.post("/forgot-password", async (req, res) => {
 
     await transporter.sendMail({
 
-      from: process.env.EMAIL_USER,
+      from: "coderboyz.05@gmail.com",
       to: email,
       subject: "Password Reset OTP",
 
@@ -898,7 +903,7 @@ app.put("/admin/reject-user/:id", async (req, res) => {
 
     // EMAIL TO USER
     const mailOptions = {
-      from: process.env.EMAIL_USER,
+      from: "coderboyz.05@gmail.com",
       to: user.email,
       subject: "Account Request Rejected",
       html: `

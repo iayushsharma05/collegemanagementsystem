@@ -1,14 +1,10 @@
 import axios from "axios";
-import { useNavigate } from "react-router-dom";
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || "http://localhost:3001"
 });
 
-// =============================
-// REQUEST INTERCEPTOR
-// Attach JWT token automatically
-// =============================
+// attach token
 api.interceptors.request.use((config) => {
 
   const token = localStorage.getItem("token");
@@ -18,52 +14,24 @@ api.interceptors.request.use((config) => {
   }
 
   return config;
-
 });
 
-
-// =============================
-// PUBLIC ROUTES (no redirect)
-// =============================
-const PUBLIC_ROUTES = [
-  "/",
-  "/staffsignup",
-  "/login",
-  "/unauthorized",
-  "/stafflist",
-  "/forgetpassword"
-];
-
-
-// =============================
-// RESPONSE INTERCEPTOR
-// Redirect if unauthorized
-// =============================
+// unauthorized redirect
 api.interceptors.response.use(
-
-  (response) => response,
-
+  (res) => res,
   (error) => {
 
-    const status = error?.response?.status;
-    const currentPath = window.location.pathname;
-
-    const navigate = useNavigate();
-    
-    if (
-      status === 401 &&
-      !PUBLIC_ROUTES.includes(currentPath)
-    ) {
+    if (error.response?.status === 401) {
 
       localStorage.removeItem("token");
       localStorage.removeItem("user");
-      navigate("/unauthorized");
+
+      window.location.href = "/login";
+
     }
 
     return Promise.reject(error);
-
   }
-
 );
 
 export default api;
