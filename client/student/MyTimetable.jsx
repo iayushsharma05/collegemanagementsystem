@@ -252,7 +252,7 @@ const MyTimetable = () => {
         </div>
 
         <div className="mt-2 fw-bold">
-          Week of {formatDate(startOfWeek,true)}
+          full Week After {formatDate(startOfWeek,true)}
         </div>
 
       </div>
