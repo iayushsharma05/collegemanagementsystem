@@ -92,7 +92,8 @@ const Login = () => {
                 }
             })
             .catch(error => {
-                setAlertMsg.error("Something Went Wrong While Login "+error);
+                setAlertMsg(error.response.data);
+                console.log(error.response.data);
                 setAlertType("danger");
                 setLoading(false);
 
