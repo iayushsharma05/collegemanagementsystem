@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ToastContainer, toast } from "react-toastify";
 import "../src/assets/index.css";
 import Navbar from "./Navbar";
+import { Link } from "react-router-dom";
 
 const Index = () => {
 
@@ -71,7 +72,7 @@ const Index = () => {
                 console.log(response.data);
 
                 setTimeout(() => {
-                    navigate("/login");
+                    navigate("/login" , { replace: true });
                 }, 1500);
 
                 setLoading(false);
@@ -371,16 +372,16 @@ const Index = () => {
                                     <div className="text-center mt-4">
                                         <small className="">
                                             Already Signup?{" "}
-                                            <a href="/login" className="fw-semibold text-decoration-none text-success">
+                                            <Link to="/login" className="fw-semibold text-decoration-none text-success">
                                                 Login
-                                            </a>
+                                            </Link>
                                         </small>
                                         <br />
                                         <small className="">
                                             Signup As a Staff  ?{" "}
-                                            <a href="/staffsignup" className="fw-semibold text-decoration-none text-success">
+                                            <Link to="/staffsignup" className="fw-semibold text-decoration-none text-success">
                                                 Staff Signup
-                                            </a>
+                                            </Link>
                                         </small>
                                     </div>
 

@@ -55,7 +55,7 @@ api.interceptors.response.use(
       localStorage.removeItem("token");
       localStorage.removeItem("user");
 
-      window.location.href = "/unauthorized";
+      window.location.replace = "/unauthorized";
 
     }
 

@@ -52,13 +52,13 @@ const Login = () => {
                 console.log("Received token:", token);
                 console.log("Received user:", user);
 
-                localStorage.setItem("token", token);
-                localStorage.setItem("user", JSON.stringify(user));
-                console.log("Token stored in localStorage:", localStorage.getItem("token"));
-                console.log("User stored in localStorage:", JSON.parse(localStorage.getItem("user")));
+                // localStorage.setItem("token", token);
+                // localStorage.setItem("user", JSON.stringify(user));
+                // console.log("Token stored in localStorage:", localStorage.getItem("token"));
+                // console.log("User stored in localStorage:", JSON.parse(localStorage.getItem("user")));
 
                 
-                console.log("Login success", response.data);
+                // console.log("Login success", response.data);
                 setUsermaillogin("");
                 setUserpasswordlogin("");
                 setAlertMsg("Login successful!");
@@ -209,16 +209,16 @@ const Login = () => {
                                     <div className="text-center mt-4">
                                         <small className="">
                                             Don’t have an account?{" "}
-                                            <a href="/" className="fw-semibold text-decoration-none text-success">
+                                            <Link to="/signup" className="fw-semibold text-decoration-none text-success">
                                                 Sign up
-                                            </a>
+                                            </Link>
                                         </small>
                                         <br />
                                         <small className="">
                                             Don't Know Password ?{" "}
-                                            <a href="/forgetpassword" className="fw-semibold text-decoration-none text-success">
+                                            <Link to="/forgetpassword" className="fw-semibold text-decoration-none text-success">
                                                 Forget Password?
-                                            </a>
+                                            </Link>
                                         </small>
                                     </div>
 

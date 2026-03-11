@@ -32,10 +32,13 @@ const Navbar = () => {
             setLogoutLoading(true);
             await api.post(
                 "/user/logout");
-            setIsLoggedIn(false);
+            localStorage.removeItem("token");
+            localStorage.removeItem("user");
             toast.success("Logout Success !");
+
+            setIsLoggedIn(false);
             setTimeout(() => {
-                navigate("/logoutmessage");
+                navigate("/logoutmessage", { replace: true });
             }, 50);
         } catch (error) {
             setIsLoggedIn(false);
