@@ -360,7 +360,7 @@ app.post("/user/signupuser", upload.fields([{ name: "documents", maxCount: 2 }, 
 
     const mailOptions = {
 
-      from: "coderboys.05@gmail.com",
+      from: process.env.EMAIL_USER,
 
       to: email,
 
@@ -692,7 +692,7 @@ app.post("/forgot-password", async (req, res) => {
 
     await transporter.sendMail({
 
-      from: "coderboyz.05@gmail.com",
+      from: process.env.EMAIL_USER,
       to: email,
       subject: "Password Reset OTP",
 
@@ -898,7 +898,7 @@ app.put("/admin/reject-user/:id", async (req, res) => {
 
     // EMAIL TO USER
     const mailOptions = {
-      from: "coderboyz.05@gmail.com",
+      from: process.env.EMAIL_USER,
       to: user.email,
       subject: "Account Request Rejected",
       html: `
