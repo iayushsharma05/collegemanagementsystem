@@ -42,7 +42,8 @@ const Navbar = () => {
             }, 50);
         } catch (error) {
             setIsLoggedIn(false);
-            toast.error("Logout Failed !" + error);
+            toast.error("Logout Failed !");
+            console.log(error);
         }
         finally {
             setLogoutLoading(false);
