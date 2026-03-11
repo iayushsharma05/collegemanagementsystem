@@ -8,19 +8,40 @@
     {
       "src": "client/package.json",
       "use": "@vercel/static-build",
-      "config": {
-        "distDir": "dist"
-      }
+      "config": { "distDir": "dist" }
     }
   ],
   "routes": [
     {
-      "src": "/api/(.*)",
+      "src": "/user/(.*)",
       "dest": "server.js"
     },
     {
+      "src": "/admin/(.*)",
+      "dest": "server.js"
+    },
+    {
+      "src": "/student/(.*)",
+      "dest": "server.js"
+    },
+    {
+      "src": "/staff/(.*)",
+      "dest": "server.js"
+    },
+    {
+      "src": "/leave/(.*)",
+      "dest": "server.js"
+    },
+    {
+      "src": "/payment/(.*)",
+      "dest": "server.js"
+    },
+    {
+      "handle": "filesystem"
+    },
+    {
       "src": "/(.*)",
-      "dest": "client/dist/$1"
+      "dest": "client/dist/index.html"
     }
   ]
 }
