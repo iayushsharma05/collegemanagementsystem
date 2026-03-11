@@ -132,6 +132,10 @@ const userSchema = mongoose.Schema({
         type: String,
         default: ""
   },
+  token: {
+    type: String,
+    default: ""
+  },
     assignedStudents: [
         {
             type: mongoose.Schema.Types.ObjectId,
@@ -186,28 +190,18 @@ userSchema.methods.comparepassword = function (passtocheck, cb) {
 
 const secret = 'thisissecret';
 
-
-// Generate JWT Token
-userSchema.methods.generatetoken = async function (cb) {
-    var user = this;
+userSchema.methods.generatetoken = function () {
 
     const token = jwt.sign(
         {
-            id: user.id,
-            role: user.role
+            id: this._id,
+            role: this.role
         },
         secret,
         { expiresIn: "1d" }
     );
 
-    user.token = token;
-
-    try {
-        await user.save();
-        cb(null, user);
-    } catch (error) {
-        return cb(error);
-    }
+    return token;
 };
 
 

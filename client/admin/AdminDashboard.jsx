@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from "react";
-import axios from "axios";
 import api from "../src/api/axiosConfig";
 import "../src/assets/index.css";
 import Navbar from "../components/Navbar";

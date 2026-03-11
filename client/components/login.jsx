@@ -6,7 +6,6 @@ import { useAuth } from "../src/context/AuthContext";
 import api from "../src/api/axiosConfig";
 import { ToastContainer } from "react-toastify";
 
-import Cookies from "js-cookie";
 
 const Login = () => {
 
@@ -48,13 +47,17 @@ const Login = () => {
             .then(response => {
 
                 setLoading(true);
+                const token = response.data.token;
                 const user = response.data.user;
-                Cookies.set("user", JSON.stringify(user), {
-                    expires: 7,          // 7 days
-                    secure: true,        // HTTPS only
-                    sameSite: "strict"
-                });
+                console.log("Received token:", token);
+                console.log("Received user:", user);
 
+                localStorage.setItem("token", token);
+                localStorage.setItem("user", JSON.stringify(user));
+                console.log("Token stored in localStorage:", localStorage.getItem("token"));
+                console.log("User stored in localStorage:", JSON.parse(localStorage.getItem("user")));
+
+                
                 console.log("Login success", response.data);
                 setUsermaillogin("");
                 setUserpasswordlogin("");
@@ -87,13 +90,13 @@ const Login = () => {
                 setLoading(false);
 
             });
-            // console.log(import.meta.env.VITE_API_URL);
+        // console.log(import.meta.env.VITE_API_URL);
     };
 
     return (
         <>
             <div className="px-2 min-vh-100">
-                      <h2 className="text-center">Login Here !</h2>
+                <h2 className="text-center">Login Here !</h2>
                 <Navbar />
 
                 <section className="container py-5">
@@ -210,8 +213,8 @@ const Login = () => {
                                                 Sign up
                                             </a>
                                         </small>
-                                        <br/>
-                                         <small className="">
+                                        <br />
+                                        <small className="">
                                             Don't Know Password ?{" "}
                                             <a href="/forgetpassword" className="fw-semibold text-decoration-none text-success">
                                                 Forget Password?

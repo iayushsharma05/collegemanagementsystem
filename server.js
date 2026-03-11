@@ -1,4 +1,3 @@
-const axios = require('axios');
 const bodyParser = require('body-parser');
 const express = require("express");
 const mongoose = require('mongoose');
@@ -123,22 +122,33 @@ const { Userauth } = require('./server/models/userauth');
 
 
 // define a middleware for token verification 
-let authenticate = (req, res, next) => {
-  const token = req.cookies.mycookie;
+const authenticate = (req, res, next) => {
 
-  if (!token) {
-    return res.status(401).json({ message: "Not Logged In !" });
+  const authHeader = req.headers.authorization;
+
+  if (!authHeader) {
+    return res.status(401).json({
+      message: "No token provided"
+    });
   }
 
-  jwt.verify(token, 'thisissecret', (err, userDoc) => {
+  const token = authHeader.split(" ")[1];
+
+  jwt.verify(token, "thisissecret", (err, decoded) => {
+
     if (err) {
-      return res.status(401).json({ message: "Invalid token" });
+      return res.status(401).json({
+        message: "Invalid token"
+      });
     }
 
-    req.user = userDoc;
+    req.user = decoded;
     next();
+
   });
+
 };
+
 
 
 
@@ -521,6 +531,7 @@ app.post("/staffsignup", async (req, res) => {
 
 app.post('/user/login', async (req, res) => {
   try {
+
     const { usernameauth, passwordauth } = req.body;
 
     const user = await Userauth.findOne({
@@ -562,57 +573,48 @@ app.post('/user/login', async (req, res) => {
         });
       }
 
-      user.generatetoken(async (err, user) => {
+      // 📧 Send Login Email
+      const mailOptions = {
+        from: "yourgmail@gmail.com",
+        to: user.email,
+        subject: "Login Alert",
+        html: `
+          <h2>Hello, ${user.uname}</h2>
+          <h3>You have successfully logged into your account.</h3>
+          <h5><b>Time:</b> ${new Date().toLocaleString()}</h5>
+          <p>If this was not you, please reset your password immediately.</p>
+        `
+      };
 
-        if (err) throw err;
+      transporter.sendMail(mailOptions, (error, info) => {
+        if (error) {
+          console.log("Email error:", error);
+        } else {
+          console.log("Email sent:", info.response);
+        }
+      });
 
-        res.cookie("mycookie", user.token, {
-          httpOnly: true,
-          secure: true,
-          sameSite: "None",
-          maxAge: 7 * 24 * 60 * 60 * 1000
-        });
+      console.log("User logged in:", user.uname);
 
-        // 📧 Send Login Email
-        const mailOptions = {
-          from: "yourgmail@gmail.com",
-          to: user.email,
-          subject: "Login Alert",
-          html: `
-            <h2>Hello, ${user.uname}</h2>
-            <h3>You have successfully logged into your account.</h3>
-            <h5><b>Time:</b> ${new Date().toLocaleString()}</h5>
-            <p>If this was not you, please reset your password immediately.</p>
-          `
-        };
-        transporter.sendMail(mailOptions, (error, info) => {
-          if (error) {
-            console.log("Email error:", error);
-          } else {
-            console.log("Email sent:", info.response);
-          }
-        });
 
-        console.log("User logged in:", user.uname);
-
-        return res.status(200).json({
-          success: true,
-          message: "Login successful",
-          user: {
-            id: user._id,
-            uname: user.uname,
-            email: user.email,
-            phone: user.phone,
-            role: user.role,
-            rno: user.rno,
-            dob: user.dob,
-            gender: user.gender,
-            address: user.address,
-            course: user.course,
-            semester: user.semester
-          }
-        });
-
+      const token = user.generatetoken();
+      return res.status(200).json({
+        success: true,
+        message: "Login successful",
+        token: token,
+        user: {
+          id: user._id,
+          uname: user.uname,
+          email: user.email,
+          phone: user.phone,
+          role: user.role,
+          rno: user.rno,
+          dob: user.dob,
+          gender: user.gender,
+          address: user.address,
+          course: user.course,
+          semester: user.semester
+        }
       });
 
     });
@@ -629,9 +631,12 @@ app.post('/user/login', async (req, res) => {
   }
 });
 
+
+
 ///////////////////////forgetpassword/////////////////////
 ////////////////////////////////////////////////////////
 const otpGenerator = require("otp-generator");
+
 app.post("/forgot-password", async (req, res) => {
 
   try {

@@ -1,28 +1,68 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "http://localhost:3001",
-  withCredentials: true
+  baseURL: import.meta.env.VITE_API_URL || "http://localhost:3001"
 });
 
-// // Public routes (NO redirect)
-// const PUBLIC_ROUTES = ["/","/staffsignup", "/login", "/unauthorized","/stafflist","/forgetpassword"];
+// =============================
+// REQUEST INTERCEPTOR
+// Attach JWT token automatically
+// =============================
+api.interceptors.request.use((config) => {
 
-// api.interceptors.response.use(
-//   (response) => response,
-//   (error) => {
-//     const status = error?.response?.status;
-//     const currentPath = window.location.pathname;
+  const token = localStorage.getItem("token");
 
-//     if (
-//       status === 401 &&
-//       !PUBLIC_ROUTES.includes(currentPath)
-//     ) {
-//       window.location.href = "/unauthorized";
-//     }
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
 
-//     return Promise.reject(error);
-//   }
-// );
+  return config;
+
+});
+
+
+// =============================
+// PUBLIC ROUTES (no redirect)
+// =============================
+const PUBLIC_ROUTES = [
+  "/",
+  "/staffsignup",
+  "/login",
+  "/unauthorized",
+  "/stafflist",
+  "/forgetpassword"
+];
+
+
+// =============================
+// RESPONSE INTERCEPTOR
+// Redirect if unauthorized
+// =============================
+api.interceptors.response.use(
+
+  (response) => response,
+
+  (error) => {
+
+    const status = error?.response?.status;
+    const currentPath = window.location.pathname;
+
+    if (
+      status === 401 &&
+      !PUBLIC_ROUTES.includes(currentPath)
+    ) {
+
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+
+      window.location.href = "/unauthorized";
+
+    }
+
+    return Promise.reject(error);
+
+  }
+
+);
 
 export default api;
