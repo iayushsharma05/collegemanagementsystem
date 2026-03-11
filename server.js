@@ -50,12 +50,13 @@ const cashfree = new Cashfree(
 
 const nodemailer = require("nodemailer");
 
+
 // ================= EMAIL SETUP =================
 const transporter = nodemailer.createTransport({
-  service: "gmail",
+  host: "smtp.gmail.com",
   auth: {
-    user: "coderboyz.05@gmail.com",        // your gmail
-    pass: "medw ktkg rtut ipsc"           // gmail app password
+    user: process.env.EMAIL_USER,       // your gmail
+    pass: process.env.EMAIL_PASS           // gmail app password
   }
 });
 

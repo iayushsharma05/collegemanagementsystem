@@ -1,4 +1,5 @@
 import axios from "axios";
+import { useNavigate } from "react-router-dom";
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || "http://localhost:3001"
@@ -47,6 +48,8 @@ api.interceptors.response.use(
     const status = error?.response?.status;
     const currentPath = window.location.pathname;
 
+    const navigate = useNavigate();
+    
     if (
       status === 401 &&
       !PUBLIC_ROUTES.includes(currentPath)
@@ -54,8 +57,7 @@ api.interceptors.response.use(
 
       localStorage.removeItem("token");
       localStorage.removeItem("user");
-
-      window.location.replace("/unauthorized");
+      navigate("/unauthorized");
     }
 
     return Promise.reject(error);
