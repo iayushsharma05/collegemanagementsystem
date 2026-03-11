@@ -18,7 +18,7 @@ api.interceptors.response.use(
       status === 401 &&
       !PUBLIC_ROUTES.includes(currentPath)
     ) {
-      window.location.href = "/unauthorized";
+      window.location.href = `${api}/unauthorized`;
     }
 
     return Promise.reject(error);

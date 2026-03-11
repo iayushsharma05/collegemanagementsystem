@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import Navbar from "./Navbar";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../src/context/AuthContext";
-import api from "../src/api/axiosConfig";
 import { ToastContainer } from "react-toastify";
 import axios from "axios";
 
@@ -49,7 +48,7 @@ const Login = () => {
 
 
 
-        api.post("/user/login", {
+        axios.post(`${API}/user/login`, {
             usernameauth: Usermaillogin,  // email
             passwordauth: Userpasswordlogin
         }, {
@@ -92,8 +91,8 @@ const Login = () => {
                 }
             })
             .catch(error => {
-                const msg = error.response?.data?.message || "Server Error !";
-                console.log(msg);
+                setAlertMsg("Error ! Something Went Wrong "+error);
+                console.log(error);
                 setAlertType("danger");
                 setLoading(false);
 

@@ -21,9 +21,10 @@ app.use(cookieParser());
 const cors = require("cors");
 
 app.use(cors({
-  origin: "https://collegemanagementsystem-fuzpl5doq-iayushsharma05-4486s-projects.vercel.app",
+  origin: "*",
   credentials: true
 }));
+
 
 
 
