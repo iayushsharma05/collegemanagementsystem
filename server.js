@@ -22,12 +22,19 @@ app.use(cookieParser());
 
 
 
+app.set("Trust Proxy", 1);
+
+
 const cors = require("cors");
 
 app.use(cors({
-  origin: true,
+  origin: [
+    "http://localhost:5173",
+    "https://ayushprojectcollege.vercel.app"
+  ],
   credentials: true
 }));
+
 
 
 
