@@ -586,6 +586,8 @@ app.post('/user/login', async (req, res) => {
             console.log("Email sent:", info.response);
           }
         });
+        
+        console.log("User logged in:", user.uname);
 
         return res.status(200).json({
           success: true,
