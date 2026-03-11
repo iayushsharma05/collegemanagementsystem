@@ -20,20 +20,17 @@ mongoose.connect(mongourl);
 app.use(express.json());// bodyParser
 app.use(cookieParser());
 
+
+
 const cors = require("cors");
 
-
-app.use(
-  cors({
-    origin: [
-      "http://localhost:5173",
-      "https://collegemanagementsystem-pfx0hchb5-iayushsharma05-4486s-projects.vercel.app"
-    ],
-    credentials: true
-  })
-);
-
-
+app.use(cors({
+  origin: [
+    "http://localhost:5173",
+    "https://collegemanagementsystem-1juoadviy-iayushsharma05-4486s-projects.vercel.app"
+  ],
+  credentials: true
+}));
 
 require("dotenv").config();
 
