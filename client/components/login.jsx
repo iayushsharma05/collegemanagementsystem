@@ -49,7 +49,7 @@ const Login = () => {
 
 
 
-        api.post(`${API}/user/login`, {
+        api.post("/user/login", {
             usernameauth: Usermaillogin,  // email
             passwordauth: Userpasswordlogin
         }, {
@@ -92,8 +92,8 @@ const Login = () => {
                 }
             })
             .catch(error => {
-                setAlertMsg("Error Something Went Wrong"+error);
-                console.log(error);
+                const msg = error.response?.data?.message || "Server Error !";
+                console.log(msg);
                 setAlertType("danger");
                 setLoading(false);
 
