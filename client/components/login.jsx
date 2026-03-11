@@ -81,7 +81,7 @@ const Login = () => {
                 }
             })
             .catch(error => {
-                setAlertMsg("Error during login. Please check your credentials and try again."+error);
+                setAlertMsg(error.response?.data?.message || "Login failed. Please try again.");
                 setAlertType("danger");
                 setLoading(false);
 
