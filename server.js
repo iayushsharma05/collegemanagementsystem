@@ -9,7 +9,6 @@ const multer = require("multer");
 const path = require("path");
 
 const app = express();
-const cors = require("cors");
 
 
 
@@ -21,12 +20,18 @@ mongoose.connect(mongourl);
 app.use(express.json());// bodyParser
 app.use(cookieParser());
 
+const cors = require("cors");
 
-app.use(cors({
-  origin: "http://localhost:5173", // fronteapp.use("/user", staffSignupRoute);nd URL
-  credentials: true
-}));
 
+app.use(
+  cors({
+    origin: [
+      "http://localhost:5173",
+      "https://collegemanagementsystem-pfx0hchb5-iayushsharma05-4486s-projects.vercel.app"
+    ],
+    credentials: true
+  })
+);
 
 
 
