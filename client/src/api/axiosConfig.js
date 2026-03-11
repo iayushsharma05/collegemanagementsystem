@@ -5,24 +5,24 @@ const api = axios.create({
   withCredentials: true
 });
 
-// Public routes (NO redirect)
-const PUBLIC_ROUTES = ["/","/staffsignup", "/login", "/unauthorized","/stafflist","/forgetpassword"];
+// // Public routes (NO redirect)
+// const PUBLIC_ROUTES = ["/","/staffsignup", "/login", "/unauthorized","/stafflist","/forgetpassword"];
 
-api.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    const status = error?.response?.status;
-    const currentPath = window.location.pathname;
+// api.interceptors.response.use(
+//   (response) => response,
+//   (error) => {
+//     const status = error?.response?.status;
+//     const currentPath = window.location.pathname;
 
-    if (
-      status === 401 &&
-      !PUBLIC_ROUTES.includes(currentPath)
-    ) {
-      window.location.href = "/unauthorized";
-    }
+//     if (
+//       status === 401 &&
+//       !PUBLIC_ROUTES.includes(currentPath)
+//     ) {
+//       window.location.href = "/unauthorized";
+//     }
 
-    return Promise.reject(error);
-  }
-);
+//     return Promise.reject(error);
+//   }
+// );
 
 export default api;
