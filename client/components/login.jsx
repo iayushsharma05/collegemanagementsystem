@@ -92,8 +92,8 @@ const Login = () => {
                 }
             })
             .catch(error => {
-                setAlertMsg(error.response.data);
-                console.log(error.response.data);
+                setAlertMsg("Error Something Went Wrong"+error);
+                console.log(error);
                 setAlertType("danger");
                 setLoading(false);
 
