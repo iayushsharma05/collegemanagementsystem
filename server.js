@@ -25,12 +25,11 @@ app.use(cookieParser());
 const cors = require("cors");
 
 app.use(cors({
-  origin: [
-    "http://localhost:5173",
-    "https://collegemanagementsystem-1juoadviy-iayushsharma05-4486s-projects.vercel.app"
-  ],
+  origin: true,
   credentials: true
 }));
+
+
 
 require("dotenv").config();
 
@@ -586,7 +585,7 @@ app.post('/user/login', async (req, res) => {
             console.log("Email sent:", info.response);
           }
         });
-        
+
         console.log("User logged in:", user.uname);
 
         return res.status(200).json({
