@@ -129,7 +129,7 @@ const AdminDashboard = () => {
 
       case "updateusers":
         return <AdminUpdateUsers />
-      case "approveleave":
+      case "viewtimetableadmin":
         return <AdminViewTimetable />;
       case "resetattendence":
         return <AdminResetAttendance />
