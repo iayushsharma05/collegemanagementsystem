@@ -202,7 +202,7 @@ app.post("/user/logout", async (req, res) => {
     // clear cookies
     res.clearCookie("mycookie", {
       httpOnly: true,
-      sameSite: "lax"
+      sameSite: "None"
     });
 
     res.clearCookie("user");

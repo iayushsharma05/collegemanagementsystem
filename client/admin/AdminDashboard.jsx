@@ -51,7 +51,6 @@ const AdminDashboard = () => {
       try {
         const res = await api.get(
           "/admin/dashboard-count",
-          { withCredentials: true }
         );
         setCounts(res.data);
       } catch (error) {
@@ -68,8 +67,7 @@ const AdminDashboard = () => {
     try {
       setLoadingStaff(true);
       const res = await api.get(
-        "/stafflist",
-        { withCredentials: true }
+        "/stafflist"
       );
       setStaffData(res.data);
       setActiveComponent("stafflist");
@@ -86,7 +84,6 @@ const AdminDashboard = () => {
       setLoadingStudents(true);
       const res = await api.get(
         "/admin/all-students",
-        { withCredentials: true }
       );
       setStudentData(res.data);
       setActiveComponent("studentlist");
