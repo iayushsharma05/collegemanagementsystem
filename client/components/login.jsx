@@ -3,17 +3,12 @@ import { Link } from "react-router-dom";
 import Navbar from "./Navbar";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../src/context/AuthContext";
+import api from "../src/api/axiosConfig";
 import { ToastContainer } from "react-toastify";
-import axios from "axios";
-
-import API from "../src/api";
-
 
 import Cookies from "js-cookie";
 
 const Login = () => {
-
-    axios.defaults.withCredentials = true;
 
     // const navigate = useNavigate();
     const navigate = useNavigate();
@@ -46,15 +41,10 @@ const Login = () => {
         setLoading(true);
 
 
-
-
-        axios.post(`${API}/user/login`, {
+        api.post('/user/login', {
             usernameauth: Usermaillogin,  // email
             passwordauth: Userpasswordlogin
-        }, {
-            withCredentials: true
-        }
-        )
+        })
             .then(response => {
 
                 setLoading(true);
@@ -91,18 +81,18 @@ const Login = () => {
                 }
             })
             .catch(error => {
-                setAlertMsg("Error ! Something Went Wrong "+error);
-                console.log(error);
+                setAlertMsg("Error during login. Please check your credentials and try again."+error);
                 setAlertType("danger");
                 setLoading(false);
 
             });
+            // console.log(import.meta.env.VITE_API_URL);
     };
 
     return (
         <>
             <div className="px-2 min-vh-100">
-                <h2 className="text-center">Login Here !</h2>
+                      <h2 className="text-center">Login Here !</h2>
                 <Navbar />
 
                 <section className="container py-5">
@@ -219,8 +209,8 @@ const Login = () => {
                                                 Sign up
                                             </a>
                                         </small>
-                                        <br />
-                                        <small className="">
+                                        <br/>
+                                         <small className="">
                                             Don't Know Password ?{" "}
                                             <a href="/forgetpassword" className="fw-semibold text-decoration-none text-success">
                                                 Forget Password?

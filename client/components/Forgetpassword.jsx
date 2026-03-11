@@ -1,10 +1,9 @@
 import React, { useState } from "react";
-import axios from "axios";
+import api from "../src/api/axiosConfig";
 import { ToastContainer, toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
 import "react-toastify/dist/ReactToastify.css";
 import Navbar from "./Navbar";
-import API from "../src/api.js";
 
 const ForgotPassword = () => {
 
@@ -24,8 +23,8 @@ const ForgotPassword = () => {
 
       setLoading(true);
 
-      const res = await axios.post(
-        `${API}/forgot-password`,
+      const res = await api.post(
+        "/forgot-password",
         { email }
       );
 

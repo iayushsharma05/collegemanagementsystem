@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
-import axios from "axios";
-import API from "../src/api.js";
+import api from "../src/api/axiosConfig";
 
 const days = [
   "Sunday",
@@ -67,8 +66,8 @@ const AdminViewTimetable = () => {
 
     try {
       setLoading(true);
-      const res = await axios.get(
-        `${API}/admin/get-timetable`,
+      const res = await api.get(
+        "http://localhost:3001/admin/get-timetable",
         {
           params: { course, semester },
           withCredentials: true,

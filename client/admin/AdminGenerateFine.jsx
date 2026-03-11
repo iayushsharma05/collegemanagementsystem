@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
-import axios from "axios";
 import { toast, ToastContainer } from "react-toastify";
-import API from "../src/api.js";
+
+import api from "../src/api/axiosConfig";
+
 
 const AdminGenerateAttendanceFine = () => {
 
@@ -27,8 +28,8 @@ const AdminGenerateAttendanceFine = () => {
 
       try {
 
-        const res = await axios.get(
-          `${API}/admin/all-courses`
+        const res = await api.get(
+          "http://localhost:3001/admin/all-courses"
         );
 
         setCourses(res.data);
@@ -63,8 +64,8 @@ const AdminGenerateAttendanceFine = () => {
 
         setLoadingSemesters(true);
 
-        const res = await axios.get(
-          `${API}/admin/semesters-by-course?course=${course}`
+        const res = await api.get(
+          `http://localhost:3001/admin/semesters-by-course?course=${course}`
         );
 
         setSemesters(res.data);
@@ -92,8 +93,10 @@ const AdminGenerateAttendanceFine = () => {
 
       setLoadingGenerate(true);
 
-      const res = await axios.post(
-        `${API}/admin/generate-attendance-fine`,{ course, semester },{ withCredentials: true }
+      const res = await api.post(
+        "http://localhost:3001/admin/generate-attendance-fine",
+        { course, semester },
+        { withCredentials: true }
       );
 
       toast.success(res.data.message);
@@ -119,8 +122,8 @@ const AdminGenerateAttendanceFine = () => {
 
       setLoadingView(true);
 
-      const res = await axios.get(
-        `${API}/admin/generated-attendance-fines`,
+      const res = await api.get(
+        "http://localhost:3001/admin/generated-attendance-fines",
         {
           params: { course, semester },
           withCredentials: true

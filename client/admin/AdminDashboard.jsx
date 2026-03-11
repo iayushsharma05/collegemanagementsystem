@@ -1,9 +1,8 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
+import api from "../src/api/axiosConfig";
 import "../src/assets/index.css";
 import Navbar from "../components/Navbar";
-
-import API from "../src/api.js";
 
 import AdminPendingUsers from "./AdminPendingUsers";
 import UploadSubjects from "./UploadSubjects";
@@ -14,7 +13,6 @@ import AdminManageAssignments from "./AdminManageAssignments";
 import AdminUploadFees from "./AdminUploadFees";
 import AdminGenerateFeesforStudents from "./AdminGenerateFeesforStudents";
 import AdminPromotion from "./AdminPromotion";
-
 import AdminUpdateUsers from "./AdminUpdateUsers";
 import AdminResetAttendance from "./AdminResetAttendence";
 import AdminGenerateFine from "./AdminGenerateFine";
@@ -46,14 +44,13 @@ const AdminDashboard = () => {
   const [studentSearch, setStudentSearch] = useState("");
 
   const [statusFilter, setStatusFilter] = useState("active");
-  
 
   // ================= FETCH DASHBOARD COUNTS =================
   useEffect(() => {
     const fetchCounts = async () => {
       try {
-        const res = await axios.get(
-          `${API}/admin/dashboard-count`,
+        const res = await api.get(
+          "/admin/dashboard-count",
           { withCredentials: true }
         );
         setCounts(res.data);
@@ -70,8 +67,8 @@ const AdminDashboard = () => {
   const fetchStaffList = async () => {
     try {
       setLoadingStaff(true);
-      const res = await axios.get(
-        `${API}/stafflist`,
+      const res = await api.get(
+        "/stafflist",
         { withCredentials: true }
       );
       setStaffData(res.data);
@@ -87,8 +84,8 @@ const AdminDashboard = () => {
   const fetchStudentsList = async () => {
     try {
       setLoadingStudents(true);
-      const res = await axios.get(
-        `${API}/admin/all-students`,
+      const res = await api.get(
+        "/admin/all-students",
         { withCredentials: true }
       );
       setStudentData(res.data);
@@ -106,8 +103,6 @@ const AdminDashboard = () => {
     staff.email.toLowerCase().includes(staffSearch.toLowerCase()) ||
     staff.course.toLowerCase().includes(staffSearch.toLowerCase())
   );
-
-
 
 
   const renderComponent = () => {

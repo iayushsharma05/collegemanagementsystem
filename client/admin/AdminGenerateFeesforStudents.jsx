@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
-import axios from "axios";
 import { toast, ToastContainer } from "react-toastify";
-import API from "../src/api.js";
+import api from "../src/api/axiosConfig";
+
 
 const AdminGenerateFeesforStudents = () => {
 
@@ -23,15 +23,15 @@ const AdminGenerateFeesforStudents = () => {
   }, []);
 
   const fetchCourses = async () => {
-    const res = await axios.get(
-      `${API}/admin/all-courses`
+    const res = await api.get(
+      "/admin/all-courses"
     );
     setCourses(res.data);
   };
 
   const fetchSemesters = async (selectedCourse) => {
-    const res = await axios.get(
-      `${API}/admin/semesters-by-course?course=${selectedCourse}`
+    const res = await api.get(
+      `/admin/semesters-by-course?course=${selectedCourse}`
     );
     setSemesters(res.data);
   };
@@ -47,8 +47,8 @@ const AdminGenerateFeesforStudents = () => {
 
       setViewLoading(true);
 
-      const res = await axios.get(
-        `${API}/admin/generated-fees?course=${course}&semester=${semester}`
+      const res = await api.get(
+        `/admin/generated-fees?course=${course}&semester=${semester}`
       );
 
       setGeneratedFees(res.data);
@@ -81,8 +81,8 @@ const AdminGenerateFeesforStudents = () => {
 
       setGenerateLoading(true);
 
-      const res = await axios.post(
-        `${API}/admin/generate-fees-for-course`,
+      const res = await api.post(
+        "/admin/generate-fees-for-course",
         { course, semester }
       );
 
@@ -105,7 +105,6 @@ const AdminGenerateFeesforStudents = () => {
     }
 
   };
-
   // 🔎 FILTER LOGIC
 
   const filteredFees = generatedFees.filter((fee) => {
@@ -147,8 +146,8 @@ const AdminGenerateFeesforStudents = () => {
 
     setGenerateLoading(true);
 
-    const res = await axios.post(
-      `${API}/admin/generate-fees-for-all`,
+    const res = await api.post(
+      "/admin/generate-fees-for-all",
       {},
       { withCredentials: true }
     );

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
-import axios from "axios";
 import { toast, ToastContainer } from "react-toastify";
-import API from "../src/api.js";
+import api from "../src/api/axiosConfig";
+
 
 const AdminSetAttendanceFine = () => {
 
@@ -33,8 +33,8 @@ const AdminSetAttendanceFine = () => {
 
     try {
 
-      const res = await axios.post(
-        `${API}/admin/set-attendance-fine`,
+      const res = await api.post(
+        "http://localhost:3001/admin/set-attendance-fine",
         { rules },
         { withCredentials: true }
       );
@@ -55,8 +55,8 @@ const AdminSetAttendanceFine = () => {
 
     try {
 
-      const res = await axios.get(
-        `${API}/admin/get-attendance-fine-rule`,
+      const res = await api.get(
+        "http://localhost:3001/admin/get-attendance-fine-rule",
         { withCredentials: true }
       );
 

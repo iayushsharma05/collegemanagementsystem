@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from "react";
-import axios from "axios";
+import api from "../src/api/axiosConfig";
 import { toast,ToastContainer } from "react-toastify";
-import API from "../src/api.js";
 
 const AdminSetFeeStructure = () => {
 
@@ -25,8 +24,8 @@ const AdminSetFeeStructure = () => {
   // Fetch courses
   const fetchCourses = async () => {
     try {
-      const res = await axios.get(
-        `${API}/admin/all-courses`
+      const res = await api.get(
+        "http://localhost:3001/admin/all-courses"
       );
       setCourses(res.data);
     } catch (err) {
@@ -37,8 +36,8 @@ const AdminSetFeeStructure = () => {
   // Fetch semesters
   const fetchSemesters = async (course) => {
     try {
-      const res = await axios.get(
-        `${API}/admin/semesters-by-course?course=${course}`
+      const res = await api.get(
+        `http://localhost:3001/admin/semesters-by-course?course=${course}`
       );
       setSemesters(res.data);
     } catch (err) {
@@ -49,8 +48,8 @@ const AdminSetFeeStructure = () => {
   // Fetch existing fee for preview
   const fetchExistingFee = async (course, semester) => {
     try {
-      const res = await axios.get(
-        `${API}/admin/fee-structure-by-course-semester?course=${course}&semester=${semester}`
+      const res = await api.get(
+        `http://localhost:3001/admin/fee-structure-by-course-semester?course=${course}&semester=${semester}`
       );
 
       if (res.data) {
@@ -71,8 +70,8 @@ const AdminSetFeeStructure = () => {
   // 🔥 Fetch all saved fee structures
   const fetchAllFees = async () => {
     try {
-      const res = await axios.get(
-        "        `${API}/admin/all-fee-structures`"
+      const res = await api.get(
+        "http://localhost:3001/admin/all-fee-structures"
       );
       setFeeList(res.data);
     } catch (err) {
@@ -108,8 +107,8 @@ const AdminSetFeeStructure = () => {
     e.preventDefault();
 
     try {
-      const res = await axios.post(
-        `${API}/admin/set-fee-structure`,
+      const res = await api.post(
+        "http://localhost:3001/admin/set-fee-structure",
         formData
       );
 

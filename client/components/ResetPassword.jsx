@@ -1,10 +1,9 @@
 import React, { useState, useEffect } from "react";
-import axios from "axios";
+import api from "../src/api/axiosConfig";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import Navbar from "./Navbar";
-import API from "../src/api.js";
 
 const ResetPassword = () => {
 
@@ -61,8 +60,8 @@ const ResetPassword = () => {
 
       setLoading(true);
 
-      const res = await axios.post(
-        `${API}/reset-password`,
+      const res = await api.post(
+        "http://localhost:3001/reset-password",
         {
           email,
           otp,
@@ -91,8 +90,8 @@ const ResetPassword = () => {
 
     try {
 
-      const res = await axios.post(
-        `${API}/forgot-password`,
+      const res = await api.post(
+        "http://localhost:3001/forgot-password",
         { email }
       );
       console.log(res.data);

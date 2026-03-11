@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from "react";
-import axios from "axios";
+import api from "../src/api/axiosConfig";
 import { toast, ToastContainer } from "react-toastify";
-import API from "../src/api.js";
 
 const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -87,7 +86,7 @@ const AdminUploadTimetable = () => {
 
   useEffect(() => {
 
-    axios.get(`${API}/stafflist`, { withCredentials: true })
+    api.get("http://localhost:3001/stafflist", { withCredentials: true })
       .then(res => setStaffList(res.data))
       .catch(err => console.log(err));
 
@@ -102,7 +101,7 @@ const AdminUploadTimetable = () => {
       return;
     }
 
-    axios.get(`${API}/subjects/by-course-semester`, {
+    api.get("http://localhost:3001/subjects/by-course-semester", {
       params: { course, semester },
       withCredentials: true
     })
@@ -219,8 +218,8 @@ const AdminUploadTimetable = () => {
 
     try {
 
-      await axios.post(
-        `${API}/admin/upload-timetable`,
+      await api.post(
+        "http://localhost:3001/admin/upload-timetable",
         { course, semester, schedule },
         { withCredentials: true }
       );

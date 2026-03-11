@@ -1,9 +1,11 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import { useEffect } from "react";   
+import { useEffect } from "react";   // ✅ add this
 
 import "bootstrap/dist/css/bootstrap.min.css";
 import "bootstrap/dist/js/bootstrap.bundle.min.js";
 
+import Adduser from '../components/adduser';
+import Search from '../components/search';
 import Index from '../components/index';
 import Login from '../components/login';
 import NoInternetToast from '../components/NoConnection';
@@ -47,6 +49,7 @@ const App = () => {
       {/* Global Theme Panel */}
       <Routes>
 
+        <Route path="/searchuser" element={<Search />} />
         <Route path="/" element={<Index />} />
         <Route path="/login" element={<Login />} />
         <Route path="/forgetpassword" element={<ForgetPassword />} />
@@ -55,6 +58,7 @@ const App = () => {
 
         <Route path="/staffsignup" element={<StaffSignup />} />
         <Route path="/stafflist" element={<StaffList />} />
+        <Route path="/adduser" element={<Adduser />} />
         <Route path="/unauthorized" element={<Unauthorized />} />
         <Route path="/logoutmessage" element={<LogoutMessage />} />
 

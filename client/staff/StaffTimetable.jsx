@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
-import API from "../src/api.js";
+import api from "../src/api/axiosConfig";
 
 const days = [
   "Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"
@@ -49,8 +48,8 @@ const StaffTimetable = () => {
 
       setLoading(true);
 
-      const res = await axios.get(
-        `${API}/staff/my-timetable`,
+      const res = await api.get(
+        "/staff/my-timetable",
         {withCredentials:true}
       );
 

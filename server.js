@@ -9,6 +9,9 @@ const multer = require("multer");
 const path = require("path");
 
 const app = express();
+const cors = require("cors");
+
+
 
 
 const mongourl = 'mongodb+srv://ayush0123sh:lOqpnQy3MNzFUfJz@cluster0.fdxb8e7.mongodb.net/userdetails?retryWrites=true&w=majority&appName=Cluster0';
@@ -18,13 +21,11 @@ mongoose.connect(mongourl);
 app.use(express.json());// bodyParser
 app.use(cookieParser());
 
-const cors = require("cors");
 
 app.use(cors({
-  origin: "*",
+  origin: "http://localhost:5173", // fronteapp.use("/user", staffSignupRoute);nd URL
   credentials: true
 }));
-
 
 
 
@@ -559,8 +560,8 @@ app.post('/user/login', async (req, res) => {
 
         res.cookie("mycookie", user.token, {
           httpOnly: true,
-          secure: true,
-          sameSite: "None",
+          secure: false,
+          sameSite: "lax",
           maxAge: 7 * 24 * 60 * 60 * 1000
         });
 
@@ -2268,7 +2269,7 @@ app.post("/payment/create-order", authenticate, async (req, res) => {
       },
 
       order_meta: {
-        return_url: `http://localhost:5173/payment-success?order_id=${orderId}`
+        return_url: `/payment-success?order_id=${orderId}`
       }
     };
 
@@ -2332,7 +2333,7 @@ app.post("/payment/verify", authenticate, async (req, res) => {
           <p><b>Amount Paid:</b> ₹${fee.totalFee}</p>
           <p>You can download your receipt here:</p>
 
-          <a href="http://localhost:3001/payment/receipt/${fee._id}">
+          <a href="/payment/receipt/${fee._id}">
           Download Receipt
           </a>
 

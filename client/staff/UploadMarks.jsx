@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
-import API from "../src/api.js";
+import api from "../src/api/axiosConfig";
 
 const UploadMarks = () => {
 
@@ -18,8 +17,8 @@ const UploadMarks = () => {
 
     try {
 
-      const res = await axios.get(
-        `${API}/staff/my-students`,
+      const res = await api.get(
+        "/staff/my-students",
         { withCredentials: true }
       );
 
@@ -40,8 +39,8 @@ const UploadMarks = () => {
 
     try {
 
-      const res = await axios.post(
-        `${API}/staff/upload-marks`,
+      const res = await api.post(
+        "/staff/upload-marks",
         {
           studentId,
           subject,

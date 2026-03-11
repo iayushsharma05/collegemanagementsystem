@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
-import API from "../src/api.js";
+import api from "../src/api/axiosConfig";
 
 const MyClasses = () => {
 
@@ -18,8 +17,8 @@ const MyClasses = () => {
 
       setLoading(true);
 
-      const res = await axios.get(
-        `${API}/staff/my-classes`,
+      const res = await api.get(
+        "/staff/my-classes",
         { withCredentials: true }
       );
 

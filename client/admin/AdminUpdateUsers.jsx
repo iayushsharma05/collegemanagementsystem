@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
+import api from "../src/api/axiosConfig";
 import { toast, ToastContainer } from "react-toastify";
-import API from "../src/api.js";
 
 const AdminUpdateUsers = () => {
 
@@ -14,6 +13,8 @@ const AdminUpdateUsers = () => {
     const [formData, setFormData] = useState({});
     const [search, setSearch] = useState("");
 
+    const API = "http://localhost:3001";
+
     // ================= FETCH USERS =================
     const fetchUsers = async () => {
 
@@ -21,7 +22,7 @@ const AdminUpdateUsers = () => {
 
             setLoading(true);
 
-            const res = await axios.get(
+            const res = await api.get(
                 `${API}/admin/users/${role}`,
                 { withCredentials: true }
             );
@@ -52,7 +53,7 @@ const AdminUpdateUsers = () => {
 
         try {
 
-            const res = await axios.get(
+            const res = await api.get(
                 `${API}/admin/user/${id}`,
                 { withCredentials: true }
             );
@@ -88,7 +89,7 @@ const AdminUpdateUsers = () => {
 
             setUpdateLoading(true);
 
-            await axios.put(
+            await api.put(
                 `${API}/admin/user/${editingUser}`,
                 {
                     uname: formData.uname,

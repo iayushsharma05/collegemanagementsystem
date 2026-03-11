@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
 import { toast, ToastContainer } from "react-toastify";
-import API from "../src/api.js";
+import api from "../src/api/axiosConfig";
 
 const AdminManageAssignments = () => {
 
@@ -15,8 +14,8 @@ const AdminManageAssignments = () => {
     try {
       setLoading(true);
 
-      const res = await axios.get(
-        `${API}/admin/all-students`,
+      const res = await api.get(
+        "http://localhost:3001/admin/all-students",
         { withCredentials: true }
       );
 
@@ -33,8 +32,8 @@ const AdminManageAssignments = () => {
   // ================= FETCH STAFF =================
   const fetchStaff = async () => {
     try {
-      const res = await axios.get(
-        `${API}/stafflist`
+      const res = await api.get(
+        "http://localhost:3001/stafflist"
       );
       setStaffList(res.data);
     } catch (error) {
@@ -66,8 +65,8 @@ const AdminManageAssignments = () => {
   const changeStaff = async (studentId, newStaffId) => {
     try {
 
-      await axios.put(
-        `${API}/admin/change-student-staff`,
+      await api.put(
+        "http://localhost:3001/admin/change-student-staff",
         { studentId, newStaffId },
         { withCredentials: true }
       );
@@ -85,8 +84,8 @@ const AdminManageAssignments = () => {
   const unassignStudent = async (studentId) => {
     try {
 
-      await axios.put(
-        `${API}/admin/unassign-student`,
+      await api.put(
+        "http://localhost:3001/admin/unassign-student",
         { studentId },
         { withCredentials: true }
       );

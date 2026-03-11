@@ -1,7 +1,6 @@
 import "../src/assets/index.css";
 import { useEffect, useState } from "react";
 import api from "../src/api/axiosConfig";
-import API from "../src/api.js";
 
 const MyProfile = () => {
 
@@ -74,7 +73,7 @@ const MyProfile = () => {
                     {profile?.photo ? (
 
                         <img
-                            src={`${API}/uploads/photos/${profile.photo}`}
+                            src={`http://localhost:3001/uploads/photos/${profile.photo}`}
                             alt="Profile"
                             className="profile-photo"
                         />

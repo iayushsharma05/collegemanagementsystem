@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
+import api from "../src/api/axiosConfig";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import API from "../src/api.js";
 
 const ApplyLeave = () => {
 
@@ -26,8 +25,8 @@ const ApplyLeave = () => {
 
     try {
 
-      const res = await axios.get(
-        `${API}/leave/balance`,
+      const res = await api.get(
+        "/leave/balance",
         { withCredentials: true }
       );
 
@@ -57,8 +56,8 @@ const ApplyLeave = () => {
 
       setLoading(true);
 
-      const res = await axios.post(
-        `${API}/leave/apply`,
+      const res = await api.post(
+        "/leave/apply",
         { fromDate, toDate, reason },
         { withCredentials: true }
       );

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
 import { toast, ToastContainer } from "react-toastify";
-import API from "../src/api.js";
+import api from "../src/api/axiosConfig";
+
 
 const AdminPromotion = () => {
 
@@ -21,8 +21,8 @@ const AdminPromotion = () => {
 
   const fetchCourseSemester = async () => {
     try {
-      const res = await axios.get(
-        `${API}/admin/course-semesters`,
+      const res = await api.get(
+        "http://localhost:3001/admin/course-semesters",
         { withCredentials: true }
       );
 
@@ -44,8 +44,8 @@ const AdminPromotion = () => {
     try {
       setLoading(true);
 
-      const res = await axios.post(
-        `${API}/admin/promote-students`,
+      const res = await api.post(
+        "http://localhost:3001/admin/promote-students",
         {
           course: course || undefined,
           semester: semester || undefined

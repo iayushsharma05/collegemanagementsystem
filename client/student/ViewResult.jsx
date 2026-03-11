@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
-import API from "../src/api.js";
+import api from "../src/api/axiosConfig";
 
 const MyMarks = () => {
 
@@ -14,8 +13,8 @@ const MyMarks = () => {
 
     try {
 
-      const res = await axios.get(
-        `${API}/student/my-marks`,
+      const res = await api.get(
+        "/student/my-marks",
         { withCredentials: true }
       );
 

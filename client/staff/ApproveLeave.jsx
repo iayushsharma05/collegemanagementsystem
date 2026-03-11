@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
-import API from "../src/api.js";
+import api from "../src/api/axiosConfig";
 
 const ApproveLeave = () => {
 
@@ -17,8 +16,8 @@ const ApproveLeave = () => {
 
       setLoading(true);
 
-      const res = await axios.get(
-        `${API}/leave/staff-leaves`,
+      const res = await api.get(
+        "/leave/staff-leaves",
         { withCredentials: true }
       );
 
@@ -40,8 +39,8 @@ const ApproveLeave = () => {
 
     try {
 
-      await axios.put(
-        `${API}/leave/update/${id}`,
+      await api.put(
+        `/leave/update/${id}`,
         { status },
         { withCredentials: true }
       );

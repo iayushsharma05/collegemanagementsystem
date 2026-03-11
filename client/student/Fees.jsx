@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
+import api from "../src/api/axiosConfig";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import API from "../src/api.js";
 
 const Fees = () => {
 
@@ -15,6 +14,7 @@ const Fees = () => {
   const [showSuccess, setShowSuccess] = useState(false);
   const [showFail, setShowFail] = useState(false);
   const [paidFeeId, setPaidFeeId] = useState(null);
+
 
   useEffect(() => {
 
@@ -38,8 +38,8 @@ const Fees = () => {
 
       setLoading(true);
 
-      const res = await axios.get(
-        `${API}/student/my-fees`,
+      const res = await api.get(
+        `/student/my-fees`,
         { withCredentials: true }
       );
 
@@ -70,8 +70,8 @@ const handlePayment = async (fee) => {
 
     setPayLoading(fee._id);
 
-    const { data } = await axios.post(
-      `${API}/payment/create-order`,
+    const { data } = await api.post(
+      `/payment/create-order`,
       { feeId: fee._id },
       { withCredentials: true }
     );
@@ -89,8 +89,8 @@ const handlePayment = async (fee) => {
     // WAIT 2 seconds before verification
     await new Promise(resolve => setTimeout(resolve, 2000));
 
-    const verify = await axios.post(
-      `${API}/payment/verify`,
+    const verify = await api.post(
+      `/payment/verify`,
       {
         orderId: data.orderId,
         feeId: fee._id
@@ -129,7 +129,7 @@ const handlePayment = async (fee) => {
 };
 
   const downloadReceipt = (feeId) => {
-    window.open(`${API}/payment/receipt/${feeId}`, "_blank");
+    window.open(`/payment/receipt/${feeId}`, "_blank");
   };
 
   const goBack = () => {
