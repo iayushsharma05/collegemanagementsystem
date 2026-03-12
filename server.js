@@ -3,11 +3,12 @@ const mongoose = require('mongoose');
 const bcrypt = require('bcrypt');
 const cookieParser = require('cookie-parser');
 const jwt = require('jsonwebtoken');
-const multer = require("multer");
 const path = require("path");
-
 const app = express();
 
+const multer = require("multer");
+const { CloudinaryStorage } = require("multer-storage-cloudinary");
+const cloudinary = require("cloudinary").v2;
 
 
 
@@ -59,61 +60,44 @@ const transporter = nodemailer.createTransport({
 });
 
 
+cloudinary.config({
+  cloud_name: process.env.CLOUD_NAME,
+  api_key: process.env.CLOUD_KEY,
+  api_secret: process.env.CLOUD_SECRET
+});
 
+const storage = new CloudinaryStorage({
+  cloudinary: cloudinary,
+  params: async (req, file) => {
 
-// // multer
-
-// const storage = multer.diskStorage({
-//   destination: (req, file, cb) => {
-//     cb(null, "uploads/");
-//   },
-//   filename: (req, file, cb) => {
-//     cb(null, Date.now() + "-" + file.originalname);
-//   }
-// });
-// const upload = multer({
-//   storage: storage,
-//   limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
-// });
-
-// app.use("/uploads", express.static("uploads"));
-
-
-
-//////////////////Multer/////////////////////
-const storage = multer.diskStorage({
-
-  destination: function (req, file, cb) {
+    let folder = "general";
 
     if (file.fieldname === "documents") {
-      cb(null, "uploads/documents");
+      folder = "uploads/documents";
     }
 
     else if (file.fieldname === "photo") {
-      cb(null, "uploads/photos");
+      folder = "uploads/photos";
     }
+
     else if (file.fieldname === "image") {
-      cb(null, "uploads/announcements/images");
+      folder = "uploads/announcements/images";
     }
+
     else if (file.fieldname === "pdf") {
-      cb(null, "uploads/announcements/pdfs");
+      folder = "uploads/announcements/pdfs";
     }
 
-  },
-
-  filename: function (req, file, cb) {
-
-    const uniqueName =
-      Date.now() + "-" + Math.round(Math.random() * 1E9);
-
-    cb(null, uniqueName + path.extname(file.originalname));
+    return {
+      folder: folder,
+      public_id: Date.now() + "-" + Math.round(Math.random() * 1E9),
+      resource_type: "auto"
+    };
   }
-
 });
 
 const upload = multer({ storage });
 
-app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 
 
@@ -131,6 +115,7 @@ let authenticate = (req, res, next) => {
     return res.status(401).json({
       message: "Not Logged In"
     });
+
   }
 
   jwt.verify(token, "thisissecret", (err, decoded) => {
@@ -248,190 +233,143 @@ app.post("/user/logout", async (req, res) => {
   }
 });
 
-app.post("/user/signupuser", upload.fields([{ name: "documents", maxCount: 2 }, { name: "photo", maxCount: 1 }]), async (req, res) => {
-  try {
 
-    const uname = req.body.usernameauth;
-    const email = req.body.mailauth;
-    const phone = req.body.phoneauth;
-    const course = req.body.courseauth;
-    const semester = Number(req.body.semesterauth);
 
-    // ===== FILES =====
 
-    const documents = req.files?.documents ? req.files.documents[0].filename
-      : "";
 
-    const photo = req.files?.photo ? req.files.photo[0].filename
-      : "";
+app.post("/user/signupuser",upload.fields([{ name: "documents", maxCount: 1 },{ name: "photo", maxCount: 1 }]),async (req, res) => {
+    try {
 
-    // ================= SEMESTER VALIDATION =================
+      const uname = req.body.usernameauth;
+      const email = req.body.mailauth;
+      const phone = req.body.phoneauth;
+      const course = req.body.courseauth;
+      const semester = Number(req.body.semesterauth);
 
-    const semesterLimits = {
-      BA: 6,
-      BCA: 6,
-      BCOM: 6,
-      Bioinfo: 6,
-      "B.SC": 6,
-      MCA: 4,
-      "M.SC": 4,
-      MSC: 4,
-      "M.Com": 4
-    };
+      // ===== FILES (Cloudinary URL) =====
+      const documents = req.files?.documents
+        ? req.files.documents[0].path
+        : "";
 
-    if (semesterLimits[course]) {
+      const photo = req.files?.photo
+        ? req.files.photo[0].path
+        : "";
 
-      if (semester < 1) {
-        return res.status(400).json({
+      // ================= SEMESTER VALIDATION =================
+
+      const semesterLimits = {
+        BA: 6,
+        BCA: 6,
+        BCOM: 6,
+        Bioinfo: 6,
+        "B.SC": 6,
+        MCA: 4,
+        "M.SC": 4,
+        MSC: 4,
+        "M.Com": 4
+      };
+
+      if (semesterLimits[course]) {
+
+        if (semester < 1) {
+          return res.status(400).json({
+            success: false,
+            message: "Semester must be at least 1"
+          });
+        }
+
+        if (semester > semesterLimits[course]) {
+          return res.status(400).json({
+            success: false,
+            message: `${course} maximum semester is ${semesterLimits[course]}`
+          });
+        }
+
+      }
+
+      // ================= DUPLICATE CHECK =================
+
+      let message = "";
+
+      const existuname = await Userauth.findOne({ uname });
+      if (existuname) message += "Username ,";
+
+      const existemail = await Userauth.findOne({ email });
+      if (existemail) message += "Email ,";
+
+      const existphone = await Userauth.findOne({ phone });
+      if (existphone) message += "Phone ,";
+
+      if (message !== "") {
+        return res.status(409).json({
           success: false,
-          message: "Semester must be at least 1"
+          message: message + " already registered!"
         });
       }
 
-      if (semester > semesterLimits[course]) {
-        return res.status(400).json({
-          success: false,
-          message: `${course} maximum semester is ${semesterLimits[course]}`
-        });
-      }
+      // ================= RANDOM STAFF ASSIGN =================
 
-    }
-
-    // ================= DUPLICATE CHECK =================
-
-    let message = "";
-
-    const existuname = await Userauth.findOne({ uname });
-    if (existuname) message += "Username ,";
-
-    const existemail = await Userauth.findOne({ email });
-    if (existemail) message += "Email ,";
-
-    const existphone = await Userauth.findOne({ phone });
-    if (existphone) message += "Phone ,";
-
-    if (message !== "") {
-      return res.status(409).json({
-        success: false,
-        message: message + " already registered!"
+      const staffs = await Userauth.find({
+        role: "staff",
+        course: course
       });
+
+      let assignedStaffId = null;
+
+      if (staffs.length > 0) {
+        const randomIndex = Math.floor(Math.random() * staffs.length);
+        assignedStaffId = staffs[randomIndex]._id;
+      }
+
+      // ================= CREATE STUDENT =================
+
+      const authuser = new Userauth({
+
+        uname: uname,
+        name: req.body.nameauth,
+        email: email,
+        phone: phone,
+
+        password: req.body.passwordauth,
+
+        dob: req.body.dobauth,
+        gender: req.body.genderauth,
+        address: req.body.addressauth,
+
+        course: course,
+        semester: semester,
+
+        documents: documents,
+        photo: photo,
+
+        role: "student",
+        assignedStaff: assignedStaffId,
+        status: "pending"
+
+      });
+
+      const doc = await authuser.save();
+
+      return res.status(200).json({
+        success: true,
+        message: "Success to Register ! Wait for admin approval.",
+        rollNumber: doc.rno,
+        photo: photo,
+        documents: documents
+      });
+
+    } catch (error) {
+
+      console.log(error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Something went wrong while signing up!"
+      });
+
     }
-
-    // ================= RANDOM STAFF ASSIGN =================
-
-    const staffs = await Userauth.find({
-      role: "staff",
-      course: course
-    });
-
-    let assignedStaffId = null;
-
-    if (staffs.length > 0) {
-
-      const randomIndex = Math.floor(Math.random() * staffs.length);
-      assignedStaffId = staffs[randomIndex]._id;
-
-    }
-
-    // ================= CREATE STUDENT =================
-
-    const authuser = new Userauth({
-
-      uname: uname,
-      name: req.body.nameauth,
-      email: email,
-      phone: phone,
-
-      password: req.body.passwordauth,
-
-      dob: req.body.dobauth,
-      gender: req.body.genderauth,
-      address: req.body.addressauth,
-
-      course: course,
-      semester: semester,
-
-      documents: documents,
-      photo: photo,
-
-      role: "student",
-      assignedStaff: assignedStaffId,
-      status: "pending"
-
-    });
-
-    const doc = await authuser.save();
-
-    // ================= SEND EMAIL =================
-
-    const mailOptions = {
-
-      from: "coderboys.05@gmail.com",
-
-      to: email,
-
-      subject: "Application Submitted Successfully",
-
-      html: `
-      <div style="font-family: Arial">
-
-      <h2>Application Submitted Successfully</h2>
-
-      <p>Hello <b>${uname}</b>,</p>
-
-      <p>Your application form has been successfully submitted.</p>
-
-      <h3>Application Details</h3>
-
-      <ul>
-        <li><b>Name:</b> ${uname}</li>
-        <li><b>Email:</b> ${email}</li>
-        <li><b>Course:</b> ${course}</li>
-        <li><b>Semester:</b> ${semester}</li>
-        <li><b>Roll Number:</b> ${doc.rno}</li>
-      </ul>
-
-      <p><b>Submission Time:</b> ${new Date().toLocaleString()}</p>
-
-      <br/>
-
-      <p>Our team will review your application shortly.</p>
-
-
-
-      <br/>
-
-      <p>Regards,<br/>
-      College Administration</p>
-
-      </div>
-      `
-    };
-
-    await transporter.sendMail(mailOptions);
-
-    console.log("Signup email sent to:", email);
-
-    return res.status(200).json({
-      success: true,
-      message: "Success to Register ! Wait for admin approval. !",
-      rollNumber: doc.rno
-    });
-
   }
-
-  catch (error) {
-
-    console.log(error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Something went wrong while signing up!"
-    });
-
-  }
-
-});
+);
 
 
 // ================= STAFF SIGNUP =================
@@ -476,53 +414,53 @@ app.post("/staffsignup", async (req, res) => {
     });
 
     await newStaff.save();
-    const mailOptions = {
+    // const mailOptions = {
 
-      from: "coderboys.05@gmail.com",
+    //   from: "coderboys.05@gmail.com",
 
-      to: email,
+    //   to: email,
 
-      subject: "Welcome to Our College",
+    //   subject: "Welcome to Our College",
 
-      html: `
-      <div style="font-family: Arial">
+    //   html: `
+    //   <div style="font-family: Arial">
 
-      <h2>Welcome To Our College !</h2>
+    //   <h2>Welcome To Our College !</h2>
 
-      <p>Hello <b>${fullname}</b>,</p>
+    //   <p>Hello <b>${fullname}</b>,</p>
 
-      <p>.</p>
+    //   <p>.</p>
 
-      <h3>Application Succesfully Submitted :</h3>
+    //   <h3>Application Succesfully Submitted :</h3>
 
-      <ul>
-        <li><b>Name:</b> ${fullname}</li>
-        <li><b>Email:</b> ${email}</li>
-        <li><b>Department:</b> ${course}</li>
-      </ul>
+    //   <ul>
+    //     <li><b>Name:</b> ${fullname}</li>
+    //     <li><b>Email:</b> ${email}</li>
+    //     <li><b>Department:</b> ${course}</li>
+    //   </ul>
 
-      <p><b>Submission Time:</b> ${new Date().toLocaleString()}</p>
+    //   <p><b>Submission Time:</b> ${new Date().toLocaleString()}</p>
 
-      <br/>
+    //   <br/>
 
-      <p>Our team will review your application shortly.</p>
+    //   <p>Our team will review your application shortly.</p>
 
 
-      <br/>
+    //   <br/>
 
-      <p>Regards,<br/>
-      College Administration</p>
+    //   <p>Regards,<br/>
+    //   College Administration</p>
 
-      </div>
-      `
-    };
+    //   </div>
+    //   `
+    // };
 
-    await transporter.sendMail(mailOptions);
+    // await transporter.sendMail(mailOptions);
 
 
     res.status(201).json({
       success: true,
-      message: "Staff registered successfully"
+      message: "Staff registered successfully Our team will review your application shortly. !"
     });
 
   } catch (error) {

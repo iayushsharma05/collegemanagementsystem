@@ -11,12 +11,12 @@ const AdminPendingUsers = () => {
   const [loading, setLoading] = useState(true);
 
   const fetchStudents = async () => {
-    const res = await api.get("http://localhost:3001/admin/pending-students");
+    const res = await api.get("/admin/pending-students");
     setStudents(res.data);
   };
 
   const fetchStaff = async () => {
-    const res = await api.get("http://localhost:3001/admin/pending-staff");
+    const res = await api.get("/admin/pending-staff");
     setStaff(res.data);
   };
 
@@ -35,12 +35,12 @@ const AdminPendingUsers = () => {
   }, []);
 
   const approveUser = async (id) => {
-    await api.put(`http://localhost:3001/admin/approve-user/${id}`);
+    await api.put(`/admin/approve-user/${id}`);
     fetchData();
   };
 
   const rejectUser = async (id) => {
-    await api.put(`http://localhost:3001/admin/reject-user/${id}`);
+    await api.put(`/admin/reject-user/${id}`);
     fetchData();
   };
   // DOWNLOAD STUDENT EXCEL
@@ -53,10 +53,10 @@ const AdminPendingUsers = () => {
       Course: u.course,
       Semester: u.semester,
       Photo: u.photo
-        ? `http://localhost:3001/uploads/photos/${u.photo}`
+        ? `${u.photo}`
         : "No Photo",
       Document: u.documents
-        ? `http://localhost:3001/uploads/documents/${u.documents}`
+        ? `${u.documents}`
         : "No Document"
     }));
 
@@ -108,7 +108,7 @@ const AdminPendingUsers = () => {
 
   return (
 
-    <div className="container-fluid p-4" style={{ background: "#f5f7fb", minHeight: "100vh" }}>
+    <div className="container-fluid p-4" style={{ minHeight: "100vh" }}>
 
       {/* HEADER */}
       <div className="d-flex justify-content-between align-items-center mb-4">
@@ -209,7 +209,7 @@ const AdminPendingUsers = () => {
 
                           {user.photo ? (
                             <img
-                              src={`http://localhost:3001/uploads/photos/${user.photo}`}
+                              src={user.photo}
                               style={{
                                 width: 50,
                                 height: 50,
@@ -253,7 +253,7 @@ const AdminPendingUsers = () => {
                         <td>
                           {user.documents ? (
                             <a
-                              href={`http://localhost:3001/uploads/documents/${user.documents}`}
+                              href={user.documents}
                               target="_blank"
                               className="btn btn-sm btn-outline-primary"
                             >

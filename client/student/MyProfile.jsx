@@ -73,8 +73,8 @@ const MyProfile = () => {
                     {profile?.photo ? (
 
                         <img
-                            src={`http://localhost:3001/uploads/photos/${profile.photo}`}
-                            alt="Profile"
+                            src={profile.photo}
+                            alt="Profile Photo Not Showing !"
                             className="profile-photo"
                         />
 
