@@ -8,14 +8,14 @@ const ProtectedRoute = ({ children, role }) => {
 
   // ❌ Not logged in
   if (!isLoggedIn) {
-    return <Navigate to="/login" />;
+    return <Navigate to="/" />;
   }
 
   // ❌ Wrong role
   if (role && user?.role !== role) {
     return <Navigate to="/unauthorized" />;
   }
-
+  
   // ✅ Allowed
   return children;
 };

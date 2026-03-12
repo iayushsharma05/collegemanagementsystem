@@ -71,7 +71,7 @@ const handlePayment = async (fee) => {
     setPayLoading(fee._id);
 
     const { data } = await api.post(
-      `/payment/create-order`,
+      `${import.meta.env.VITE_API_URL}/payment/create-order`,
       { feeId: fee._id },
       { withCredentials: true }
     );
@@ -90,7 +90,7 @@ const handlePayment = async (fee) => {
     await new Promise(resolve => setTimeout(resolve, 2000));
 
     const verify = await api.post(
-      `/payment/verify`,
+      `${import.meta.env.VITE_API_URL}/payment/verify`,
       {
         orderId: data.orderId,
         feeId: fee._id
@@ -129,7 +129,7 @@ const handlePayment = async (fee) => {
 };
 
   const downloadReceipt = (feeId) => {
-    window.open(`/payment/receipt/${feeId}`, "_blank");
+    window.open(`${import.meta.env.VITE_API_URL}/payment/receipt/${feeId}`, "_blank");
   };
 
   const goBack = () => {

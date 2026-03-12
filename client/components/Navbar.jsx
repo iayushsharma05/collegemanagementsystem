@@ -38,7 +38,7 @@ const Navbar = () => {
 
             setIsLoggedIn(false);
             setTimeout(() => {
-                navigate("/", { replace: true });
+                navigate("/logoutmessage", { replace: true });
             }, 80);
 
         } catch (error) {
