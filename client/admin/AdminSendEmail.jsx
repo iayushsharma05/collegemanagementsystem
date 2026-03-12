@@ -31,7 +31,7 @@ const AdminSendMail = () => {
       try {
 
         const res = await api.get(
-          "http://localhost:3001/admin/all-courses",
+          "/admin/all-courses",
           { withCredentials: true }
         );
 
@@ -59,7 +59,7 @@ const AdminSendMail = () => {
       try {
 
         const res = await api.get(
-          `http://localhost:3001/admin/semesters-by-course?course=${course}`,
+          `/admin/semesters-by-course?course=${course}`,
           { withCredentials: true }
         );
 
@@ -105,7 +105,7 @@ const AdminSendMail = () => {
       }
 
       await api.post(
-        "http://localhost:3001/admin/send-mail",
+        "/admin/send-mail",
         formData,
         {
           withCredentials: true,

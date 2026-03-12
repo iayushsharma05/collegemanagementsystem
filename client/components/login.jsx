@@ -210,7 +210,7 @@ const Login = () => {
                                     <div className="text-center mt-4">
                                         <small className="">
                                             Don’t have an account?{" "}
-                                            <Link to="/signup" className="fw-semibold text-decoration-none text-success">
+                                            <Link to="/" className="fw-semibold text-decoration-none text-success">
                                                 Sign up
                                             </Link>
                                         </small>

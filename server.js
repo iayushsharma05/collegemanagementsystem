@@ -239,7 +239,6 @@ app.post("/user/logout", async (req, res) => {
 
 app.post("/user/signupuser",upload.fields([{ name: "documents", maxCount: 1 },{ name: "photo", maxCount: 1 }]),async (req, res) => {
     try {
-
       const uname = req.body.usernameauth;
       const email = req.body.mailauth;
       const phone = req.body.phoneauth;

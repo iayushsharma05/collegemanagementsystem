@@ -301,9 +301,9 @@ const StaffSignup = () => {
                                     <div className="text-center mt-4">
                                         <small className="text-bold">
                                             Already Registered ?{" "}
-                                            <a href="/login" className="fw-semibold text-decoration-none text-success">
+                                            <Link href="/login" className="fw-semibold text-decoration-none text-success">
                                                 Login
-                                            </a>
+                                            </Link>
                                         </small>
                                     </div>
 
