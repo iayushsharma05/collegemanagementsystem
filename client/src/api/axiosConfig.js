@@ -1,7 +1,8 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "http://localhost:3001"
+  baseURL: import.meta.env.VITE_API_URL || "http://localhost:3001",
+  withCredentials: true
 });
 
 // attach token
@@ -20,6 +21,15 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (res) => res,
   (error) => {
+
+     if (!error.response) {
+
+      console.error("Network error: Backend not reachable");
+
+      alert("Cannot connect to server. Please check backend.");
+
+      return Promise.reject(error);
+    }
 
     if (error.response?.status === 401) {
 

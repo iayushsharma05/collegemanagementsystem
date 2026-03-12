@@ -4,7 +4,7 @@ import { ToastContainer, toast } from 'react-toastify';
 import api from "../src/api/axiosConfig";
 import { useNavigate, useLocation } from "react-router-dom";
 
-import { useAuth } from "../src/context/AuthContext";
+import { useAuth } from "../src/context/useAuth";
 import { useState } from "react";
 import ThemePanel from "../components/ThemePanel";
 

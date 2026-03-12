@@ -1,4 +1,4 @@
-import { useAuth } from "../src/context/AuthContext";
+import { useAuth } from "../src/context/useAuth";
 import Cookies from "js-cookie";
 
 const StaffProfile = () => {

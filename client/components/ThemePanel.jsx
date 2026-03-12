@@ -4,10 +4,10 @@ const themes = ["blue","cyan","green","orange","red","black"];
 
 const ThemePanel = () => {
 
-  const [activeTheme,setActiveTheme] = useState("cyan");
+  const [activeTheme,setActiveTheme] = useState("green");
 
   useEffect(()=>{
-    const saved = localStorage.getItem("theme") || "cyan";
+    const saved = localStorage.getItem("theme") || "green";
     setActiveTheme(saved);
   },[]);
 
