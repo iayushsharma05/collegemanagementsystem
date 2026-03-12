@@ -116,10 +116,11 @@ const StaffAttendance = () => {
         .map(l => l.userId?._id?.toString())
         .filter(Boolean);
 
-      const previous = Array.isArray(attendanceRes.data.students)
+      const previous = Array.isArray(attendanceRes.data?.students)
         ? attendanceRes.data.students
-        : [];
-
+        : Array.isArray(attendanceRes.data)
+          ? attendanceRes.data
+          : [];
 
       const formattedStudents = studentsRes.data.map((s) => {
 
@@ -143,7 +144,7 @@ const StaffAttendance = () => {
           studentId: s._id.toString(),
           rollNo: s.rno,
           name: s.uname,
-          status: found ? found.status : "Absent"
+          status: found ? found.status : "NotMarked"
         };
 
       });
@@ -445,6 +446,10 @@ const StaffAttendance = () => {
                                   >
                                     Absent
                                   </button>
+
+                                  {s.status === "NotMarked" && (
+                                    <span className="badge bg-secondary">Not Marked</span>
+                                  )}
 
                                 </div>
 
