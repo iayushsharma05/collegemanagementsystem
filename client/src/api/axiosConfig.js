@@ -15,34 +15,43 @@ api.interceptors.request.use((config) => {
   }
 
   return config;
+
 });
 
-// unauthorized redirect
+// public endpoints (NO redirect)
+const PUBLIC_API = [
+  "/user/login",
+  "/user/signup",
+  "/staff/signup",
+  "/forgetpassword"
+];
+
 api.interceptors.response.use(
-  (res) => res,
+
+  (response) => response,
+
   (error) => {
 
-     if (!error.response) {
+    const requestUrl = error.config?.url;
 
-      console.error("Network error: Backend not reachable");
+    const isPublic = PUBLIC_API.some((route) =>
+      requestUrl?.includes(route)
+    );
 
-      alert("Cannot connect to server. Please check backend.");
-
-      return Promise.reject(error);
-    }
-
-    if (error.response?.status === 401) {
+    // only redirect if NOT public
+    if (error.response?.status === 401 && !isPublic) {
 
       localStorage.removeItem("token");
       localStorage.removeItem("user");
 
-      window.location.href = "/unauthorized";
-
+      window.location.href = "/login";
 
     }
 
     return Promise.reject(error);
+
   }
+
 );
 
 export default api;
