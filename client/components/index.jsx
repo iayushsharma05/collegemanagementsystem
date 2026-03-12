@@ -64,25 +64,28 @@ const Index = () => {
         if (documents) formData.append("documents", documents);
         if (photo) formData.append("photo", photo);
 
-        api.post("/user/signupuser", formData)
-        .then(response => {
+        api.post("/user/signupuser", formData), {
+            headers: {
+                "Content-Type": "multipart/form-data"
+            }
+        }.then(response => {
 
-                toast.success("Success to Register ! Wait for admin approval. !");
-                console.log(response.data);
+            toast.success("Success to Register ! Wait for admin approval. !");
+            console.log(response.data);
 
-                setTimeout(() => {
-                    navigate("/login" , { replace: true });
-                }, 1500);
+            setTimeout(() => {
+                navigate("/login", { replace: true });
+            }, 1500);
 
-                setLoading(false);
-                console.log("Signup Response:");
+            setLoading(false);
+            console.log("Signup Response:");
 
-            }).catch(error => {
-                toast.error(error || "Error");
-                console.log("Signup Error:", error);
-                setLoading(false);
+        }).catch(error => {
+            toast.error(error || "Error");
+            console.log("Signup Error:", error);
+            setLoading(false);
 
-            });
+        });
 
     };
 
@@ -95,13 +98,13 @@ const Index = () => {
                 <h2 className="text-center">Signup Here !</h2>
 
                 <Navbar />
- 
+
                 <section className="container py-5">
 
                     <div className="row justify-content-center">
 
                         <div className="col-lg-8 ">
- 
+
                             <div className="card shadow-lg border-0 rounded-5">
 
                                 <div className="bg-primary text-white text-center rounded-top p-4">

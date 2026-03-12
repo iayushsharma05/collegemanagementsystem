@@ -42,7 +42,7 @@ const StaffSignup = () => {
 
         api.post("/staffsignup", form)
             .then(() => {
-                toast.success("Success to Register !");
+                toast.success("Success to Register Staff Account !");
                 setForm({
                     username: "",
                     fullname: "",
