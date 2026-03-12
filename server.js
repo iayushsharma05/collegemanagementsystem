@@ -31,6 +31,7 @@ app.use(cors({
     "http://localhost:5173",
     "https://ayushprojectcollege.vercel.app"
   ],
+  methods: ["GET", "POST", "PUT", "DELETE"],
   credentials: true
 }));
 
@@ -237,138 +238,143 @@ app.post("/user/logout", async (req, res) => {
 
 
 
-app.post("/user/signupuser",upload.fields([{ name: "documents", maxCount: 1 },{ name: "photo", maxCount: 1 }]),async (req, res) => {
-    try {
+app.post("/user/signupuser", upload.fields([{ name: "documents", maxCount: 1 }, { name: "photo", maxCount: 1 }]), { headers: { "Content-Type": "multipart/form-data" } }, async (req, res) => {
+  try {
 
-      const uname = req.body.usernameauth;
-      const email = req.body.mailauth;
-      const phone = req.body.phoneauth;
-      const course = req.body.courseauth;
-      const semester = Number(req.body.semesterauth);
+    console.log("Signup Request Body:", req.body);
 
-      // ===== FILES (Cloudinary URL) =====
-      const documents = req.files?.documents
-        ? req.files.documents[0].path
-        : "";
+    const uname = req.body.usernameauth;
+    const email = req.body.mailauth;
+    const phone = req.body.phoneauth;
+    const course = req.body.courseauth;
+    const semester = Number(req.body.semesterauth);
 
-      const photo = req.files?.photo
-        ? req.files.photo[0].path
-        : "";
+    // ===== FILES (Cloudinary URL) =====
+    const documents = req.files?.documents
+      ? req.files.documents[0].path
+      : "";
 
-      // ================= SEMESTER VALIDATION =================
+    const photo = req.files?.photo
+      ? req.files.photo[0].path
+      : "";
 
-      const semesterLimits = {
-        BA: 6,
-        BCA: 6,
-        BCOM: 6,
-        Bioinfo: 6,
-        "B.SC": 6,
-        MCA: 4,
-        "M.SC": 4,
-        MSC: 4,
-        "M.Com": 4
-      };
+    // ================= SEMESTER VALIDATION =================
 
-      if (semesterLimits[course]) {
+    const semesterLimits = {
+      BA: 6,
+      BCA: 6,
+      BCOM: 6,
+      Bioinfo: 6,
+      "B.SC": 6,
+      MCA: 4,
+      "M.SC": 4,
+      MSC: 4,
+      "M.Com": 4
+    };
 
-        if (semester < 1) {
-          return res.status(400).json({
-            success: false,
-            message: "Semester must be at least 1"
-          });
-        }
+    if (semesterLimits[course]) {
 
-        if (semester > semesterLimits[course]) {
-          return res.status(400).json({
-            success: false,
-            message: `${course} maximum semester is ${semesterLimits[course]}`
-          });
-        }
-
-      }
-
-      // ================= DUPLICATE CHECK =================
-
-      let message = "";
-
-      const existuname = await Userauth.findOne({ uname });
-      if (existuname) message += "Username ,";
-
-      const existemail = await Userauth.findOne({ email });
-      if (existemail) message += "Email ,";
-
-      const existphone = await Userauth.findOne({ phone });
-      if (existphone) message += "Phone ,";
-
-      if (message !== "") {
-        return res.status(409).json({
+      if (semester < 1) {
+        return res.status(400).json({
           success: false,
-          message: message + " already registered!"
+          message: "Semester must be at least 1"
         });
       }
 
-      // ================= RANDOM STAFF ASSIGN =================
-
-      const staffs = await Userauth.find({
-        role: "staff",
-        course: course
-      });
-
-      let assignedStaffId = null;
-
-      if (staffs.length > 0) {
-        const randomIndex = Math.floor(Math.random() * staffs.length);
-        assignedStaffId = staffs[randomIndex]._id;
+      if (semester > semesterLimits[course]) {
+        return res.status(400).json({
+          success: false,
+          message: `${course} maximum semester is ${semesterLimits[course]}`
+        });
       }
 
-      // ================= CREATE STUDENT =================
-
-      const authuser = new Userauth({
-
-        uname: uname,
-        name: req.body.nameauth,
-        email: email,
-        phone: phone,
-
-        password: req.body.passwordauth,
-
-        dob: req.body.dobauth,
-        gender: req.body.genderauth,
-        address: req.body.addressauth,
-
-        course: course,
-        semester: semester,
-
-        documents: documents,
-        photo: photo,
-
-        role: "student",
-        assignedStaff: assignedStaffId,
-        status: "pending"
-
-      });
-
-      const doc = await authuser.save();
-
-      return res.status(200).json({
-        success: true,
-        message: "Success to Register ! Wait for admin approval.",
-        rollNumber: doc.rno,
-        photo: photo,
-        documents: documents
-      });
-
-    } catch (error) {
-
-      console.log(error);
-
-      return res.status(500).json({
-        success: false,
-        message: "Something went wrong while signing up!"
-      });
-
     }
+
+    // ================= DUPLICATE CHECK =================
+
+    let message = "";
+
+    const existuname = await Userauth.findOne({ uname });
+    if (existuname) message += "Username ,";
+
+    const existemail = await Userauth.findOne({ email });
+    if (existemail) message += "Email ,";
+
+    const existphone = await Userauth.findOne({ phone });
+    if (existphone) message += "Phone ,";
+
+    if (message !== "") {
+      return res.status(409).json({
+        success: false,
+        message: message + " already registered!"
+      });
+    }
+
+    // ================= RANDOM STAFF ASSIGN =================
+
+    const staffs = await Userauth.find({
+      role: "staff",
+      course: course
+    });
+
+    let assignedStaffId = null;
+
+    if (staffs.length > 0) {
+      const randomIndex = Math.floor(Math.random() * staffs.length);
+      assignedStaffId = staffs[randomIndex]._id;
+    }
+
+    // ================= CREATE STUDENT =================
+
+    const authuser = new Userauth({
+
+      uname: uname,
+      name: req.body.nameauth,
+      email: email,
+      phone: phone,
+
+      password: req.body.passwordauth,
+
+      dob: req.body.dobauth,
+      gender: req.body.genderauth,
+      address: req.body.addressauth,
+
+      course: course,
+      semester: semester,
+
+      documents: documents,
+      photo: photo,
+
+      role: "student",
+      assignedStaff: assignedStaffId,
+      status: "pending"
+
+    });
+
+    const doc = await authuser.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Success to Register ! Wait for admin approval.",
+      rollNumber: doc.rno,
+      photo: photo,
+      documents: documents
+    });
+
+  } catch (error) {
+
+    console.log("FULL ERROR:", error.response?.data || error);
+
+    toast.error(
+      error.response?.data?.message || "Signup failed"
+    );
+    return res.status(500).json({
+      success: false,
+      message: "Something went wrong while signing up!"
+    });
+
   }
+}
 );
 
 

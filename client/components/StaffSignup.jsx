@@ -40,7 +40,7 @@ const StaffSignup = () => {
             return;
         }
 
-        api.post("http://localhost:3001/staffsignup", form)
+        api.post("/staffsignup", form)
             .then(() => {
                 toast.success("Success to Register !");
                 setForm({
@@ -61,6 +61,7 @@ const StaffSignup = () => {
                 }, 1000);
             })
             .catch(error => {
+                console.log(error);
                 toast.error("Failed to Signup !" + error.response?.data?.message);
                 setLoading(false);
             });
