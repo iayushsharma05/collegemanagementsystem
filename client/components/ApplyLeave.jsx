@@ -63,7 +63,7 @@ const ApplyLeave = () => {
       );
 
       toast.success(res.data.message);
-
+      
       setFromDate("");
       setToDate("");
       setReason("");

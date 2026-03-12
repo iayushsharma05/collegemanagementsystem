@@ -3404,7 +3404,6 @@ app.post("/leave/apply", authenticate, async (req, res) => {
     const start = new Date(fromDate);
     const end = new Date(toDate);
 
-
     // ❌ Check if leave starts or ends on Sunday
     if (start.getDay() === 0 || end.getDay() === 0) {
       return res.status(400).json({
@@ -3424,6 +3423,7 @@ app.post("/leave/apply", authenticate, async (req, res) => {
       }
 
       checkDate.setDate(checkDate.getDate() + 1);
+
     }
 
     const days =
@@ -3453,92 +3453,101 @@ app.post("/leave/apply", authenticate, async (req, res) => {
 
     await leave.save();
 
-    // 🔹 Get student info
     const student = await Userauth.findById(req.user.id);
 
-    // 🔹 Send email to student
-    const studentMail = {
-      from: "coderboys.05@gmail.com",
-      to: student.email,
-      subject: "Leave Application Submitted Successfully",
-      html: `
-        <h2>Leave Application Submitted</h2>
-
-        <p>Hello ${student.uname},</p>
-
-        <p>Your leave request has been submitted successfully.</p>
-
-        <h3>Leave Details:</h3>
-        <ul>
-          <li><b>From Date:</b> ${fromDate}</li>
-          <li><b>To Date:</b> ${toDate}</li>
-          <li><b>Total Days:</b> ${days}</li>
-          <li><b>Reason:</b> ${reason}</li>
-          <li><b>Status:</b> ${status}</li>
-        </ul>
-
-        <p>You will be notified once your leave is approved.</p>
-
-        <br>
-        <p>Regards,<br>College Management System</p>
-      `
-    };
-
-    await transporter.sendMail(studentMail);
-
-
-    // 🔹 Send email to assigned staff
-    if (student.assignedStaff) {
-
-      const staff = await Userauth.findById(student.assignedStaff);
-
-      if (staff) {
-
-        const staffMail = {
-          from: "coderboys.05@gmail.com",
-          to: staff.email,
-          subject: "Student Leave Application",
-          html: `
-            <h2>Student Leave Request</h2>
-
-            <p>Dear ${staff.uname},</p>
-
-            <p>A student has applied for leave.</p>
-
-            <h3>Student Details:</h3>
-            <ul>
-              <li><b>Name:</b> ${student.uname}</li>
-              <li><b>Email:</b> ${student.email}</li>
-            </ul>
-
-            <h3>Leave Details:</h3>
-            <ul>
-              <li><b>From:</b> ${fromDate}</li>
-              <li><b>To:</b> ${toDate}</li>
-              <li><b>Days:</b> ${days}</li>
-              <li><b>Reason:</b> ${reason}</li>
-              <li><b>Status:</b> ${status}</li>
-            </ul>
-
-            <p>Please review this leave request in the system.</p>
-
-            <br>
-            <p>College Management System</p>
-          `
-        };
-
-        await transporter.sendMail(staffMail);
-
-      }
-
-    }
-
+    // ✅ RETURN RESPONSE FIRST
     res.json({
       success: true,
       message:
         req.user.role === "staff"
           ? "Leave applied and automatically approved"
           : "Leave applied successfully"
+    });
+
+    // ================= EMAILS IN BACKGROUND =================
+    setImmediate(async () => {
+
+      try {
+
+        // 🔹 Email to Student
+        const studentMail = {
+          from: "coderboys.05@gmail.com",
+          to: student.email,
+          subject: "Leave Request Applied",
+          html: `
+            <h2>Leave Request Submitted</h2>
+
+            <p>Hello ${student.uname},</p>
+
+            <p>Your leave request has been submitted successfully.</p>
+
+            <ul>
+              <li><b>From:</b> ${fromDate}</li>
+              <li><b>To:</b> ${toDate}</li>
+              <li><b>Total Days:</b> ${days}</li>
+              <li><b>Reason:</b> ${reason}</li>
+              <li><b>Status:</b> ${status}</li>
+            </ul>
+
+            <p>You will be notified when it is reviewed.</p>
+
+            <p>College Management System</p>
+          `
+        };
+
+        await transporter.sendMail(studentMail);
+
+        // 🔹 Email to Staff
+        if (student.assignedStaff) {
+
+          const staff = await Userauth.findById(student.assignedStaff);
+
+          if (staff) {
+
+            const staffMail = {
+              from: "coderboys.05@gmail.com",
+              to: staff.email,
+              subject: "Student Leave Request Received",
+              html: `
+                <h2>New Leave Request</h2>
+
+                <p>Dear ${staff.uname},</p>
+
+                <p>A student has applied for leave.</p>
+
+                <h3>Student Details</h3>
+                <ul>
+                  <li><b>Name:</b> ${student.uname}</li>
+                  <li><b>Email:</b> ${student.email}</li>
+                </ul>
+
+                <h3>Leave Details</h3>
+                <ul>
+                  <li><b>From:</b> ${fromDate}</li>
+                  <li><b>To:</b> ${toDate}</li>
+                  <li><b>Days:</b> ${days}</li>
+                  <li><b>Reason:</b> ${reason}</li>
+                  <li><b>Status:</b> ${status}</li>
+                </ul>
+
+                <p>Please review this leave request in the system.</p>
+
+                <p>College Management System</p>
+              `
+            };
+
+            await transporter.sendMail(staffMail);
+
+          }
+
+        }
+
+      } catch (mailError) {
+
+        console.log("Email sending failed:", mailError.message);
+
+      }
+
     });
 
   } catch (error) {
@@ -3548,9 +3557,7 @@ app.post("/leave/apply", authenticate, async (req, res) => {
     res.status(500).json({
       message: "Server Error"
     });
-
   }
-
 });
 
 
