@@ -110,7 +110,6 @@ const StaffAttendance = () => {
           withCredentials: true
         }
       );
-      console.log(leaveRes);
 
       const leaveIds = leaveRes.data
         .map(l => l.userId?._id?.toString())
