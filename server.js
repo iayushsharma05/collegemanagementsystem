@@ -52,18 +52,31 @@ const nodemailer = require("nodemailer");
 
 // ================= EMAIL SETUP =================
 const transporter = nodemailer.createTransport({
-  service: "gmail",
+  host: "smtp.gmail.com",
   port: 587,
   secure: false,
   auth: {
     user: process.env.EMAIL_USER,
     pass: process.env.EMAIL_PASS
   },
+  tls: {
+    rejectUnauthorized: false
+  },
   connectionTimeout: 20000,
   greetingTimeout: 20000,
   socketTimeout: 20000
 });
-console.log("Email user:", process.env.EMAIL_USER);
+console.log("Email user nodemail:", process.env.EMAIL_USER);
+
+transporter.verify(function(error, success) {
+
+  if (error) {
+    console.log("SMTP Error:", error);
+  } else {
+    console.log("SMTP Server Ready");
+  }
+
+});
 
 
 
@@ -211,9 +224,9 @@ app.post("/user/logout", async (req, res) => {
       };
       try {
         await transporter.sendMail(mailOptions);
+        console.log("Email sent :" + mailOptions);
       } catch (error) {
         console.log("Email not sent :" + error);
-
       }
     }
 
