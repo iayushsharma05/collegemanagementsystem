@@ -52,16 +52,20 @@ const nodemailer = require("nodemailer");
 
 // ================= EMAIL SETUP =================
 const transporter = nodemailer.createTransport({
-  host: "smtp.gmail.com",
-  port: 465,
-  secure: true,
+  service: "gmail",
+  port: 587,
+  secure: false,
   auth: {
-    user: process.env.EMAIL_USER,        // your gmail
-    pass: process.env.EMAIL_PASS           // gmail app password
-  }
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASS
+  },
+  connectionTimeout: 20000,
+  greetingTimeout: 20000,
+  socketTimeout: 20000
 });
-
 console.log("Email user:", process.env.EMAIL_USER);
+
+
 
 cloudinary.config({
   cloud_name: process.env.CLOUD_NAME,
@@ -172,7 +176,6 @@ app.post("/user/logout", async (req, res) => {
   try {
 
     const token = req.cookies.mycookie;
-
     if (!token) {
       return res.status(401).json({
         success: false,
@@ -184,6 +187,9 @@ app.post("/user/logout", async (req, res) => {
     const user = await Userauth.findOne({ token });
     if (user) {
 
+      user.token = "";
+      await user.save();
+
       // 📧 Send logout email
       const mailOptions = {
         from: "yourgmail@gmail.com",
@@ -194,13 +200,21 @@ app.post("/user/logout", async (req, res) => {
           <p>You have successfully logged out from your account.</p>
           <p><b>Time:</b> ${new Date().toLocaleString()}</p>
           <p>If this was not you, please secure your account immediately.</p>
+          
+      <div style="text-align:center;margin:25px 0">
+          <a href="${resetLink}" 
+           style="background:#dc3545;color:white;padding:10px 20px;text-decoration:none;border-radius:10px;font-size:16px;display:inline-block;">
+           Reset Password
+          </a>
+      </div>
         `
       };
-      transporter.sendMail(mailOptions);
-      // remove token from DB (recommended)
-      user.token = "";
-      await user.save();
+      try {
+        await transporter.sendMail(mailOptions);
+      } catch (error) {
+        console.log("Email not sent :" + error);
 
+      }
     }
 
     // clear cookies
@@ -512,6 +526,9 @@ app.post('/user/login', async (req, res) => {
           message: "Your account has been rejected by admin"
         });
       }
+      frontendURL = process.env.FRONTEND_URL;
+
+      const resetLink = `${frontendURL}/forgetpassword`;
 
       // 📧 Send Login Email
       const mailOptions = {
@@ -523,10 +540,16 @@ app.post('/user/login', async (req, res) => {
           <h3>You have successfully logged into your account.</h3>
           <h5><b>Time:</b> ${new Date().toLocaleString()}</h5>
           <p>If this was not you, please reset your password immediately.</p>
+            <div style="text-align:center;margin:25px 0">
+        <a href="${resetLink}" 
+           style="background:#dc3545;color:white;padding:12px 25px;text-decoration:none;border-radius:6px;font-size:16px;display:inline-block;">
+           Reset Password
+        </a>
+      </div>
         `
       };
 
-      transporter.sendMail(mailOptions, (error, info) => {
+      await transporter.sendMail(mailOptions, (error, info) => {
         if (error) {
           console.log("Email error:", error);
         } else {

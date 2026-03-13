@@ -152,9 +152,9 @@ const ApplyLeave = () => {
 
                 <div className="mb-3">
 
-                  <label className="form-label small">
+                  <small className="form-small">
                     From Date
-                  </label>
+                  </small>
 
                   <input
                     type="date"
@@ -169,9 +169,9 @@ const ApplyLeave = () => {
 
                 <div className="mb-3">
 
-                  <label className="form-label small">
+                  <small className="form-small">
                     To Date
-                  </label>
+                  </small>
 
                   <input
                     type="date"
@@ -186,9 +186,9 @@ const ApplyLeave = () => {
 
                 <div className="mb-3">
 
-                  <label className="form-label small">
+                  <small className="form-small">
                     Reason
-                  </label>
+                  </small>
 
                   <textarea
                     className="form-control"

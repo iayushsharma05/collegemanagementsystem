@@ -37,10 +37,6 @@ const Navbar = () => {
             toast.success("Logout Success !");
 
             setIsLoggedIn(false);
-            setTimeout(() => {
-                navigate("/logoutmessage", { replace: true });
-            }, 80);
-
         } catch (error) {
             setIsLoggedIn(false);
             toast.error("Logout Failed !");
