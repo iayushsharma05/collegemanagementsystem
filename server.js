@@ -52,13 +52,16 @@ const nodemailer = require("nodemailer");
 
 // ================= EMAIL SETUP =================
 const transporter = nodemailer.createTransport({
-  service: "gmail",
+  host: "smtp.gmail.com",
+  port: 465,
+  secure: true,
   auth: {
-    user: "coderboyz.05@gmail.com",        // your gmail
-    pass: "medw ktkg rtut ipsc"           // gmail app password
+    user: process.env.EMAIL_USER,        // your gmail
+    pass: process.env.EMAIL_PASS           // gmail app password
   }
 });
 
+console.log("Email user:", process.env.EMAIL_USER);
 
 cloudinary.config({
   cloud_name: process.env.CLOUD_NAME,
@@ -179,7 +182,6 @@ app.post("/user/logout", async (req, res) => {
 
     // find user by token
     const user = await Userauth.findOne({ token });
-
     if (user) {
 
       // 📧 Send logout email
@@ -194,14 +196,7 @@ app.post("/user/logout", async (req, res) => {
           <p>If this was not you, please secure your account immediately.</p>
         `
       };
-      transporter.sendMail(mailOptions, (error, info) => {
-        if (error) {
-          console.log("Logout Email Error:", error);
-        } else {
-          console.log("Logout Email Sent:", info.response);
-        }
-      });
-
+      transporter.sendMail(mailOptions);
       // remove token from DB (recommended)
       user.token = "";
       await user.save();
@@ -237,136 +232,136 @@ app.post("/user/logout", async (req, res) => {
 
 
 
-app.post("/user/signupuser",upload.fields([{ name: "documents", maxCount: 1 },{ name: "photo", maxCount: 1 }]),async (req, res) => {
-    try {
-      const uname = req.body.usernameauth;
-      const email = req.body.mailauth;
-      const phone = req.body.phoneauth;
-      const course = req.body.courseauth;
-      const semester = Number(req.body.semesterauth);
+app.post("/user/signupuser", upload.fields([{ name: "documents", maxCount: 1 }, { name: "photo", maxCount: 1 }]), async (req, res) => {
+  try {
+    const uname = req.body.usernameauth;
+    const email = req.body.mailauth;
+    const phone = req.body.phoneauth;
+    const course = req.body.courseauth;
+    const semester = Number(req.body.semesterauth);
 
-      // ===== FILES (Cloudinary URL) =====
-      const documents = req.files?.documents
-        ? req.files.documents[0].path
-        : "";
+    // ===== FILES (Cloudinary URL) =====
+    const documents = req.files?.documents
+      ? req.files.documents[0].path
+      : "";
 
-      const photo = req.files?.photo
-        ? req.files.photo[0].path
-        : "";
+    const photo = req.files?.photo
+      ? req.files.photo[0].path
+      : "";
 
-      // ================= SEMESTER VALIDATION =================
+    // ================= SEMESTER VALIDATION =================
 
-      const semesterLimits = {
-        BA: 6,
-        BCA: 6,
-        BCOM: 6,
-        Bioinfo: 6,
-        "B.SC": 6,
-        MCA: 4,
-        "M.SC": 4,
-        MSC: 4,
-        "M.Com": 4
-      };
+    const semesterLimits = {
+      BA: 6,
+      BCA: 6,
+      BCOM: 6,
+      Bioinfo: 6,
+      "B.SC": 6,
+      MCA: 4,
+      "M.SC": 4,
+      MSC: 4,
+      "M.Com": 4
+    };
 
-      if (semesterLimits[course]) {
+    if (semesterLimits[course]) {
 
-        if (semester < 1) {
-          return res.status(400).json({
-            success: false,
-            message: "Semester must be at least 1"
-          });
-        }
-
-        if (semester > semesterLimits[course]) {
-          return res.status(400).json({
-            success: false,
-            message: `${course} maximum semester is ${semesterLimits[course]}`
-          });
-        }
-
-      }
-
-      // ================= DUPLICATE CHECK =================
-
-      let message = "";
-
-      const existuname = await Userauth.findOne({ uname });
-      if (existuname) message += "Username ,";
-
-      const existemail = await Userauth.findOne({ email });
-      if (existemail) message += "Email ,";
-
-      const existphone = await Userauth.findOne({ phone });
-      if (existphone) message += "Phone ,";
-
-      if (message !== "") {
-        return res.status(409).json({
+      if (semester < 1) {
+        return res.status(400).json({
           success: false,
-          message: message + " already registered!"
+          message: "Semester must be at least 1"
         });
       }
 
-      // ================= RANDOM STAFF ASSIGN =================
-
-      const staffs = await Userauth.find({
-        role: "staff",
-        course: course
-      });
-
-      let assignedStaffId = null;
-
-      if (staffs.length > 0) {
-        const randomIndex = Math.floor(Math.random() * staffs.length);
-        assignedStaffId = staffs[randomIndex]._id;
+      if (semester > semesterLimits[course]) {
+        return res.status(400).json({
+          success: false,
+          message: `${course} maximum semester is ${semesterLimits[course]}`
+        });
       }
 
-      // ================= CREATE STUDENT =================
-
-      const authuser = new Userauth({
-
-        uname: uname,
-        name: req.body.nameauth,
-        email: email,
-        phone: phone,
-
-        password: req.body.passwordauth,
-
-        dob: req.body.dobauth,
-        gender: req.body.genderauth,
-        address: req.body.addressauth,
-
-        course: course,
-        semester: semester,
-
-        documents: documents,
-        photo: photo,
-
-        role: "student",
-        assignedStaff: assignedStaffId,
-        status: "pending"
-
-      });
-
-      const doc = await authuser.save();
-
-      return res.status(200).json({
-        success: true,
-        message: "Success to Register ! Wait for admin approval.",
-        rollNumber: doc.rno,
-        photo: photo,
-        documents: documents
-      });
-
-    } catch (error) {
-
-      console.log(error);
-      return res.status(500).json({
-        success: false,
-        message: "Something went wrong while signing up!"
-      });
-
     }
+
+    // ================= DUPLICATE CHECK =================
+
+    let message = "";
+
+    const existuname = await Userauth.findOne({ uname });
+    if (existuname) message += "Username ,";
+
+    const existemail = await Userauth.findOne({ email });
+    if (existemail) message += "Email ,";
+
+    const existphone = await Userauth.findOne({ phone });
+    if (existphone) message += "Phone ,";
+
+    if (message !== "") {
+      return res.status(409).json({
+        success: false,
+        message: message + " already registered!"
+      });
+    }
+
+    // ================= RANDOM STAFF ASSIGN =================
+
+    const staffs = await Userauth.find({
+      role: "staff",
+      course: course
+    });
+
+    let assignedStaffId = null;
+
+    if (staffs.length > 0) {
+      const randomIndex = Math.floor(Math.random() * staffs.length);
+      assignedStaffId = staffs[randomIndex]._id;
+    }
+
+    // ================= CREATE STUDENT =================
+
+    const authuser = new Userauth({
+
+      uname: uname,
+      name: req.body.nameauth,
+      email: email,
+      phone: phone,
+
+      password: req.body.passwordauth,
+
+      dob: req.body.dobauth,
+      gender: req.body.genderauth,
+      address: req.body.addressauth,
+
+      course: course,
+      semester: semester,
+
+      documents: documents,
+      photo: photo,
+
+      role: "student",
+      assignedStaff: assignedStaffId,
+      status: "pending"
+
+    });
+
+    const doc = await authuser.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Success to Register ! Wait for admin approval.",
+      rollNumber: doc.rno,
+      photo: photo,
+      documents: documents
+    });
+
+  } catch (error) {
+
+    console.log(error);
+    return res.status(500).json({
+      success: false,
+      message: "Something went wrong while signing up!"
+    });
+
   }
+}
 );
 
 
@@ -412,54 +407,56 @@ app.post("/staffsignup", async (req, res) => {
     });
 
     await newStaff.save();
-    // const mailOptions = {
-
-    //   from: "coderboys.05@gmail.com",
-
-    //   to: email,
-
-    //   subject: "Welcome to Our College",
-
-    //   html: `
-    //   <div style="font-family: Arial">
-
-    //   <h2>Welcome To Our College !</h2>
-
-    //   <p>Hello <b>${fullname}</b>,</p>
-
-    //   <p>.</p>
-
-    //   <h3>Application Succesfully Submitted :</h3>
-
-    //   <ul>
-    //     <li><b>Name:</b> ${fullname}</li>
-    //     <li><b>Email:</b> ${email}</li>
-    //     <li><b>Department:</b> ${course}</li>
-    //   </ul>
-
-    //   <p><b>Submission Time:</b> ${new Date().toLocaleString()}</p>
-
-    //   <br/>
-
-    //   <p>Our team will review your application shortly.</p>
-
-
-    //   <br/>
-
-    //   <p>Regards,<br/>
-    //   College Administration</p>
-
-    //   </div>
-    //   `
-    // };
-
-    // await transporter.sendMail(mailOptions);
-
-
     res.status(201).json({
       success: true,
       message: "Staff registered successfully Our team will review your application shortly. !"
     });
+
+    const mailOptions = {
+
+      from: process.env.EMAIL_USER,
+      to: email,
+
+      subject: "Welcome to Our College",
+
+      html: `
+      <div style="font-family: Arial">
+
+      <h2>Welcome To Our College !</h2>
+
+      <p>Hello <b>${fullname}</b>,</p>
+
+      <p>.</p>
+
+      <h3>Application Succesfully Submitted :</h3>
+
+      <ul>
+        <li><b>Name:</b> ${fullname}</li>
+        <li><b>Email:</b> ${email}</li>
+        <li><b>Department:</b> ${course}</li>
+      </ul>
+
+      <p><b>Submission Time:</b> ${new Date().toLocaleString()}</p>
+
+      <br/>
+
+      <p>Our team will review your application shortly.</p>
+
+
+      <br/>
+
+      <p>Regards,<br/>
+      College Administration</p>
+
+      </div>
+      `
+    };
+    try {
+      await transporter.sendMail(mailOptions);
+      console.log("Signup Email sent !");
+    } catch (error) {
+      console.log("Signup Email Sending Error !", error);
+    }
 
   } catch (error) {
     console.log(error);
@@ -699,9 +696,13 @@ app.post("/reset-password", async (req, res) => {
 
     await user.save();
 
+    res.json({
+      success: true,
+      message: "Password reset successful"
+    });
     // 📧 Send email notification
     const mailOptions = {
-      from: "coderboys.05@gmail.com",
+      from: process.env.EMAIL_PASS,
       to: user.email,
       subject: "Password Reset Successful",
       html: `
@@ -720,16 +721,7 @@ app.post("/reset-password", async (req, res) => {
         <p>Regards,<br>College Management System</p>
       `
     };
-
     await transporter.sendMail(mailOptions);
-
-
-
-    res.json({
-      success: true,
-      message: "Password reset successful"
-    });
-
   }
 
   catch (error) {
@@ -2182,31 +2174,31 @@ app.get("/student/my-fees", authenticate, async (req, res) => {
 
 
 ////////////////CREATE FEES/////////////////////
-app.post("/payment/create-order", authenticate, async (req,res)=>{
+app.post("/payment/create-order", authenticate, async (req, res) => {
 
-  try{
+  try {
 
-    const {feeId} = req.body
+    const { feeId } = req.body
 
     const student = await Userauth.findById(req.user.id)
 
-    if(!student){
+    if (!student) {
       return res.status(404).json({
-        message:"Student not found"
+        message: "Student not found"
       })
     }
 
     const fee = await StudentFee.findById(feeId)
 
-    if(!fee){
+    if (!fee) {
       return res.status(404).json({
-        message:"Fee not found"
+        message: "Fee not found"
       })
     }
 
-    if(fee.status === "Paid"){
+    if (fee.status === "Paid") {
       return res.status(400).json({
-        message:"Fee already paid"
+        message: "Fee already paid"
       })
     }
 
@@ -2214,19 +2206,19 @@ app.post("/payment/create-order", authenticate, async (req,res)=>{
 
     const orderRequest = {
 
-      order_id:orderId,
-      order_amount:Number(fee.dueAmount),
-      order_currency:"INR",
+      order_id: orderId,
+      order_amount: Number(fee.dueAmount),
+      order_currency: "INR",
 
-      customer_details:{
-        customer_id:student._id.toString(),
-        customer_name:student.uname,
-        customer_email:student.email,
-        customer_phone:student.phone
+      customer_details: {
+        customer_id: student._id.toString(),
+        customer_name: student.uname,
+        customer_email: student.email,
+        customer_phone: student.phone
       },
 
-      order_meta:{
-        return_url:`${process.env.FRONTEND_URL || process.env.VITE_API_URL}/payment-success?order_id=${orderId}`
+      order_meta: {
+        return_url: `${process.env.FRONTEND_URL || process.env.VITE_API_URL}/payment-success?order_id=${orderId}`
       }
 
     }
@@ -2234,45 +2226,45 @@ app.post("/payment/create-order", authenticate, async (req,res)=>{
     const response = await cashfree.PGCreateOrder(orderRequest)
 
     res.json({
-      paymentSessionId:response.data.payment_session_id,
+      paymentSessionId: response.data.payment_session_id,
       orderId,
       feeId
     })
 
-  }catch(err){
+  } catch (err) {
 
     console.log(err)
 
     res.status(500).json({
-      message:"Order creation failed"
+      message: "Order creation failed"
     })
 
   }
 
 })
 
-app.post("/payment/verify", authenticate, async (req,res)=>{
+app.post("/payment/verify", authenticate, async (req, res) => {
 
-  try{
+  try {
 
-    const {orderId,feeId} = req.body
+    const { orderId, feeId } = req.body
 
     const response = await cashfree.PGFetchOrder(orderId)
 
-    if(response.data.order_status !== "PAID"){
+    if (response.data.order_status !== "PAID") {
 
       return res.status(400).json({
-        message:"Payment not completed"
+        message: "Payment not completed"
       })
 
     }
 
     const fee = await StudentFee.findById(feeId)
 
-    if(!fee){
+    if (!fee) {
 
       return res.status(404).json({
-        message:"Fee not found"
+        message: "Fee not found"
       })
 
     }
@@ -2284,15 +2276,15 @@ app.post("/payment/verify", authenticate, async (req,res)=>{
     await fee.save()
 
     res.json({
-      success:true
+      success: true
     })
 
-  }catch(err){
+  } catch (err) {
 
     console.log(err)
 
     res.status(500).json({
-      message:"Verification failed"
+      message: "Verification failed"
     })
 
   }
@@ -2300,23 +2292,23 @@ app.post("/payment/verify", authenticate, async (req,res)=>{
 })
 
 
-app.get("/payment/receipt/:feeId", async (req,res)=>{
+app.get("/payment/receipt/:feeId", async (req, res) => {
 
-  try{
+  try {
 
     const fee = await StudentFee
       .findById(req.params.feeId)
       .populate("studentId")
 
-    if(!fee){
+    if (!fee) {
       return res.status(404).json({
-        message:"Fee not found"
+        message: "Fee not found"
       })
     }
 
     const doc = new PDFDocument()
 
-    res.setHeader("Content-Type","application/pdf")
+    res.setHeader("Content-Type", "application/pdf")
 
     res.setHeader(
       "Content-Disposition",
@@ -2325,7 +2317,7 @@ app.get("/payment/receipt/:feeId", async (req,res)=>{
 
     doc.pipe(res)
 
-    doc.fontSize(20).text("Fee Receipt",{align:"center"})
+    doc.fontSize(20).text("Fee Receipt", { align: "center" })
 
     doc.moveDown()
 
@@ -2341,10 +2333,10 @@ app.get("/payment/receipt/:feeId", async (req,res)=>{
 
     doc.end()
 
-  }catch(err){
+  } catch (err) {
 
     res.status(500).json({
-      message:"Receipt error"
+      message: "Receipt error"
     })
 
   }
@@ -2790,8 +2782,6 @@ app.get("/admin/generated-attendance-fines", authenticate, async (req, res) => {
   }
 
 });
-
-
 
 
 
@@ -3415,7 +3405,7 @@ app.post("/leave/apply", authenticate, async (req, res) => {
 
         // 🔹 Email to Student
         const studentMail = {
-          from: "coderboys.05@gmail.com",
+          from: process.env.EMAIL_USER,
           to: student.email,
           subject: "Leave Request Applied",
           html: `
@@ -3449,7 +3439,7 @@ app.post("/leave/apply", authenticate, async (req, res) => {
           if (staff) {
 
             const staffMail = {
-              from: "coderboys.05@gmail.com",
+              from: process.env.EMAIL_USER,
               to: staff.email,
               subject: "Student Leave Request Received",
               html: `
@@ -3564,7 +3554,7 @@ app.get("/leave/staff-leaves", authenticate, async (req, res) => {
     res.status(500).json({
       message: "Error fetching staff leaves"
     });
-
+    await transporter.sendMail(studentMail);
   }
 
 });
@@ -3814,7 +3804,7 @@ app.post(
       const emails = users.map(u => u.email);
 
       const mailOptions = {
-        from: "coderboys.05@gmail.com",
+        from: process.env.EMAIL_USER,
         bcc: emails,
         subject: subject,
         html: `
