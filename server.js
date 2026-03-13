@@ -2181,170 +2181,178 @@ app.get("/student/my-fees", authenticate, async (req, res) => {
 });
 
 
+////////////////CREATE FEES/////////////////////
+app.post("/payment/create-order", authenticate, async (req,res)=>{
 
+  try{
 
-////////////////////////Fees Payment///////////////////
+    const {feeId} = req.body
 
-app.post("/payment/create-order", authenticate, async (req, res) => {
-  try {
-    const { feeId } = req.body;
+    const student = await Userauth.findById(req.user.id)
 
-    // 1️⃣ Fetch Logged-in Student from DB
-    const student = await Userauth.findById(req.user.id);
-
-    if (!student) {
-      return res.status(404).json({ message: "Student not found" });
+    if(!student){
+      return res.status(404).json({
+        message:"Student not found"
+      })
     }
 
-    // 2️⃣ Find Fee Record
-    const fee = await StudentFee.findById(feeId);
+    const fee = await StudentFee.findById(feeId)
 
-    if (!fee) {
-      return res.status(404).json({ message: "Fee not found" });
+    if(!fee){
+      return res.status(404).json({
+        message:"Fee not found"
+      })
     }
 
-    if (fee.status === "Paid") {
-      return res.status(400).json({ message: "Already Paid" });
+    if(fee.status === "Paid"){
+      return res.status(400).json({
+        message:"Fee already paid"
+      })
     }
 
-    // 3️⃣ Create Unique Order ID
-    const orderId = `order_${Date.now()}`;
+    const orderId = `order_${Date.now()}`
 
-    // 4️⃣ Prepare Cashfree Order
     const orderRequest = {
-      order_id: orderId,
-      order_amount: fee.dueAmount,
-      order_currency: "INR",
 
-      customer_details: {
-        customer_id: student._id.toString(),
-        customer_name: student.uname,
-        customer_email: student.email,
-        customer_phone: student.phone
+      order_id:orderId,
+      order_amount:Number(fee.dueAmount),
+      order_currency:"INR",
+
+      customer_details:{
+        customer_id:student._id.toString(),
+        customer_name:student.uname,
+        customer_email:student.email,
+        customer_phone:student.phone
       },
 
-      order_meta: {
-        return_url: `/payment-success?order_id=${orderId}`
+      order_meta:{
+        return_url:`${process.env.FRONTEND_URL || process.env.VITE_API_URL}/payment-success?order_id=${orderId}`
       }
-    };
 
-    // 5️⃣ Create Order
-    const response = await cashfree.PGCreateOrder(orderRequest);
-
-    // 6️⃣ Send Session ID to Frontend
-    res.json({
-      paymentSessionId: response.data.payment_session_id,
-      orderId,
-      feeId
-    });
-
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Order creation failed" });
-  }
-});
-
-
-app.post("/payment/verify", authenticate, async (req, res) => {
-
-  try {
-
-    const { orderId, feeId } = req.body;
-
-    // 1️⃣ Fetch Order from Cashfree
-    const response = await cashfree.PGFetchOrder(orderId);
-
-    // 2️⃣ Check Payment Status
-    if (response.data.order_status === "PAID") {
-
-      const fee = await StudentFee.findById(feeId)
-        .populate("studentId");
-
-      fee.paidAmount = fee.totalFee;
-      fee.dueAmount = 0;
-      fee.status = "Paid";
-
-      await fee.save();
-
-      /* ================= SEND EMAIL ================= */
-
-      const student = fee.studentId;
-
-      const mailOptions = {
-        from: "coderboyz.05@gmail.com",
-        to: student.email,
-        subject: "Fee Payment Successful",
-        html: `
-          <h2>Payment Successful</h2>
-          <h5>Fess Paid For : <b>${fee.description}</b></h5>
-
-          <p>Hello ${student.uname},</p>
-          <p>Your fee payment has been successfully completed.</p>
-
-          <h3>Payment Details</h3>
-
-          <p><b>Course:</b> ${fee.course}</p>
-          <p><b>Semester:</b> ${fee.semester}</p>
-          <p><b>Amount Paid:</b> ₹${fee.totalFee}</p>
-          <p>You can download your receipt here:</p>
-
-          <a href="/payment/receipt/${fee._id}">
-          Download Receipt
-          </a>
-
-          <br><br>
-
-          <p>Thank you.</p>
-
-          <b>Sharma's College of Management</b>
-        `
-      };
-
-      await transporter.sendMail(mailOptions);
-
-      return res.json({
-        success: true,
-        message: "Payment successful & email sent"
-      });
     }
 
-    res.status(400).json({ message: "Payment not completed" });
-    const mailOptions = {
-      from: "coderboyz.05@gmail.com",
-      to: student.email,
-      subject: "Fee Payment Failed",
-      html: `
-          <h2>Payment Failed</h2>
+    const response = await cashfree.PGCreateOrder(orderRequest)
 
-          <p>Hello ${student.uname},</p>
-          <h5>Fess Paid For : <b>${fee.description}</b></h5>
+    res.json({
+      paymentSessionId:response.data.payment_session_id,
+      orderId,
+      feeId
+    })
 
-          <h3>Payment Details</h3>
-          <p><b>Course:</b> ${fee.course}</p>
-          <p><b>Semester:</b> ${fee.semester}</p>
-          <p><b>Amount Paid:</b> ₹${fee.totalFee}</p>
-          <br><br>
+  }catch(err){
 
-          <p>Thank you.</p>
-
-          <b>Sharma's College of Management</b>
-        `
-    };
-    await transporter.sendMail(mailOptions);
-    consolel.log("mail Sent ");
-
-
-  } catch (error) {
-
-    console.log(error);
+    console.log(err)
 
     res.status(500).json({
-      message: "Verification failed"
-    });
+      message:"Order creation failed"
+    })
 
   }
 
-});
+})
+
+app.post("/payment/verify", authenticate, async (req,res)=>{
+
+  try{
+
+    const {orderId,feeId} = req.body
+
+    const response = await cashfree.PGFetchOrder(orderId)
+
+    if(response.data.order_status !== "PAID"){
+
+      return res.status(400).json({
+        message:"Payment not completed"
+      })
+
+    }
+
+    const fee = await StudentFee.findById(feeId)
+
+    if(!fee){
+
+      return res.status(404).json({
+        message:"Fee not found"
+      })
+
+    }
+
+    fee.paidAmount = fee.totalFee
+    fee.dueAmount = 0
+    fee.status = "Paid"
+
+    await fee.save()
+
+    res.json({
+      success:true
+    })
+
+  }catch(err){
+
+    console.log(err)
+
+    res.status(500).json({
+      message:"Verification failed"
+    })
+
+  }
+
+})
+
+
+app.get("/payment/receipt/:feeId", async (req,res)=>{
+
+  try{
+
+    const fee = await StudentFee
+      .findById(req.params.feeId)
+      .populate("studentId")
+
+    if(!fee){
+      return res.status(404).json({
+        message:"Fee not found"
+      })
+    }
+
+    const doc = new PDFDocument()
+
+    res.setHeader("Content-Type","application/pdf")
+
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename=receipt-${fee._id}.pdf`
+    )
+
+    doc.pipe(res)
+
+    doc.fontSize(20).text("Fee Receipt",{align:"center"})
+
+    doc.moveDown()
+
+    doc.text(`Student : ${fee.studentId.uname}`)
+    doc.text(`Course : ${fee.course}`)
+    doc.text(`Semester : ${fee.semester}`)
+
+    doc.moveDown()
+
+    doc.text(`Total Fee : ₹${fee.totalFee}`)
+    doc.text(`Paid : ₹${fee.paidAmount}`)
+    doc.text(`Status : ${fee.status}`)
+
+    doc.end()
+
+  }catch(err){
+
+    res.status(500).json({
+      message:"Receipt error"
+    })
+
+  }
+
+})
+
+
+
 
 
 ///////////////////////DOWNLOAD PAYMENT RECIEPT//////////////////////////

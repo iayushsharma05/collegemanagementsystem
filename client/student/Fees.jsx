@@ -61,72 +61,60 @@ const Fees = () => {
   // ================= PAYMENT =================
 const handlePayment = async (fee) => {
 
-  if (!scriptLoaded) {
-    toast.warning("Payment gateway loading...");
-    return;
-  }
+  try{
 
-  try {
+    setPayLoading(fee._id)
 
-    setPayLoading(fee._id);
-
-    const { data } = await api.post(
-      `${import.meta.env.VITE_API_URL}/payment/create-order`,
-      { feeId: fee._id },
-      { withCredentials: true }
-    );
+    const {data} = await api.post(
+      "/payment/create-order",
+      {feeId:fee._id}
+    )
 
     const cashfree = new window.Cashfree({
-      mode: "sandbox"
-    });
+      mode:"sandbox"
+    })
 
-    // OPEN PAYMENT MODAL
     await cashfree.checkout({
-      paymentSessionId: data.paymentSessionId,
-      redirectTarget: "_modal"
-    });
+      paymentSessionId:data.paymentSessionId,
+      redirectTarget:"_modal"
+    })
 
-    // WAIT 2 seconds before verification
-    await new Promise(resolve => setTimeout(resolve, 2000));
+    await new Promise(r=>setTimeout(r,2000))
 
     const verify = await api.post(
-      `${import.meta.env.VITE_API_URL}/payment/verify`,
+      "/payment/verify",
       {
-        orderId: data.orderId,
-        feeId: fee._id
-      },
-      { withCredentials: true }
-    );
+        orderId:data.orderId,
+        feeId:fee._id
+      }
+    )
 
-    if (verify.data.success) {
+    if(verify.data.success){
 
-      setPaidFeeId(fee._id);
-      setShowSuccess(true);
+      setPaidFeeId(fee._id)
+      setShowSuccess(true)
 
-      toast.success("Payment Successful!");
+      fetchFees()
 
-      fetchFees();
+    }else{
 
-    } else {
-
-      setShowFail(true);
+      setShowFail(true)
 
     }
 
-  } catch (error) {
+  }catch(err){
 
-    console.log(error);
+    console.log(err)
 
-    setShowFail(true);
-    toast.error("Payment failed");
+    setShowFail(true)
 
-  } finally {
+  }finally{
 
-    setPayLoading(null);
+    setPayLoading(null)
 
   }
 
-};
+}
 
   const downloadReceipt = (feeId) => {
     window.open(`${import.meta.env.VITE_API_URL}/payment/receipt/${feeId}`, "_blank");
