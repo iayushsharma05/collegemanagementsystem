@@ -30,20 +30,27 @@ const Navbar = () => {
         try {
 
             setLogoutLoading(true);
-            await api.post(
-                "/user/logout");
+
+            await api.post("/user/logout");
+
             localStorage.removeItem("token");
             localStorage.removeItem("user");
-            toast.success("Logout Success !");
 
             setIsLoggedIn(false);
+
+            toast.success("Logout Success!");
+
+            navigate("/logoutmessage");
+
         } catch (error) {
-            setIsLoggedIn(false);
-            toast.error("Logout Failed !");
+
+            toast.error("Logout Failed!");
             console.log(error);
-        }
-        finally {
+
+        } finally {
+
             setLogoutLoading(false);
+
         }
 
     };

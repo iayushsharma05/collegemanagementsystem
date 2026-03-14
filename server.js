@@ -48,36 +48,11 @@ const cashfree = new Cashfree(
 );
 
 
-const nodemailer = require("nodemailer");
+const { Resend } = require("resend");
 
-// ================= EMAIL SETUP =================
-const transporter = nodemailer.createTransport({
-  host: "smtp.gmail.com",
-  port: 587,
-  secure: false,
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS
-  },
-  tls: {
-    rejectUnauthorized: false
-  },
-  connectionTimeout: 20000,
-  greetingTimeout: 20000,
-  socketTimeout: 20000
-});
-console.log("Email user nodemail:", process.env.EMAIL_USER);
+const resend = new Resend(process.env.RESEND_API_KEY);
 
-transporter.verify(function(error, success) {
-
-  if (error) {
-    console.log("SMTP Error:", error);
-  } else {
-    console.log("SMTP Server Ready");
-  }
-
-});
-
+console.log("Email user Resend:", process.env.EMAIL_USER);
 
 
 cloudinary.config({
@@ -185,10 +160,13 @@ app.get("/user/check-auth", (req, res) => {
 
 });
 
+// ================= LOGOUT =================
 app.post("/user/logout", async (req, res) => {
+
   try {
 
     const token = req.cookies.mycookie;
+
     if (!token) {
       return res.status(401).json({
         success: false,
@@ -196,51 +174,106 @@ app.post("/user/logout", async (req, res) => {
       });
     }
 
-    // find user by token
+    // Find user by token
     const user = await Userauth.findOne({ token });
+
     if (user) {
 
       user.token = "";
       await user.save();
 
-      // 📧 Send logout email
-      const mailOptions = {
-        from: "yourgmail@gmail.com",
-        to: user.email,
-        subject: "Logout Alert",
-        html: `
-          <h2>Hello ${user.uname}</h2>
-          <p>You have successfully logged out from your account.</p>
-          <p><b>Time:</b> ${new Date().toLocaleString()}</p>
-          <p>If this was not you, please secure your account immediately.</p>
-          
-      <div style="text-align:center;margin:25px 0">
-          <a href="${resetLink}" 
-           style="background:#dc3545;color:white;padding:10px 20px;text-decoration:none;border-radius:10px;font-size:16px;display:inline-block;">
-           Reset Password
-          </a>
-      </div>
-        `
-      };
+      const resetLink = `${process.env.FRONTEND_URL}/forgetpassword`;
+
       try {
-        await transporter.sendMail(mailOptions);
-        console.log("Email sent :" + mailOptions);
-      } catch (error) {
-        console.log("Email not sent :" + error);
+
+        await resend.emails.send({
+
+          from: "onboarding@resend.dev",
+          to: user.email,
+
+          subject: "Logout Alert – College Management System",
+
+          html: `
+<div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
+
+  <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
+
+    <h2 style="color:#dc3545;text-align:center">
+      Logout Alert
+    </h2>
+
+    <hr style="margin:20px 0"/>
+
+    <h3>Hello ${user.uname},</h3>
+
+    <p>
+      This is a confirmation that you have successfully logged out of your
+      <b>College Management System</b> account.
+    </p>
+
+    <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
+      <p><b>Account:</b> ${user.email}</p>
+      <p><b>Logout Time:</b> ${new Date().toLocaleString()}</p>
+    </div>
+
+    <p>
+      If this logout was performed by you, no action is required.
+    </p>
+
+    <p>
+      If you did <b>not</b> perform this logout, please secure your account immediately.
+    </p>
+
+    <div style="text-align:center;margin:25px 0">
+
+      <a href="${resetLink}" 
+        style="background:#dc3545;color:white;padding:12px 25px;
+        text-decoration:none;border-radius:6px;font-size:16px;
+        display:inline-block;">
+        
+        Reset Password
+
+      </a>
+
+    </div>
+
+    <p>
+      Regards,<br/>
+      <b>College Administration</b><br/>
+      College Management System
+    </p>
+
+  </div>
+
+</div>
+`
+        });
+
+        console.log("Logout email sent");
+
+      } catch (emailError) {
+
+        console.log("Logout email failed:", emailError.message);
+
       }
+
     }
 
-    // clear cookies
+    // Clear cookies
     res.clearCookie("mycookie", {
       httpOnly: true,
+      secure: true,
       sameSite: "None"
     });
 
-    res.clearCookie("user");
+    res.clearCookie("user", {
+      secure: true,
+      sameSite: "None"
+    });
 
     return res.status(200).json({
       success: true,
-      message: "Logout Success!"
+      message: "Logout successful"
     });
 
   } catch (error) {
@@ -253,8 +286,8 @@ app.post("/user/logout", async (req, res) => {
     });
 
   }
-});
 
+});
 
 
 
@@ -439,47 +472,74 @@ app.post("/staffsignup", async (req, res) => {
       message: "Staff registered successfully Our team will review your application shortly. !"
     });
 
-    const mailOptions = {
-
-      from: process.env.EMAIL_USER,
-      to: email,
-
-      subject: "Welcome to Our College",
-
-      html: `
-      <div style="font-family: Arial">
-
-      <h2>Welcome To Our College !</h2>
-
-      <p>Hello <b>${fullname}</b>,</p>
-
-      <p>.</p>
-
-      <h3>Application Succesfully Submitted :</h3>
-
-      <ul>
-        <li><b>Name:</b> ${fullname}</li>
-        <li><b>Email:</b> ${email}</li>
-        <li><b>Department:</b> ${course}</li>
-      </ul>
-
-      <p><b>Submission Time:</b> ${new Date().toLocaleString()}</p>
-
-      <br/>
-
-      <p>Our team will review your application shortly.</p>
-
-
-      <br/>
-
-      <p>Regards,<br/>
-      College Administration</p>
-
-      </div>
-      `
-    };
     try {
-      await transporter.sendMail(mailOptions);
+      await resend.emails.send({
+
+        from: "onboarding@resend.dev",
+        to: email,
+
+        subject: "Staff Registration Received – Awaiting Approval",
+
+        html: `
+  <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
+
+    <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
+
+      <h2 style="color:#0d6efd;text-align:center">
+        College Management System
+      </h2>
+
+      <hr style="margin:20px 0"/>
+
+      <h3>Hello ${fullname},</h3>
+
+      <p>
+        Thank you for registering as a staff member in the 
+        <b>College Management System</b>.
+      </p>
+
+      <p>
+        Your registration request has been successfully submitted and is currently 
+        <b>under review by the administration team</b>.
+      </p>
+
+      <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
+        <h4 style="margin-top:0">Registration Details</h4>
+        <p><b>Name:</b> ${fullname}</p>
+        <p><b>Email:</b> ${email}</p>
+        <p><b>Department:</b> ${course}</p>
+        <p><b>Submission Time:</b> ${new Date().toLocaleString()}</p>
+      </div>
+
+      <p>
+        Once your account is approved by the administrator, you will receive another 
+        email notification confirming that your account is ready to use.
+      </p>
+
+      <p>
+        If you have any questions or need assistance, please contact the 
+        college administration.
+      </p>
+
+      <br/>
+
+      <p>
+        Regards,<br/>
+        <b>College Administration</b><br/>
+        College Management System
+      </p>
+
+      <hr style="margin-top:25px"/>
+
+      <p style="font-size:12px;color:#777;text-align:center">
+        This is an automated message. Please do not reply to this email.
+      </p>
+
+    </div>
+
+  </div>
+  `
+      });
       console.log("Signup Email sent !");
     } catch (error) {
       console.log("Signup Email Sending Error !", error);
@@ -488,19 +548,20 @@ app.post("/staffsignup", async (req, res) => {
   } catch (error) {
     console.log(error);
     res.status(500).json({
-      message: "Server Error"
+      message: "Server Error" + error
     });
   }
 });
 
 
-// login section 
+// ================= LOGIN =================
+app.post("/user/login", async (req, res) => {
 
-app.post('/user/login', async (req, res) => {
   try {
 
     const { usernameauth, passwordauth } = req.body;
 
+    // 🔍 Find user
     const user = await Userauth.findOne({
       $or: [{ email: usernameauth }, { uname: usernameauth }]
     });
@@ -512,83 +573,137 @@ app.post('/user/login', async (req, res) => {
       });
     }
 
-    user.comparepassword(passwordauth, async (err, isMatch) => {
+    // 🔑 Compare password
+    const isMatch = await user.comparepassword(passwordauth);
 
-      if (err) {
-        return res.status(500).json({
-          success: false,
-          message: "Error while comparing password"
-        });
-      }
+    if (!isMatch) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid password"
+      });
+    }
 
-      if (!isMatch) {
-        return res.status(401).json({
-          success: false,
-          message: "Invalid password"
-        });
-      }
+    // ⛔ Account status checks
+    if (user.status === "pending") {
+      return res.status(403).json({
+        success: false,
+        message: "Your account is waiting for admin approval"
+      });
+    }
 
-      if (user.status === "pending") {
-        return res.status(403).json({
-          message: "Your account is waiting for admin approval"
-        });
-      }
+    if (user.status === "rejected") {
+      return res.status(403).json({
+        success: false,
+        message: "Your account has been rejected by admin"
+      });
+    }
 
-      if (user.status === "rejected") {
-        return res.status(403).json({
-          message: "Your account has been rejected by admin"
-        });
-      }
-      frontendURL = process.env.FRONTEND_URL;
+    // 🔐 Generate token
+    const token = user.generatetoken();
 
-      const resetLink = `${frontendURL}/forgetpassword`;
+    const frontendURL = process.env.FRONTEND_URL;
+    const resetLink = `${frontendURL}/forgetpassword`;
 
-      // 📧 Send Login Email
-      const mailOptions = {
-        from: "yourgmail@gmail.com",
+    // 📧 Send Login Alert Email (background)
+    try {
+
+      await resend.emails.send({
+
+        from: "onboarding@resend.dev",
         to: user.email,
-        subject: "Login Alert",
+
+        subject: "Security Alert: New Login to Your Account",
+
         html: `
-          <h2>Hello, ${user.uname}</h2>
-          <h3>You have successfully logged into your account.</h3>
-          <h5><b>Time:</b> ${new Date().toLocaleString()}</h5>
-          <p>If this was not you, please reset your password immediately.</p>
-            <div style="text-align:center;margin:25px 0">
-        <a href="${resetLink}" 
-           style="background:#dc3545;color:white;padding:12px 25px;text-decoration:none;border-radius:6px;font-size:16px;display:inline-block;">
-           Reset Password
-        </a>
-      </div>
-        `
-      };
+<div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
 
-      await transporter.sendMail(mailOptions, (error, info) => {
-        if (error) {
-          console.log("Email error:", error);
-        } else {
-          console.log("Email sent:", info.response);
-        }
+  <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
+
+    <h2 style="color:#0d6efd;text-align:center">
+      College Management System
+    </h2>
+
+    <hr style="margin:20px 0"/>
+
+    <h3>Hello ${user.uname},</h3>
+
+    <p>
+      We detected a successful login to your <b>College Management System</b> account.
+    </p>
+
+    <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
+      <h4 style="margin-top:0">Login Details</h4>
+      <p><b>Account:</b> ${user.email}</p>
+      <p><b>Login Time:</b> ${new Date().toLocaleString()}</p>
+    </div>
+
+    <p>
+      If this login was made by you, no further action is required.
+    </p>
+
+    <p>
+      If you do <b>not recognize this activity</b>, please reset your password immediately.
+    </p>
+
+    <div style="text-align:center;margin:25px 0">
+
+      <a href="${resetLink}" 
+        style="background:#dc3545;color:white;padding:12px 25px;
+        text-decoration:none;border-radius:6px;font-size:16px;
+        display:inline-block;">
+        
+        Reset Password
+
+      </a>
+
+    </div>
+
+    <p>
+      Regards,<br/>
+      <b>College Administration</b><br/>
+      College Management System
+    </p>
+
+    <hr style="margin-top:25px"/>
+
+    <p style="font-size:12px;color:#777;text-align:center">
+      This is an automated security notification.
+    </p>
+
+  </div>
+
+</div>
+`
       });
 
-      const token = user.generatetoken();
-      return res.status(200).json({
-        success: true,
-        message: "Login successful",
-        token: token,
-        user: {
-          id: user._id,
-          uname: user.uname,
-          email: user.email,
-          phone: user.phone,
-          role: user.role,
-          rno: user.rno,
-          dob: user.dob,
-          gender: user.gender,
-          address: user.address,
-          course: user.course,
-          semester: user.semester
-        }
-      });
+      console.log("Login email sent");
+
+    } catch (emailError) {
+
+      console.log("Email sending failed:", emailError.message);
+
+    }
+
+    // ✅ Send login response
+    return res.status(200).json({
+
+      success: true,
+      message: "Login successful",
+      token: token,
+
+      user: {
+        id: user._id,
+        uname: user.uname,
+        email: user.email,
+        phone: user.phone,
+        role: user.role,
+        rno: user.rno,
+        dob: user.dob,
+        gender: user.gender,
+        address: user.address,
+        course: user.course,
+        semester: user.semester
+      }
 
     });
 
@@ -602,8 +717,8 @@ app.post('/user/login', async (req, res) => {
     });
 
   }
-});
 
+});
 
 
 ///////////////////////forgetpassword/////////////////////
@@ -662,21 +777,90 @@ app.post("/forgot-password", async (req, res) => {
 
     await user.save();
 
-    await transporter.sendMail({
+    try {
+      await resend.emails.send({
 
-      from: "coderboyz.05@gmail.com",
-      to: email,
-      subject: "Password Reset OTP",
+        from: "onboarding@resend.dev",
+        to: email,
 
-      html: `
-        <h2>Password Reset OTP</h2>
-        <h1>${otp}</h1>
-        <p>This OTP will expire in 5 minutes.</p>
-        <p>You have used ${user.forgotPasswordCount}/2 attempts today.</p>
-        <b><b>Time:</b> ${new Date().toLocaleString()}</b>
-      `
+        subject: "Password Reset OTP – College Management System",
 
-    });
+        html: `
+  <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
+
+    <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
+
+      <h2 style="color:#0d6efd;text-align:center">
+        College Management System
+      </h2>
+
+      <hr style="margin:20px 0"/>
+
+      <h3>Hello ${user.uname},</h3>
+
+      <p>
+        We received a request to reset the password for your account.
+        Please use the following One-Time Password (OTP) to continue the password reset process.
+      </p>
+
+      <div style="text-align:center;margin:25px 0">
+
+        <div style="
+          display:inline-block;
+          background:#f8f9fa;
+          padding:15px 25px;
+          border-radius:6px;
+          font-size:28px;
+          font-weight:bold;
+          letter-spacing:4px;
+          color:#333;
+        ">
+          ${otp}
+        </div>
+
+      </div>
+
+      <p style="text-align:center">
+        This OTP is valid for <b>5 minutes</b>.
+      </p>
+
+      <div style="background:#fff3cd;padding:12px;border-radius:6px;margin-top:20px">
+        <p style="margin:0;font-size:14px">
+          Attempts used today: <b>${user.forgotPasswordCount}/2</b>
+        </p>
+      </div>
+
+      <p style="margin-top:20px">
+        <b>Time:</b> ${new Date().toLocaleString()}
+      </p>
+
+      <p>
+        If you did not request a password reset, please ignore this email or contact the administration immediately.
+      </p>
+
+      <br/>
+
+      <p>
+        Regards,<br/>
+        <b>College Administration</b><br/>
+        College Management System
+      </p>
+
+      <hr style="margin-top:25px"/>
+
+      <p style="font-size:12px;color:#777;text-align:center">
+        This is an automated security message. Please do not reply to this email.
+      </p>
+
+    </div>
+
+  </div>
+  `
+      });
+      console.log("Forget Password Email sent ");
+    } catch (error) {
+      console.log("Forget Password Email not sent " + error);
+    }
 
     res.json({
       success: true,
@@ -737,27 +921,86 @@ app.post("/reset-password", async (req, res) => {
       message: "Password reset successful"
     });
     // 📧 Send email notification
-    const mailOptions = {
-      from: process.env.EMAIL_PASS,
-      to: user.email,
-      subject: "Password Reset Successful",
-      html: `
-        <h2>Password Reset Successful</h2>
 
-        <p>Hello ${user.uname},</p>
+    try {
+      await resend.emails.send({
 
-        <p>Your account password has been successfully reset.</p>
+        from: "onboarding@resend.dev",
+        to: user.email,
 
-        <p>If you made this change, you can safely ignore this email.</p>
+        subject: "Password Reset Successful – College Management System",
 
-        <p>If you did NOT reset your password, please contact support immediately.</p>
-        <p><b>Time:</b> ${new Date().toLocaleString()}</p>
+        html: `
+  <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
 
-        <br>
-        <p>Regards,<br>College Management System</p>
-      `
-    };
-    await transporter.sendMail(mailOptions);
+    <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
+
+      <h2 style="color:#198754;text-align:center">
+        Password Reset Successful
+      </h2>
+
+      <hr style="margin:20px 0"/>
+
+      <h3>Hello ${user.uname},</h3>
+
+      <p>
+        This email confirms that your password for the 
+        <b>College Management System</b> account has been successfully updated.
+      </p>
+
+      <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
+        <p><b>Account:</b> ${user.email}</p>
+        <p><b>Reset Time:</b> ${new Date().toLocaleString()}</p>
+      </div>
+
+      <p>
+        If you performed this password reset, no further action is required.
+      </p>
+
+      <p>
+        If you did <b>not</b> request this change, we strongly recommend securing 
+        your account immediately by resetting your password again or contacting 
+        the college administration.
+      </p>
+
+      <div style="text-align:center;margin:25px 0">
+
+        <a href="${process.env.FRONTEND_URL}/forgetpassword"
+          style="background:#dc3545;color:white;padding:12px 25px;
+          text-decoration:none;border-radius:6px;font-size:16px;
+          display:inline-block;">
+
+          Reset Password Again
+
+        </a>
+
+      </div>
+
+      <br/>
+
+      <p>
+        Regards,<br/>
+        <b>College Administration</b><br/>
+        College Management System
+      </p>
+
+      <hr style="margin-top:25px"/>
+
+      <p style="font-size:12px;color:#777;text-align:center">
+        This is an automated security notification. Please do not reply to this email.
+      </p>
+
+    </div>
+
+  </div>
+  `
+      });
+      console.log("Password reset Email sent ");
+    } catch (error) {
+      console.log("Password reset Email NOT sent " + error);
+    }
+
+
   }
 
   catch (error) {
@@ -812,37 +1055,97 @@ app.put("/admin/approve-user/:id", async (req, res) => {
       { status: "active" },
       { new: true }
     );
-
-    // EMAIL TO USER
-    const mailOptions = {
-      from: "coderboyz.05@gmail.com",
-      to: user.email,
-      subject: "Account Approved",
-      html: `
-        <h2>Account Approved</h2>
-
-        <p>Hello ${user.uname},</p>
-
-        <p>Your account has been <b>approved</b> by the admin.</p>
-
-        <p>You can now login to the system.</p>
-
-        <p><b>Course:</b> ${user.course || "-"}</p>
-
-        <p><b>Date:</b> ${new Date().toLocaleString()}</p>
-
-        <br>
-
-        <p>Regards,<br>College Administration</p>
-      `
-    };
-
-    await transporter.sendMail(mailOptions);
-
     res.json({
       success: true,
       message: "User approved and email sent"
     });
+
+    /////////EMAILS//////////////
+
+    try {
+      await resend.emails.send({
+
+        from: "onboarding@resend.dev",
+        to: user.email,
+
+        subject: "Your Account Has Been Approved – College Management System",
+
+        html: `
+  <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
+
+    <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
+
+      <h2 style="color:#198754;text-align:center">
+        Account Approved
+      </h2>
+
+      <hr style="margin:20px 0"/>
+
+      <h3>Hello ${user.uname},</h3>
+
+      <p>
+        We are pleased to inform you that your account for the 
+        <b>College Management System</b> has been successfully 
+        <b>approved by the administration</b>.
+      </p>
+
+      <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
+        <h4 style="margin-top:0">Account Details</h4>
+        <p><b>Name:</b> ${user.uname}</p>
+        <p><b>Email:</b> ${user.email}</p>
+        <p><b>Course / Department:</b> ${user.course || "-"}</p>
+        <p><b>Approval Time:</b> ${new Date().toLocaleString()}</p>
+      </div>
+
+      <p>
+        You can now log in to your account and access all available features of the system.
+      </p>
+
+      <div style="text-align:center;margin:25px 0">
+
+        <a href="${process.env.FRONTEND_URL}/login"
+          style="background:#0d6efd;color:white;padding:12px 25px;
+          text-decoration:none;border-radius:6px;font-size:16px;
+          display:inline-block;">
+
+          Login to Your Account
+
+        </a>
+
+      </div>
+
+      <p>
+        If you experience any issues accessing your account, please contact the college administration.
+      </p>
+
+      <br/>
+
+      <p>
+        Regards,<br/>
+        <b>College Administration</b><br/>
+        College Management System
+      </p>
+
+      <hr style="margin-top:25px"/>
+
+      <p style="font-size:12px;color:#777;text-align:center">
+        This is an automated message. Please do not reply to this email.
+      </p>
+
+    </div>
+
+  </div>
+  `
+      });
+      console.log("Approved User Email sent ");
+
+    } catch (error) {
+
+      console.log("Approved User Email Not sent " + error);
+
+    }
+
+
 
   } catch (error) {
 
@@ -862,35 +1165,81 @@ app.put("/admin/reject-user/:id", async (req, res) => {
       { status: "rejected" },
       { new: true }
     );
-
-    // EMAIL TO USER
-    const mailOptions = {
-      from: "coderboyz.05@gmail.com",
-      to: user.email,
-      subject: "Account Request Rejected",
-      html: `
-        <h2>Account Request Rejected</h2>
-
-        <p>Hello ${user.uname},</p>
-
-        <p>We regret to inform you that your account request has been <b>rejected</b>.</p>
-
-        <p>If you believe this was a mistake, please contact the administration.</p>
-
-        <p><b>Date:</b> ${new Date().toLocaleString()}</p>
-
-        <br>
-
-        <p>Regards,<br>College Administration</p>
-      `
-    };
-
-    await transporter.sendMail(mailOptions);
-
     res.json({
       success: true,
       message: "User rejected and email sent"
     });
+
+    // EMAIL TO USER
+    try {
+      await resend.emails.send({
+        from: "onboarding@resend.dev",
+        to: user.email,
+        subject: "Account Registration Update – Request Not Approved",
+
+        html: `
+  <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
+
+    <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
+
+      <h2 style="color:#dc3545;text-align:center">
+        Account Request Rejected
+      </h2>
+
+      <hr style="margin:20px 0"/>
+
+      <h3>Hello ${user.uname},</h3>
+
+      <p>
+        Thank you for your interest in registering with the 
+        <b>College Management System</b>.
+      </p>
+
+      <p>
+        After reviewing your registration request, we regret to inform you that 
+        your account request has <b>not been approved</b> by the administration.
+      </p>
+
+      <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
+        <h4 style="margin-top:0">Request Details</h4>
+        <p><b>Name:</b> ${user.uname}</p>
+        <p><b>Email:</b> ${user.email}</p>
+        <p><b>Date Reviewed:</b> ${new Date().toLocaleString()}</p>
+      </div>
+
+      <p>
+        If you believe this decision was made in error or if you require further clarification,
+        please contact the college administration for assistance.
+      </p>
+
+      <p>
+        You may also submit a new registration request with the correct details if necessary.
+      </p>
+
+      <br/>
+
+      <p>
+        Regards,<br/>
+        <b>College Administration</b><br/>
+        College Management System
+      </p>
+
+      <hr style="margin-top:25px"/>
+
+      <p style="font-size:12px;color:#777;text-align:center">
+        This is an automated message from the College Management System.
+      </p>
+
+    </div>
+
+  </div>
+  `
+      });
+    } catch (error) {
+      console.log("Rejection Email Not sent" + error);
+
+    }
+
 
   } catch (error) {
 
@@ -3060,6 +3409,7 @@ app.get("/staff/get-attendance", authenticate, async (req, res) => {
     if (!attendance) {
       return res.json({ students: [] });
     }
+
     res.json(attendance);
 
   } catch (error) {
@@ -3102,34 +3452,24 @@ app.post("/staff/mark-attendance", authenticate, async (req, res) => {
     attendanceDate.setHours(0, 0, 0, 0);
 
     // 🔴 CHECK LEAVE FOR EACH STUDENT
-    const updatedStudents = [];
 
-    for (let s of students) {
+    const leaves = await Leave.find({
+      status: "Approved",
+      fromDate: { $lte: attendanceDate },
+      toDate: { $gte: attendanceDate }
+    });
 
-      const leave = await Leave.findOne({
+    const leaveIds = leaves.map(l => l.userId.toString());
 
-        userId: s.studentId,
-        status: "Approved",
+    const updatedStudents = students.map(s => {
 
-        fromDate: { $lte: attendanceDate },
-        toDate: { $gte: attendanceDate }
-
-      });
-
-      if (leave) {
-
-        updatedStudents.push({
-          studentId: s.studentId,
-          status: "Leave"
-        });
-
-      } else {
-
-        updatedStudents.push(s);
-
+      if (leaveIds.includes(s.studentId.toString())) {
+        return { studentId: s.studentId, status: "Leave" };
       }
 
-    }
+      return s;
+    });
+
 
     await Attendance.findOneAndUpdate(
       {
@@ -3163,7 +3503,7 @@ app.post("/staff/mark-attendance", authenticate, async (req, res) => {
 
     console.log(error);
     res.status(500).json({
-      message: "Error saving attendance"+error
+      message: "Error saving attendance" + error
     });
   }
 
@@ -3354,7 +3694,30 @@ app.delete("/admin/reset-course-attendance", authenticate, async (req, res) => {
 });
 
 
+app.get("/test-email", async (req,res)=>{
 
+  try{
+
+    const result = await resend.emails.send({
+      from: "onboarding@resend.dev",
+      to: "YOUR_EMAIL@gmail.com",
+      subject: "Test Email",
+      html: "<h1>Resend working</h1>"
+    });
+
+    console.log(result)
+
+    res.json(result)
+
+  }catch(err){
+
+    console.log(err)
+
+    res.json(err)
+
+  }
+
+})
 
 
 const Leave = require("./server/models/Leave")
@@ -3362,34 +3725,29 @@ const Leave = require("./server/models/Leave")
 
 // ================= APPLY LEAVE =================
 app.post("/leave/apply", authenticate, async (req, res) => {
-
   try {
 
     const { fromDate, toDate, reason } = req.body;
 
-    const start = new Date(fromDate);
-    const end = new Date(toDate);
+    const start = new Date(fromDate + "T00:00:00");
+    const end = new Date(toDate + "T00:00:00");
 
-    // ❌ Check if leave starts or ends on Sunday
+    // ❌ Sunday check
     if (start.getDay() === 0 || end.getDay() === 0) {
       return res.status(400).json({
         message: "Leave cannot be applied on Sunday"
       });
     }
 
-    // ❌ Check if any date between the range is Sunday
     let checkDate = new Date(start);
 
     while (checkDate <= end) {
-
       if (checkDate.getDay() === 0) {
         return res.status(400).json({
           message: "Leave cannot include Sunday"
         });
       }
-
       checkDate.setDate(checkDate.getDate() + 1);
-
     }
 
     const days =
@@ -3421,7 +3779,6 @@ app.post("/leave/apply", authenticate, async (req, res) => {
 
     const student = await Userauth.findById(req.user.id);
 
-    // ✅ RETURN RESPONSE FIRST
     res.json({
       success: true,
       message:
@@ -3430,87 +3787,119 @@ app.post("/leave/apply", authenticate, async (req, res) => {
           : "Leave applied successfully"
     });
 
-    // ================= EMAILS IN BACKGROUND =================
+    // ================= EMAIL BACKGROUND =================
+
     setImmediate(async () => {
 
       try {
 
-        // 🔹 Email to Student
-        const studentMail = {
-          from: process.env.EMAIL_USER,
+        // ================= STUDENT EMAIL =================
+
+        await resend.emails.send({
+
+          from: "onboarding@resend.dev",
           to: student.email,
-          subject: "Leave Request Applied",
+
+          subject: "Leave Request Submitted - College Management System",
+
           html: `
-            <h2>Leave Request Submitted</h2>
+<div style="font-family:Arial;background:#f4f6f9;padding:20px">
 
-            <p>Hello ${student.uname},</p>
+<div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
 
-            <p>Your leave request has been submitted successfully.</p>
+<h2 style="color:#0d6efd;text-align:center">Leave Request Submitted</h2>
 
-            <ul>
-              <li><b>From:</b> ${fromDate}</li>
-              <li><b>To:</b> ${toDate}</li>
-              <li><b>Total Days:</b> ${days}</li>
-              <li><b>Reason:</b> ${reason}</li>
-              <li><b>Status:</b> ${status}</li>
-            </ul>
+<hr/>
 
-            <p>You will be notified when it is reviewed.</p>
+<h3>Hello ${student.uname},</h3>
 
-            <p>College Management System</p>
-          `
-        };
+<p>Your leave request has been submitted successfully.</p>
 
-        await transporter.sendMail(studentMail);
+<div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
 
-        // 🔹 Email to Staff
+<p><b>From Date:</b> ${leave.fromDate}</p>
+<p><b>To Date:</b> ${leave.toDate}</p>
+<p><b>Total Days:</b> ${leave.days}</p>
+<p><b>Reason:</b> ${leave.reason}</p>
+<p><b>Status:</b> ${leave.status}</p>
+
+</div>
+
+<p>You will be notified when the leave is reviewed.</p>
+
+<p>Regards,<br><b>College Administration</b></p>
+
+</div>
+</div>
+`
+        });
+
+
+        // ================= STAFF EMAIL =================
+
         if (student.assignedStaff) {
 
           const staff = await Userauth.findById(student.assignedStaff);
 
           if (staff) {
 
-            const staffMail = {
-              from: process.env.EMAIL_USER,
+            await resend.emails.send({
+
+              from: "onboarding@resend.dev",
               to: staff.email,
-              subject: "Student Leave Request Received",
+
+              subject: "New Student Leave Request",
+
               html: `
-                <h2>New Leave Request</h2>
+<div style="font-family:Arial;background:#f4f6f9;padding:20px">
 
-                <p>Dear ${staff.uname},</p>
+<div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
 
-                <p>A student has applied for leave.</p>
+<h2 style="color:#0d6efd;text-align:center">New Leave Request</h2>
 
-                <h3>Student Details</h3>
-                <ul>
-                  <li><b>Name:</b> ${student.uname}</li>
-                  <li><b>Email:</b> ${student.email}</li>
-                </ul>
+<hr/>
 
-                <h3>Leave Details</h3>
-                <ul>
-                  <li><b>From:</b> ${fromDate}</li>
-                  <li><b>To:</b> ${toDate}</li>
-                  <li><b>Days:</b> ${days}</li>
-                  <li><b>Reason:</b> ${reason}</li>
-                  <li><b>Status:</b> ${status}</li>
-                </ul>
+<h3>Dear ${staff.uname},</h3>
 
-                <p>Please review this leave request in the system.</p>
+<p>A student has submitted a leave request.</p>
 
-                <p>College Management System</p>
-              `
-            };
+<div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
 
-            await transporter.sendMail(staffMail);
+<h4>Student Details</h4>
+
+<p><b>Name:</b> ${student.uname}</p>
+<p><b>Email:</b> ${student.email}</p>
+
+</div>
+
+<div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
+
+<h4>Leave Details</h4>
+
+<p><b>From Date:</b> ${leave.fromDate}</p>
+<p><b>To Date:</b> ${leave.toDate}</p>
+<p><b>Total Days:</b> ${leave.days}</p>
+<p><b>Reason:</b> ${leave.reason}</p>
+<p><b>Status:</b> ${leave.status}</p>
+
+</div>
+
+<p>Please review this leave request in the system.</p>
+
+</div>
+</div>
+`
+            });
 
           }
 
         }
 
-      } catch (mailError) {
+        console.log("Leave Email Sent Successfully");
 
-        console.log("Email sending failed:", mailError.message);
+      } catch (error) {
+
+        console.log("Email sending failed:", error);
 
       }
 
@@ -3523,7 +3912,9 @@ app.post("/leave/apply", authenticate, async (req, res) => {
     res.status(500).json({
       message: "Server Error"
     });
+
   }
+
 });
 
 
@@ -3579,6 +3970,86 @@ app.get("/leave/staff-leaves", authenticate, async (req, res) => {
 
     res.json(leaves);
 
+    try {
+      await resend.emails.send({
+
+        from: "onboarding@resend.dev",
+        to: staff.email,
+
+        subject: "Leave Request Approved – College Management System",
+
+        html: `
+<div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
+
+  <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
+
+    <h2 style="color:#198754;text-align:center">
+      Leave Request Approved
+    </h2>
+
+    <hr style="margin:20px 0"/>
+
+    <h3>Hello ${staff.uname},</h3>
+
+    <p>
+      Your leave request has been successfully submitted through the 
+      <b>College Management System</b>.
+    </p>
+
+    <p>
+      As per the system policy, this leave request has been 
+      <b>automatically approved</b>.
+    </p>
+
+    <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
+
+      <h4 style="margin-top:0">Leave Details</h4>
+
+      <p><b>From Date:</b> ${fromDate}</p>
+      <p><b>To Date:</b> ${toDate}</p>
+      <p><b>Total Days:</b> ${days}</p>
+      <p><b>Reason:</b> ${reason}</p>
+      <p><b>Status:</b> Approved</p>
+
+    </div>
+
+    <p>
+      Your leave has been recorded in the system. Please ensure that any
+      academic or administrative responsibilities are properly managed
+      during your absence.
+    </p>
+
+    <p>
+      If you need to modify or cancel your leave request, please contact
+      the administration office.
+    </p>
+
+    <br/>
+
+    <p>
+      Regards,<br/>
+      <b>College Administration</b><br/>
+      College Management System
+    </p>
+
+    <hr style="margin-top:25px"/>
+
+    <p style="font-size:12px;color:#777;text-align:center">
+      This is an automated notification from the College Management System.
+    </p>
+
+  </div>
+
+</div>
+`
+      });
+      console.log("Email Sent Success ");
+    } catch (error) {
+
+      console.log("Email Not Sent " + error);
+
+    }
+
   } catch (error) {
 
     console.log(error);
@@ -3586,7 +4057,9 @@ app.get("/leave/staff-leaves", authenticate, async (req, res) => {
     res.status(500).json({
       message: "Error fetching staff leaves"
     });
-    await transporter.sendMail(studentMail);
+
+
+
   }
 
 });
@@ -3834,12 +4307,21 @@ app.post(
       }
 
       const emails = users.map(u => u.email);
+      res.json({
+        success: true,
+        message: `Email sent to ${users.length} users`
+      });
 
-      const mailOptions = {
-        from: process.env.EMAIL_USER,
-        bcc: emails,
-        subject: subject,
-        html: `
+      try {
+        await resend.emails.send({
+
+          from: "onboarding@resend.dev",
+
+          bcc: emails,
+
+          subject: subject,
+
+          html: `
 <div style="font-family: Arial, Helvetica, sans-serif; background:#f4f6f9; padding:20px">
 
   <div style="max-width:700px;margin:auto;background:white;padding:30px;border-radius:8px">
@@ -3848,7 +4330,7 @@ app.post(
       📢 Official College Announcement
     </h2>
 
-     <p style="font-size:14px;color:#666">
+    <p style="font-size:14px;color:#666">
       <b>Subject:</b> ${subject}
     </p>
 
@@ -3858,13 +4340,13 @@ app.post(
       ${heading || subject}
     </h1>
 
-    <p style="font-size:16px;color:#555;">
+    <p style="font-size:16px;color:#555;line-height:1.6;">
       ${message}
     </p>
 
     ${req.files?.image ? `
       <div style="text-align:center;margin-top:20px">
-        <img src="cid:announcementImage" 
+        <img src="${imageUrl}" 
              style="max-width:100%;border-radius:6px"/>
       </div>
     ` : ""}
@@ -3882,16 +4364,12 @@ app.post(
   </div>
 
 </div>
-`,
-        attachments
-      };
-
-      await transporter.sendMail(mailOptions);
-
-      res.json({
-        success: true,
-        message: `Email sent to ${users.length} users`
-      });
+`
+        });
+        console.log("Admin Email Sent success !");
+      } catch (error) {
+        console.log("Email not Sent " + error);
+      }
 
     } catch (error) {
 

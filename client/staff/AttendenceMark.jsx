@@ -72,6 +72,7 @@ const StaffAttendance = () => {
     setAttendanceDate(getLocalDate());
   };
 
+
   const loadStudents = async (lecture) => {
 
     setSelectedLecture(lecture);
@@ -79,20 +80,13 @@ const StaffAttendance = () => {
 
     try {
 
-      const studentsRes = await api.get(
-        "/staff/students-for-attendance",
-        {
-          params: {
-            course: lecture.course,
-            semester: lecture.semester
-          },
-          withCredentials: true
-        }
-      );
 
-      const attendanceRes = await api.get(
-        "/staff/get-attendance",
-        {
+      const [studentsRes, attendanceRes, leaveRes] = await Promise.all([
+        api.get("/staff/students-for-attendance", {
+          params: { course: lecture.course, semester: lecture.semester },
+          withCredentials: true
+        }),
+        api.get("/staff/get-attendance", {
           params: {
             course: lecture.course,
             semester: lecture.semester,
@@ -101,15 +95,17 @@ const StaffAttendance = () => {
             date: attendanceDate
           },
           withCredentials: true
-        }
-      );
-      const leaveRes = await api.get(
-        "/leave/today",
-        {
+        }),
+        api.get("/leave/today", {
           params: { date: attendanceDate },
           withCredentials: true
-        }
-      );
+        })
+      ]);
+
+
+
+
+
 
       const leaveIds = leaveRes.data
         .map(l => l.userId?._id?.toString())
@@ -209,7 +205,6 @@ const StaffAttendance = () => {
         },
         { withCredentials: true }
       );
-
       toast.success("Attendance Saved Successfully");
 
       setStudents([]);

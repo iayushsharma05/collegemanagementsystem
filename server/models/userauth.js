@@ -179,13 +179,13 @@ userSchema.pre('save', async function (next) {
 });
 
 
+// LOGIN COMPARE PASSWORD FUNCTION
+userSchema.methods.comparepassword = async function (passtocheck) {
 
-// LOGIN COMPARE PASS FUNCTION
-userSchema.methods.comparepassword = function (passtocheck, cb) {
-    bcrypt.compare(passtocheck, this.password, function (err, isMatch) {
-        if (err) return cb(err);
-        cb(null, isMatch);
-    });
+    const isMatch = await bcrypt.compare(passtocheck, this.password);
+
+    return isMatch;
+
 };
 
 const secret = 'thisissecret';
