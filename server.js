@@ -3060,8 +3060,6 @@ app.get("/staff/get-attendance", authenticate, async (req, res) => {
     if (!attendance) {
       return res.json({ students: [] });
     }
-    console.log({ students: [] });
-    console.log(attendance);
     res.json(attendance);
 
   } catch (error) {
@@ -3164,11 +3162,9 @@ app.post("/staff/mark-attendance", authenticate, async (req, res) => {
   } catch (error) {
 
     console.log(error);
-
     res.status(500).json({
-      message: "Error saving attendance"
+      message: "Error saving attendance"+error
     });
-
   }
 
 });

@@ -201,7 +201,7 @@ const StaffAttendance = () => {
       setSavingAttendance(true);
 
       await api.post(
-        "http://localhost:3001/staff/mark-attendance",
+        "/staff/mark-attendance",
         {
           ...selectedLecture,
           date: attendanceDate,
