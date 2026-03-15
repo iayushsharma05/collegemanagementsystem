@@ -55,7 +55,7 @@ const StaffList = () => {
 
               {Object.keys(groupedStaff).map((department, index) => (
 
-                <div className="bg-dark accordion-item shadow-sm mb-3 border-2 rounded" key={department}>
+                <div className="accordion-item shadow-sm mb-3 border rounded" key={department}>
 
                   <h2 className="accordion-header">
                     <button

@@ -154,6 +154,8 @@ app.get("/user/check-auth", (req, res) => {
 
 });
 
+
+const LogoutMail = require("./templates/LogutMail");
 // ================= LOGOUT =================
 app.post("/user/logout", async (req, res) => {
 
@@ -175,83 +177,14 @@ app.post("/user/logout", async (req, res) => {
 
       user.token = "";
       await user.save();
+      
+   }
+    sendMail({
+      to: user.email,
+      subject: "Logout Alert",
+      html: LogoutMail(user)
+    }).catch(err => console.log("Mail error:", err));
 
-      const resetLink = `${process.env.FRONTEND_URL}/forgetpassword`;
-
-      //       try {
-
-      //         await resend.emails.send({
-
-      //           from:"CMS <onboarding@resend.dev>",
-      //           to: user.email,
-
-      //           subject: "Logout Alert – College Management System",
-
-      //           html: `
-      // <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
-
-      //   <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
-
-      //     <h2 style="color:#dc3545;text-align:center">
-      //       Logout Alert
-      //     </h2>
-
-      //     <hr style="margin:20px 0"/>
-
-      //     <h3>Hello ${user.uname},</h3>
-
-      //     <p>
-      //       This is a confirmation that you have successfully logged out of your
-      //       <b>College Management System</b> account.
-      //     </p>
-
-      //     <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
-      //       <p><b>Account:</b> ${user.email}</p>
-      //       <p><b>Logout Time:</b> ${new Date().toLocaleString()}</p>
-      //     </div>
-
-      //     <p>
-      //       If this logout was performed by you, no action is required.
-      //     </p>
-
-      //     <p>
-      //       If you did <b>not</b> perform this logout, please secure your account immediately.
-      //     </p>
-
-      //     <div style="text-align:center;margin:25px 0">
-
-      //       <a href="${resetLink}" 
-      //         style="background:#dc3545;color:white;padding:12px 25px;
-      //         text-decoration:none;border-radius:6px;font-size:16px;
-      //         display:inline-block;">
-
-      //         Reset Password
-
-      //       </a>
-
-      //     </div>
-
-      //     <p>
-      //       Regards,<br/>
-      //       <b>College Administration</b><br/>
-      //       College Management System
-      //     </p>
-
-      //   </div>
-
-      // </div>
-      // `
-      //         });
-
-      //         console.log("Logout email sent");
-
-      //       } catch (emailError) {
-
-      //         console.log("Logout email failed:", emailError.message);
-
-      //       }
-
-    }
 
     // Clear cookies
     res.clearCookie("mycookie", {
@@ -265,6 +198,8 @@ app.post("/user/logout", async (req, res) => {
       sameSite: "None"
     });
 
+        console.log("Logout success !");
+    
     return res.status(200).json({
       success: true,
       message: "Logout successful"
@@ -1855,8 +1790,12 @@ app.get("/stafflist", async (req, res) => {
   try {
 
     // Fetch only staff
-    const staffMembers = await Userauth.find({ role: "staff" })
-      .select("-password");   // hide password
+    const staffMembers = await Userauth.find({ 
+      role: "staff",
+      status : "active"
+      
+     })
+    .select("-password -token");   // hide password
 
     // 🔥 VERY IMPORTANT:
     // Return ARRAY directly (not object)

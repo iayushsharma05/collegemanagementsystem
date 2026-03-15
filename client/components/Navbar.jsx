@@ -2,7 +2,7 @@ import { NavLink } from "react-router-dom";
 import '../src/assets/index.css';
 import { ToastContainer, toast } from 'react-toastify';
 import api from "../src/api/axiosConfig";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 
 import { useAuth } from "../src/context/useAuth";
 import { useState } from "react";
@@ -15,7 +15,7 @@ import "bootstrap/dist/js/bootstrap.bundle.min.js";
 const Navbar = () => {
 
 
-    const navigate = useNavigate();
+    // const navigate = useNavigate();
     const location = useLocation();
 
     const { isLoggedIn, setIsLoggedIn, loading, user } = useAuth();
@@ -25,35 +25,62 @@ const Navbar = () => {
 
 
     // 🔓 Logout
-    const handleLogout = async () => {
+   // 🔓 Logout
+const handleLogout = async () => {
 
-        try {
+    try {
 
-            setLogoutLoading(true);
+        setLogoutLoading(true);
 
-            await api.post("/user/logout");
+        const storedUser = JSON.parse(localStorage.getItem("user"));
 
-            localStorage.removeItem("token");
-            localStorage.removeItem("user");
+        await api.post("/user/logout");
 
-            setIsLoggedIn(false);
+        // send logout mail
+        if (storedUser) {
+            try {
 
-            toast.success("Logout Success!");
+                const response = await fetch("/api/sendMail", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        type: "logout",
+                        user: {
+                            uname: storedUser.uname,
+                            email: storedUser.email
+                        }
+                    })
+                });
 
-            navigate("/logoutmessage");
+                const data = await response.json();
+                console.log("Mail response:", data);
 
-        } catch (error) {
-
-            toast.error("Logout Failed!");
-            console.log(error);
-
-        } finally {
-
-            setLogoutLoading(false);
-
+            } catch (mailError) {
+                console.error("Mail sending error:", mailError);
+            }
         }
 
-    };
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+
+        setIsLoggedIn(false);
+
+        toast.success("Logout Success!");
+
+    } catch (error) {
+
+        toast.error("Logout Failed!");
+        console.log(error);
+
+    } finally {
+
+        setLogoutLoading(false);
+
+    }
+
+};
 
     const toggleTheme = () => {
         document.body.classList.toggle("dark");
