@@ -41,49 +41,31 @@ const Login = () => {
 
 
         api.post('/user/login', {
-            usernameauth: Usermaillogin,  
+            usernameauth: Usermaillogin,
             passwordauth: Userpasswordlogin
+        }).then((response) => {
+
+            const token = response.data.token;
+            const user = response.data.user;
+
+            localStorage.setItem("token", token);
+            localStorage.setItem("user", JSON.stringify(user));
+
+            setUsermaillogin("");
+            setUserpasswordlogin("");
+
+            setAlertMsg("Login successful!");
+            setAlertType("success");
+
+            setIsLoggedIn(true);
+            setUser(user);
+            setLoading(false);
+
+            if (user.role === "student") navigate("/dashboard");
+            if (user.role === "staff") navigate("/staffdashboard");
+            if (user.role === "admin") navigate("/admin");
+
         })
-            .then(response => {
-
-                setLoading(true);
-
-                const token = response.data.token;
-                const user = response.data.user;
-                // console.log("Received token:", token);
-                // console.log("Received user:", user);
-
-                localStorage.setItem("token", token);
-                localStorage.setItem("user", JSON.stringify(user));
-                // console.log("Token stored in localStorage:", localStorage.getItem("token"));
-                // console.log("User stored in localStorage:", JSON.parse(localStorage.getItem("user")));
-
-                
-                // console.log("Login success", response.data);
-                setUsermaillogin("");
-                setUserpasswordlogin("");
-                setAlertMsg("Login successful!");
-                setAlertType("success");
-                setIsLoggedIn(true);
-                setLoading(false);
-                setUser(response.data.user);
-
-                if (user.role === "student") {
-                    setTimeout(() => {
-                        navigate("/dashboard");
-                    }, 500);
-                }
-                if (user.role === "staff") {
-                    setTimeout(() => {
-                        navigate("/staffdashboard");
-                    }, 500);
-                }
-                if (user.role === "admin") {
-                    setTimeout(() => {
-                        navigate("/admin");
-                    }, 500);
-                }
-            })
             .catch(error => {
                 setAlertMsg(error.response?.data?.message || "Login failed. Please try again.");
                 console.log("Login error", error);

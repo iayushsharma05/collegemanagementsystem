@@ -12,6 +12,7 @@ const cloudinary = require("cloudinary").v2;
 
 
 
+
 const mongourl = 'mongodb+srv://ayush0123sh:lOqpnQy3MNzFUfJz@cluster0.fdxb8e7.mongodb.net/userdetails?retryWrites=true&w=majority&appName=Cluster0';
 mongoose.connect(mongourl);
 
@@ -46,13 +47,6 @@ const cashfree = new Cashfree(
   process.env.CASHFREE_APP_ID,
   process.env.CASHFREE_SECRET_KEY
 );
-
-
-const { Resend } = require("resend");
-
-const resend = new Resend(process.env.RESEND_API_KEY);
-
-console.log("Email user Resend:", process.env.EMAIL_USER);
 
 
 cloudinary.config({
@@ -184,78 +178,78 @@ app.post("/user/logout", async (req, res) => {
 
       const resetLink = `${process.env.FRONTEND_URL}/forgetpassword`;
 
-      try {
+      //       try {
 
-        await resend.emails.send({
+      //         await resend.emails.send({
 
-          from: "onboarding@resend.dev",
-          to: user.email,
+      //           from:"CMS <onboarding@resend.dev>",
+      //           to: user.email,
 
-          subject: "Logout Alert – College Management System",
+      //           subject: "Logout Alert – College Management System",
 
-          html: `
-<div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
+      //           html: `
+      // <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
 
-  <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
+      //   <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
 
-    <h2 style="color:#dc3545;text-align:center">
-      Logout Alert
-    </h2>
+      //     <h2 style="color:#dc3545;text-align:center">
+      //       Logout Alert
+      //     </h2>
 
-    <hr style="margin:20px 0"/>
+      //     <hr style="margin:20px 0"/>
 
-    <h3>Hello ${user.uname},</h3>
+      //     <h3>Hello ${user.uname},</h3>
 
-    <p>
-      This is a confirmation that you have successfully logged out of your
-      <b>College Management System</b> account.
-    </p>
+      //     <p>
+      //       This is a confirmation that you have successfully logged out of your
+      //       <b>College Management System</b> account.
+      //     </p>
 
-    <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
-      <p><b>Account:</b> ${user.email}</p>
-      <p><b>Logout Time:</b> ${new Date().toLocaleString()}</p>
-    </div>
+      //     <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
+      //       <p><b>Account:</b> ${user.email}</p>
+      //       <p><b>Logout Time:</b> ${new Date().toLocaleString()}</p>
+      //     </div>
 
-    <p>
-      If this logout was performed by you, no action is required.
-    </p>
+      //     <p>
+      //       If this logout was performed by you, no action is required.
+      //     </p>
 
-    <p>
-      If you did <b>not</b> perform this logout, please secure your account immediately.
-    </p>
+      //     <p>
+      //       If you did <b>not</b> perform this logout, please secure your account immediately.
+      //     </p>
 
-    <div style="text-align:center;margin:25px 0">
+      //     <div style="text-align:center;margin:25px 0">
 
-      <a href="${resetLink}" 
-        style="background:#dc3545;color:white;padding:12px 25px;
-        text-decoration:none;border-radius:6px;font-size:16px;
-        display:inline-block;">
-        
-        Reset Password
+      //       <a href="${resetLink}" 
+      //         style="background:#dc3545;color:white;padding:12px 25px;
+      //         text-decoration:none;border-radius:6px;font-size:16px;
+      //         display:inline-block;">
 
-      </a>
+      //         Reset Password
 
-    </div>
+      //       </a>
 
-    <p>
-      Regards,<br/>
-      <b>College Administration</b><br/>
-      College Management System
-    </p>
+      //     </div>
 
-  </div>
+      //     <p>
+      //       Regards,<br/>
+      //       <b>College Administration</b><br/>
+      //       College Management System
+      //     </p>
 
-</div>
-`
-        });
+      //   </div>
 
-        console.log("Logout email sent");
+      // </div>
+      // `
+      //         });
 
-      } catch (emailError) {
+      //         console.log("Logout email sent");
 
-        console.log("Logout email failed:", emailError.message);
+      //       } catch (emailError) {
 
-      }
+      //         console.log("Logout email failed:", emailError.message);
+
+      //       }
 
     }
 
@@ -472,78 +466,78 @@ app.post("/staffsignup", async (req, res) => {
       message: "Staff registered successfully Our team will review your application shortly. !"
     });
 
-    try {
-      await resend.emails.send({
+    //   try {
+    //     await resend.emails.send({
 
-        from: "onboarding@resend.dev",
-        to: email,
+    //       from:"CMS <onboarding@resend.dev>",
+    //       to: email,
 
-        subject: "Staff Registration Received – Awaiting Approval",
+    //       subject: "Staff Registration Received – Awaiting Approval",
 
-        html: `
-  <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
+    //       html: `
+    // <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
 
-    <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
+    //   <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
 
-      <h2 style="color:#0d6efd;text-align:center">
-        College Management System
-      </h2>
+    //     <h2 style="color:#0d6efd;text-align:center">
+    //       College Management System
+    //     </h2>
 
-      <hr style="margin:20px 0"/>
+    //     <hr style="margin:20px 0"/>
 
-      <h3>Hello ${fullname},</h3>
+    //     <h3>Hello ${fullname},</h3>
 
-      <p>
-        Thank you for registering as a staff member in the 
-        <b>College Management System</b>.
-      </p>
+    //     <p>
+    //       Thank you for registering as a staff member in the 
+    //       <b>College Management System</b>.
+    //     </p>
 
-      <p>
-        Your registration request has been successfully submitted and is currently 
-        <b>under review by the administration team</b>.
-      </p>
+    //     <p>
+    //       Your registration request has been successfully submitted and is currently 
+    //       <b>under review by the administration team</b>.
+    //     </p>
 
-      <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
-        <h4 style="margin-top:0">Registration Details</h4>
-        <p><b>Name:</b> ${fullname}</p>
-        <p><b>Email:</b> ${email}</p>
-        <p><b>Department:</b> ${course}</p>
-        <p><b>Submission Time:</b> ${new Date().toLocaleString()}</p>
-      </div>
+    //     <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
+    //       <h4 style="margin-top:0">Registration Details</h4>
+    //       <p><b>Name:</b> ${fullname}</p>
+    //       <p><b>Email:</b> ${email}</p>
+    //       <p><b>Department:</b> ${course}</p>
+    //       <p><b>Submission Time:</b> ${new Date().toLocaleString()}</p>
+    //     </div>
 
-      <p>
-        Once your account is approved by the administrator, you will receive another 
-        email notification confirming that your account is ready to use.
-      </p>
+    //     <p>
+    //       Once your account is approved by the administrator, you will receive another 
+    //       email notification confirming that your account is ready to use.
+    //     </p>
 
-      <p>
-        If you have any questions or need assistance, please contact the 
-        college administration.
-      </p>
+    //     <p>
+    //       If you have any questions or need assistance, please contact the 
+    //       college administration.
+    //     </p>
 
-      <br/>
+    //     <br/>
 
-      <p>
-        Regards,<br/>
-        <b>College Administration</b><br/>
-        College Management System
-      </p>
+    //     <p>
+    //       Regards,<br/>
+    //       <b>College Administration</b><br/>
+    //       College Management System
+    //     </p>
 
-      <hr style="margin-top:25px"/>
+    //     <hr style="margin-top:25px"/>
 
-      <p style="font-size:12px;color:#777;text-align:center">
-        This is an automated message. Please do not reply to this email.
-      </p>
+    //     <p style="font-size:12px;color:#777;text-align:center">
+    //       This is an automated message. Please do not reply to this email.
+    //     </p>
 
-    </div>
+    //   </div>
 
-  </div>
-  `
-      });
-      console.log("Signup Email sent !");
-    } catch (error) {
-      console.log("Signup Email Sending Error !", error);
-    }
+    // </div>
+    // `
+    //     });
+    //     console.log("Signup Email sent !");
+    //   } catch (error) {
+    //     console.log("Signup Email Sending Error !", error);
+    //   }
 
   } catch (error) {
     console.log(error);
@@ -553,13 +547,23 @@ app.post("/staffsignup", async (req, res) => {
   }
 });
 
+const sendMail = require("./utils/Mailer");
+
+const LoginMail = require("./templates/LoginMail");
 
 // ================= LOGIN =================
 app.post("/user/login", async (req, res) => {
-
   try {
 
     const { usernameauth, passwordauth } = req.body;
+
+    // ❌ Validate input
+    if (!usernameauth || !passwordauth) {
+      return res.status(400).json({
+        success: false,
+        message: "Username and password are required"
+      });
+    }
 
     // 🔍 Find user
     const user = await Userauth.findOne({
@@ -601,96 +605,19 @@ app.post("/user/login", async (req, res) => {
     // 🔐 Generate token
     const token = user.generatetoken();
 
-    const frontendURL = process.env.FRONTEND_URL;
-    const resetLink = `${frontendURL}/forgetpassword`;
+    // SEND LOGIN EMAIL
+    sendMail({
+      to: user.email,
+      subject: "Login Alert",
+      html: LoginMail(user)
+    }).catch(err => console.log("Mail error:", err));
 
-    // 📧 Send Login Alert Email (background)
-    try {
 
-      await resend.emails.send({
-
-        from: "onboarding@resend.dev",
-        to: user.email,
-
-        subject: "Security Alert: New Login to Your Account",
-
-        html: `
-<div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
-
-  <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
-
-    <h2 style="color:#0d6efd;text-align:center">
-      College Management System
-    </h2>
-
-    <hr style="margin:20px 0"/>
-
-    <h3>Hello ${user.uname},</h3>
-
-    <p>
-      We detected a successful login to your <b>College Management System</b> account.
-    </p>
-
-    <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
-      <h4 style="margin-top:0">Login Details</h4>
-      <p><b>Account:</b> ${user.email}</p>
-      <p><b>Login Time:</b> ${new Date().toLocaleString()}</p>
-    </div>
-
-    <p>
-      If this login was made by you, no further action is required.
-    </p>
-
-    <p>
-      If you do <b>not recognize this activity</b>, please reset your password immediately.
-    </p>
-
-    <div style="text-align:center;margin:25px 0">
-
-      <a href="${resetLink}" 
-        style="background:#dc3545;color:white;padding:12px 25px;
-        text-decoration:none;border-radius:6px;font-size:16px;
-        display:inline-block;">
-        
-        Reset Password
-
-      </a>
-
-    </div>
-
-    <p>
-      Regards,<br/>
-      <b>College Administration</b><br/>
-      College Management System
-    </p>
-
-    <hr style="margin-top:25px"/>
-
-    <p style="font-size:12px;color:#777;text-align:center">
-      This is an automated security notification.
-    </p>
-
-  </div>
-
-</div>
-`
-      });
-
-      console.log("Login email sent");
-
-    } catch (emailError) {
-
-      console.log("Email sending failed:", emailError.message);
-
-    }
-
-    // ✅ Send login response
+    // ✅ Send response
     return res.status(200).json({
-
       success: true,
       message: "Login successful",
       token: token,
-
       user: {
         id: user._id,
         uname: user.uname,
@@ -704,12 +631,11 @@ app.post("/user/login", async (req, res) => {
         course: user.course,
         semester: user.semester
       }
-
     });
 
   } catch (error) {
 
-    console.log(error);
+    console.log("Login error:", error);
 
     return res.status(500).json({
       success: false,
@@ -717,9 +643,7 @@ app.post("/user/login", async (req, res) => {
     });
 
   }
-
 });
-
 
 ///////////////////////forgetpassword/////////////////////
 ////////////////////////////////////////////////////////
@@ -777,90 +701,90 @@ app.post("/forgot-password", async (req, res) => {
 
     await user.save();
 
-    try {
-      await resend.emails.send({
+    //   try {
+    //     await resend.emails.send({
 
-        from: "onboarding@resend.dev",
-        to: email,
+    //       from:"CMS <onboarding@resend.dev>",
+    //       to: email,
 
-        subject: "Password Reset OTP – College Management System",
+    //       subject: "Password Reset OTP – College Management System",
 
-        html: `
-  <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
+    //       html: `
+    // <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
 
-    <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
+    //   <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
 
-      <h2 style="color:#0d6efd;text-align:center">
-        College Management System
-      </h2>
+    //     <h2 style="color:#0d6efd;text-align:center">
+    //       College Management System
+    //     </h2>
 
-      <hr style="margin:20px 0"/>
+    //     <hr style="margin:20px 0"/>
 
-      <h3>Hello ${user.uname},</h3>
+    //     <h3>Hello ${user.uname},</h3>
 
-      <p>
-        We received a request to reset the password for your account.
-        Please use the following One-Time Password (OTP) to continue the password reset process.
-      </p>
+    //     <p>
+    //       We received a request to reset the password for your account.
+    //       Please use the following One-Time Password (OTP) to continue the password reset process.
+    //     </p>
 
-      <div style="text-align:center;margin:25px 0">
+    //     <div style="text-align:center;margin:25px 0">
 
-        <div style="
-          display:inline-block;
-          background:#f8f9fa;
-          padding:15px 25px;
-          border-radius:6px;
-          font-size:28px;
-          font-weight:bold;
-          letter-spacing:4px;
-          color:#333;
-        ">
-          ${otp}
-        </div>
+    //       <div style="
+    //         display:inline-block;
+    //         background:#f8f9fa;
+    //         padding:15px 25px;
+    //         border-radius:6px;
+    //         font-size:28px;
+    //         font-weight:bold;
+    //         letter-spacing:4px;
+    //         color:#333;
+    //       ">
+    //         ${otp}
+    //       </div>
 
-      </div>
+    //     </div>
 
-      <p style="text-align:center">
-        This OTP is valid for <b>5 minutes</b>.
-      </p>
+    //     <p style="text-align:center">
+    //       This OTP is valid for <b>5 minutes</b>.
+    //     </p>
 
-      <div style="background:#fff3cd;padding:12px;border-radius:6px;margin-top:20px">
-        <p style="margin:0;font-size:14px">
-          Attempts used today: <b>${user.forgotPasswordCount}/2</b>
-        </p>
-      </div>
+    //     <div style="background:#fff3cd;padding:12px;border-radius:6px;margin-top:20px">
+    //       <p style="margin:0;font-size:14px">
+    //         Attempts used today: <b>${user.forgotPasswordCount}/2</b>
+    //       </p>
+    //     </div>
 
-      <p style="margin-top:20px">
-        <b>Time:</b> ${new Date().toLocaleString()}
-      </p>
+    //     <p style="margin-top:20px">
+    //       <b>Time:</b> ${new Date().toLocaleString()}
+    //     </p>
 
-      <p>
-        If you did not request a password reset, please ignore this email or contact the administration immediately.
-      </p>
+    //     <p>
+    //       If you did not request a password reset, please ignore this email or contact the administration immediately.
+    //     </p>
 
-      <br/>
+    //     <br/>
 
-      <p>
-        Regards,<br/>
-        <b>College Administration</b><br/>
-        College Management System
-      </p>
+    //     <p>
+    //       Regards,<br/>
+    //       <b>College Administration</b><br/>
+    //       College Management System
+    //     </p>
 
-      <hr style="margin-top:25px"/>
+    //     <hr style="margin-top:25px"/>
 
-      <p style="font-size:12px;color:#777;text-align:center">
-        This is an automated security message. Please do not reply to this email.
-      </p>
+    //     <p style="font-size:12px;color:#777;text-align:center">
+    //       This is an automated security message. Please do not reply to this email.
+    //     </p>
 
-    </div>
+    //   </div>
 
-  </div>
-  `
-      });
-      console.log("Forget Password Email sent ");
-    } catch (error) {
-      console.log("Forget Password Email not sent " + error);
-    }
+    // </div>
+    // `
+    //     });
+    //     console.log("Forget Password Email sent ");
+    //   } catch (error) {
+    //     console.log("Forget Password Email not sent " + error);
+    //   }
 
     res.json({
       success: true,
@@ -922,83 +846,83 @@ app.post("/reset-password", async (req, res) => {
     });
     // 📧 Send email notification
 
-    try {
-      await resend.emails.send({
+    //   try {
+    //     await resend.emails.send({
 
-        from: "onboarding@resend.dev",
-        to: user.email,
+    //       from:"CMS <onboarding@resend.dev>",
+    //       to: user.email,
 
-        subject: "Password Reset Successful – College Management System",
+    //       subject: "Password Reset Successful – College Management System",
 
-        html: `
-  <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
+    //       html: `
+    // <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
 
-    <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
+    //   <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
 
-      <h2 style="color:#198754;text-align:center">
-        Password Reset Successful
-      </h2>
+    //     <h2 style="color:#198754;text-align:center">
+    //       Password Reset Successful
+    //     </h2>
 
-      <hr style="margin:20px 0"/>
+    //     <hr style="margin:20px 0"/>
 
-      <h3>Hello ${user.uname},</h3>
+    //     <h3>Hello ${user.uname},</h3>
 
-      <p>
-        This email confirms that your password for the 
-        <b>College Management System</b> account has been successfully updated.
-      </p>
+    //     <p>
+    //       This email confirms that your password for the 
+    //       <b>College Management System</b> account has been successfully updated.
+    //     </p>
 
-      <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
-        <p><b>Account:</b> ${user.email}</p>
-        <p><b>Reset Time:</b> ${new Date().toLocaleString()}</p>
-      </div>
+    //     <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
+    //       <p><b>Account:</b> ${user.email}</p>
+    //       <p><b>Reset Time:</b> ${new Date().toLocaleString()}</p>
+    //     </div>
 
-      <p>
-        If you performed this password reset, no further action is required.
-      </p>
+    //     <p>
+    //       If you performed this password reset, no further action is required.
+    //     </p>
 
-      <p>
-        If you did <b>not</b> request this change, we strongly recommend securing 
-        your account immediately by resetting your password again or contacting 
-        the college administration.
-      </p>
+    //     <p>
+    //       If you did <b>not</b> request this change, we strongly recommend securing 
+    //       your account immediately by resetting your password again or contacting 
+    //       the college administration.
+    //     </p>
 
-      <div style="text-align:center;margin:25px 0">
+    //     <div style="text-align:center;margin:25px 0">
 
-        <a href="${process.env.FRONTEND_URL}/forgetpassword"
-          style="background:#dc3545;color:white;padding:12px 25px;
-          text-decoration:none;border-radius:6px;font-size:16px;
-          display:inline-block;">
+    //       <a href="${process.env.FRONTEND_URL}/forgetpassword"
+    //         style="background:#dc3545;color:white;padding:12px 25px;
+    //         text-decoration:none;border-radius:6px;font-size:16px;
+    //         display:inline-block;">
 
-          Reset Password Again
+    //         Reset Password Again
 
-        </a>
+    //       </a>
 
-      </div>
+    //     </div>
 
-      <br/>
+    //     <br/>
 
-      <p>
-        Regards,<br/>
-        <b>College Administration</b><br/>
-        College Management System
-      </p>
+    //     <p>
+    //       Regards,<br/>
+    //       <b>College Administration</b><br/>
+    //       College Management System
+    //     </p>
 
-      <hr style="margin-top:25px"/>
+    //     <hr style="margin-top:25px"/>
 
-      <p style="font-size:12px;color:#777;text-align:center">
-        This is an automated security notification. Please do not reply to this email.
-      </p>
+    //     <p style="font-size:12px;color:#777;text-align:center">
+    //       This is an automated security notification. Please do not reply to this email.
+    //     </p>
 
-    </div>
+    //   </div>
 
-  </div>
-  `
-      });
-      console.log("Password reset Email sent ");
-    } catch (error) {
-      console.log("Password reset Email NOT sent " + error);
-    }
+    // </div>
+    // `
+    //     });
+    //     console.log("Password reset Email sent ");
+    //   } catch (error) {
+    //     console.log("Password reset Email NOT sent " + error);
+    //   }
 
 
   }
@@ -1062,88 +986,88 @@ app.put("/admin/approve-user/:id", async (req, res) => {
 
     /////////EMAILS//////////////
 
-    try {
-      await resend.emails.send({
+    //   try {
+    //     await resend.emails.send({
 
-        from: "onboarding@resend.dev",
-        to: user.email,
+    //       from:"CMS <onboarding@resend.dev>",
+    //       to: user.email,
 
-        subject: "Your Account Has Been Approved – College Management System",
+    //       subject: "Your Account Has Been Approved – College Management System",
 
-        html: `
-  <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
+    //       html: `
+    // <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
 
-    <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
+    //   <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
 
-      <h2 style="color:#198754;text-align:center">
-        Account Approved
-      </h2>
+    //     <h2 style="color:#198754;text-align:center">
+    //       Account Approved
+    //     </h2>
 
-      <hr style="margin:20px 0"/>
+    //     <hr style="margin:20px 0"/>
 
-      <h3>Hello ${user.uname},</h3>
+    //     <h3>Hello ${user.uname},</h3>
 
-      <p>
-        We are pleased to inform you that your account for the 
-        <b>College Management System</b> has been successfully 
-        <b>approved by the administration</b>.
-      </p>
+    //     <p>
+    //       We are pleased to inform you that your account for the 
+    //       <b>College Management System</b> has been successfully 
+    //       <b>approved by the administration</b>.
+    //     </p>
 
-      <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
-        <h4 style="margin-top:0">Account Details</h4>
-        <p><b>Name:</b> ${user.uname}</p>
-        <p><b>Email:</b> ${user.email}</p>
-        <p><b>Course / Department:</b> ${user.course || "-"}</p>
-        <p><b>Approval Time:</b> ${new Date().toLocaleString()}</p>
-      </div>
+    //     <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
+    //       <h4 style="margin-top:0">Account Details</h4>
+    //       <p><b>Name:</b> ${user.uname}</p>
+    //       <p><b>Email:</b> ${user.email}</p>
+    //       <p><b>Course / Department:</b> ${user.course || "-"}</p>
+    //       <p><b>Approval Time:</b> ${new Date().toLocaleString()}</p>
+    //     </div>
 
-      <p>
-        You can now log in to your account and access all available features of the system.
-      </p>
+    //     <p>
+    //       You can now log in to your account and access all available features of the system.
+    //     </p>
 
-      <div style="text-align:center;margin:25px 0">
+    //     <div style="text-align:center;margin:25px 0">
 
-        <a href="${process.env.FRONTEND_URL}/login"
-          style="background:#0d6efd;color:white;padding:12px 25px;
-          text-decoration:none;border-radius:6px;font-size:16px;
-          display:inline-block;">
+    //       <a href="${process.env.FRONTEND_URL}/login"
+    //         style="background:#0d6efd;color:white;padding:12px 25px;
+    //         text-decoration:none;border-radius:6px;font-size:16px;
+    //         display:inline-block;">
 
-          Login to Your Account
+    //         Login to Your Account
 
-        </a>
+    //       </a>
 
-      </div>
+    //     </div>
 
-      <p>
-        If you experience any issues accessing your account, please contact the college administration.
-      </p>
+    //     <p>
+    //       If you experience any issues accessing your account, please contact the college administration.
+    //     </p>
 
-      <br/>
+    //     <br/>
 
-      <p>
-        Regards,<br/>
-        <b>College Administration</b><br/>
-        College Management System
-      </p>
+    //     <p>
+    //       Regards,<br/>
+    //       <b>College Administration</b><br/>
+    //       College Management System
+    //     </p>
 
-      <hr style="margin-top:25px"/>
+    //     <hr style="margin-top:25px"/>
 
-      <p style="font-size:12px;color:#777;text-align:center">
-        This is an automated message. Please do not reply to this email.
-      </p>
+    //     <p style="font-size:12px;color:#777;text-align:center">
+    //       This is an automated message. Please do not reply to this email.
+    //     </p>
 
-    </div>
+    //   </div>
 
-  </div>
-  `
-      });
-      console.log("Approved User Email sent ");
+    // </div>
+    // `
+    //     });
+    //     console.log("Approved User Email sent ");
 
-    } catch (error) {
+    //   } catch (error) {
 
-      console.log("Approved User Email Not sent " + error);
+    //     console.log("Approved User Email Not sent " + error);
 
-    }
+    //   }
 
 
 
@@ -1171,74 +1095,74 @@ app.put("/admin/reject-user/:id", async (req, res) => {
     });
 
     // EMAIL TO USER
-    try {
-      await resend.emails.send({
-        from: "onboarding@resend.dev",
-        to: user.email,
-        subject: "Account Registration Update – Request Not Approved",
+    //   try {
+    //     await resend.emails.send({
+    //       from:"CMS <onboarding@resend.dev>",
+    //       to: user.email,
+    //       subject: "Account Registration Update – Request Not Approved",
 
-        html: `
-  <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
+    //       html: `
+    // <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
 
-    <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
+    //   <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
 
-      <h2 style="color:#dc3545;text-align:center">
-        Account Request Rejected
-      </h2>
+    //     <h2 style="color:#dc3545;text-align:center">
+    //       Account Request Rejected
+    //     </h2>
 
-      <hr style="margin:20px 0"/>
+    //     <hr style="margin:20px 0"/>
 
-      <h3>Hello ${user.uname},</h3>
+    //     <h3>Hello ${user.uname},</h3>
 
-      <p>
-        Thank you for your interest in registering with the 
-        <b>College Management System</b>.
-      </p>
+    //     <p>
+    //       Thank you for your interest in registering with the 
+    //       <b>College Management System</b>.
+    //     </p>
 
-      <p>
-        After reviewing your registration request, we regret to inform you that 
-        your account request has <b>not been approved</b> by the administration.
-      </p>
+    //     <p>
+    //       After reviewing your registration request, we regret to inform you that 
+    //       your account request has <b>not been approved</b> by the administration.
+    //     </p>
 
-      <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
-        <h4 style="margin-top:0">Request Details</h4>
-        <p><b>Name:</b> ${user.uname}</p>
-        <p><b>Email:</b> ${user.email}</p>
-        <p><b>Date Reviewed:</b> ${new Date().toLocaleString()}</p>
-      </div>
+    //     <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
+    //       <h4 style="margin-top:0">Request Details</h4>
+    //       <p><b>Name:</b> ${user.uname}</p>
+    //       <p><b>Email:</b> ${user.email}</p>
+    //       <p><b>Date Reviewed:</b> ${new Date().toLocaleString()}</p>
+    //     </div>
 
-      <p>
-        If you believe this decision was made in error or if you require further clarification,
-        please contact the college administration for assistance.
-      </p>
+    //     <p>
+    //       If you believe this decision was made in error or if you require further clarification,
+    //       please contact the college administration for assistance.
+    //     </p>
 
-      <p>
-        You may also submit a new registration request with the correct details if necessary.
-      </p>
+    //     <p>
+    //       You may also submit a new registration request with the correct details if necessary.
+    //     </p>
 
-      <br/>
+    //     <br/>
 
-      <p>
-        Regards,<br/>
-        <b>College Administration</b><br/>
-        College Management System
-      </p>
+    //     <p>
+    //       Regards,<br/>
+    //       <b>College Administration</b><br/>
+    //       College Management System
+    //     </p>
 
-      <hr style="margin-top:25px"/>
+    //     <hr style="margin-top:25px"/>
 
-      <p style="font-size:12px;color:#777;text-align:center">
-        This is an automated message from the College Management System.
-      </p>
+    //     <p style="font-size:12px;color:#777;text-align:center">
+    //       This is an automated message from the College Management System.
+    //     </p>
 
-    </div>
+    //   </div>
 
-  </div>
-  `
-      });
-    } catch (error) {
-      console.log("Rejection Email Not sent" + error);
+    // </div>
+    // `
+    //     });
+    //   } catch (error) {
+    //     console.log("Rejection Email Not sent" + error);
 
-    }
+    //   }
 
 
   } catch (error) {
@@ -3694,32 +3618,6 @@ app.delete("/admin/reset-course-attendance", authenticate, async (req, res) => {
 });
 
 
-app.get("/test-email", async (req,res)=>{
-
-  try{
-
-    const result = await resend.emails.send({
-      from: "onboarding@resend.dev",
-      to: "YOUR_EMAIL@gmail.com",
-      subject: "Test Email",
-      html: "<h1>Resend working</h1>"
-    });
-
-    console.log(result)
-
-    res.json(result)
-
-  }catch(err){
-
-    console.log(err)
-
-    res.json(err)
-
-  }
-
-})
-
-
 const Leave = require("./server/models/Leave")
 ////////////////////Apply Leave /////////////////
 
@@ -3789,121 +3687,121 @@ app.post("/leave/apply", authenticate, async (req, res) => {
 
     // ================= EMAIL BACKGROUND =================
 
-    setImmediate(async () => {
+    //     setImmediate(async () => {
 
-      try {
+    //       try {
 
-        // ================= STUDENT EMAIL =================
+    //         // ================= STUDENT EMAIL =================
 
-        await resend.emails.send({
+    //         await resend.emails.send({
 
-          from: "onboarding@resend.dev",
-          to: student.email,
+    //           from:"CMS <onboarding@resend.dev>",
+    //           to: student.email,
 
-          subject: "Leave Request Submitted - College Management System",
+    //           subject: "Leave Request Submitted - College Management System",
 
-          html: `
-<div style="font-family:Arial;background:#f4f6f9;padding:20px">
+    //           html: `
+    // <div style="font-family:Arial;background:#f4f6f9;padding:20px">
 
-<div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
+    // <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
 
-<h2 style="color:#0d6efd;text-align:center">Leave Request Submitted</h2>
+    // <h2 style="color:#0d6efd;text-align:center">Leave Request Submitted</h2>
 
-<hr/>
+    // <hr/>
 
-<h3>Hello ${student.uname},</h3>
+    // <h3>Hello ${student.uname},</h3>
 
-<p>Your leave request has been submitted successfully.</p>
+    // <p>Your leave request has been submitted successfully.</p>
 
-<div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
+    // <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
 
-<p><b>From Date:</b> ${leave.fromDate}</p>
-<p><b>To Date:</b> ${leave.toDate}</p>
-<p><b>Total Days:</b> ${leave.days}</p>
-<p><b>Reason:</b> ${leave.reason}</p>
-<p><b>Status:</b> ${leave.status}</p>
+    // <p><b>From Date:</b> ${leave.fromDate}</p>
+    // <p><b>To Date:</b> ${leave.toDate}</p>
+    // <p><b>Total Days:</b> ${leave.days}</p>
+    // <p><b>Reason:</b> ${leave.reason}</p>
+    // <p><b>Status:</b> ${leave.status}</p>
 
-</div>
+    // </div>
 
-<p>You will be notified when the leave is reviewed.</p>
+    // <p>You will be notified when the leave is reviewed.</p>
 
-<p>Regards,<br><b>College Administration</b></p>
+    // <p>Regards,<br><b>College Administration</b></p>
 
-</div>
-</div>
-`
-        });
+    // </div>
+    // </div>
+    // `
+    //         });
 
 
-        // ================= STAFF EMAIL =================
+    //         // ================= STAFF EMAIL =================
 
-        if (student.assignedStaff) {
+    //         if (student.assignedStaff) {
 
-          const staff = await Userauth.findById(student.assignedStaff);
+    //           const staff = await Userauth.findById(student.assignedStaff);
 
-          if (staff) {
+    //           if (staff) {
 
-            await resend.emails.send({
+    //             await resend.emails.send({
 
-              from: "onboarding@resend.dev",
-              to: staff.email,
+    //               from:"CMS <onboarding@resend.dev>",
+    //               to: staff.email,
 
-              subject: "New Student Leave Request",
+    //               subject: "New Student Leave Request",
 
-              html: `
-<div style="font-family:Arial;background:#f4f6f9;padding:20px">
+    //               html: `
+    // <div style="font-family:Arial;background:#f4f6f9;padding:20px">
 
-<div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
+    // <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
 
-<h2 style="color:#0d6efd;text-align:center">New Leave Request</h2>
+    // <h2 style="color:#0d6efd;text-align:center">New Leave Request</h2>
 
-<hr/>
+    // <hr/>
 
-<h3>Dear ${staff.uname},</h3>
+    // <h3>Dear ${staff.uname},</h3>
 
-<p>A student has submitted a leave request.</p>
+    // <p>A student has submitted a leave request.</p>
 
-<div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
+    // <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
 
-<h4>Student Details</h4>
+    // <h4>Student Details</h4>
 
-<p><b>Name:</b> ${student.uname}</p>
-<p><b>Email:</b> ${student.email}</p>
+    // <p><b>Name:</b> ${student.uname}</p>
+    // <p><b>Email:</b> ${student.email}</p>
 
-</div>
+    // </div>
 
-<div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
+    // <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
 
-<h4>Leave Details</h4>
+    // <h4>Leave Details</h4>
 
-<p><b>From Date:</b> ${leave.fromDate}</p>
-<p><b>To Date:</b> ${leave.toDate}</p>
-<p><b>Total Days:</b> ${leave.days}</p>
-<p><b>Reason:</b> ${leave.reason}</p>
-<p><b>Status:</b> ${leave.status}</p>
+    // <p><b>From Date:</b> ${leave.fromDate}</p>
+    // <p><b>To Date:</b> ${leave.toDate}</p>
+    // <p><b>Total Days:</b> ${leave.days}</p>
+    // <p><b>Reason:</b> ${leave.reason}</p>
+    // <p><b>Status:</b> ${leave.status}</p>
 
-</div>
+    // </div>
 
-<p>Please review this leave request in the system.</p>
+    // <p>Please review this leave request in the system.</p>
 
-</div>
-</div>
-`
-            });
+    // </div>
+    // </div>
+    // `
+    //             });
 
-          }
+    //           }
 
-        }
+    //         }
 
-        console.log("Leave Email Sent Successfully");
+    //         console.log("Leave Email Sent Successfully");
 
-      } catch (error) {
+    //       } catch (error) {
 
-        console.log("Email sending failed:", error);
+    //         console.log("Email sending failed:", error);
 
-      }
+    //       }
 
-    });
+    //     });
 
   } catch (error) {
 
@@ -3970,85 +3868,85 @@ app.get("/leave/staff-leaves", authenticate, async (req, res) => {
 
     res.json(leaves);
 
-    try {
-      await resend.emails.send({
+    //     try {
+    //       await resend.emails.send({
 
-        from: "onboarding@resend.dev",
-        to: staff.email,
+    //         from:"CMS <onboarding@resend.dev>",
+    //         to: staff.email,
 
-        subject: "Leave Request Approved – College Management System",
+    //         subject: "Leave Request Approved – College Management System",
 
-        html: `
-<div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
+    //         html: `
+    // <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
 
-  <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
+    //   <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
 
-    <h2 style="color:#198754;text-align:center">
-      Leave Request Approved
-    </h2>
+    //     <h2 style="color:#198754;text-align:center">
+    //       Leave Request Approved
+    //     </h2>
 
-    <hr style="margin:20px 0"/>
+    //     <hr style="margin:20px 0"/>
 
-    <h3>Hello ${staff.uname},</h3>
+    //     <h3>Hello ${staff.uname},</h3>
 
-    <p>
-      Your leave request has been successfully submitted through the 
-      <b>College Management System</b>.
-    </p>
+    //     <p>
+    //       Your leave request has been successfully submitted through the 
+    //       <b>College Management System</b>.
+    //     </p>
 
-    <p>
-      As per the system policy, this leave request has been 
-      <b>automatically approved</b>.
-    </p>
+    //     <p>
+    //       As per the system policy, this leave request has been 
+    //       <b>automatically approved</b>.
+    //     </p>
 
-    <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
+    //     <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
 
-      <h4 style="margin-top:0">Leave Details</h4>
+    //       <h4 style="margin-top:0">Leave Details</h4>
 
-      <p><b>From Date:</b> ${fromDate}</p>
-      <p><b>To Date:</b> ${toDate}</p>
-      <p><b>Total Days:</b> ${days}</p>
-      <p><b>Reason:</b> ${reason}</p>
-      <p><b>Status:</b> Approved</p>
+    //       <p><b>From Date:</b> ${fromDate}</p>
+    //       <p><b>To Date:</b> ${toDate}</p>
+    //       <p><b>Total Days:</b> ${days}</p>
+    //       <p><b>Reason:</b> ${reason}</p>
+    //       <p><b>Status:</b> Approved</p>
 
-    </div>
+    //     </div>
 
-    <p>
-      Your leave has been recorded in the system. Please ensure that any
-      academic or administrative responsibilities are properly managed
-      during your absence.
-    </p>
+    //     <p>
+    //       Your leave has been recorded in the system. Please ensure that any
+    //       academic or administrative responsibilities are properly managed
+    //       during your absence.
+    //     </p>
 
-    <p>
-      If you need to modify or cancel your leave request, please contact
-      the administration office.
-    </p>
+    //     <p>
+    //       If you need to modify or cancel your leave request, please contact
+    //       the administration office.
+    //     </p>
 
-    <br/>
+    //     <br/>
 
-    <p>
-      Regards,<br/>
-      <b>College Administration</b><br/>
-      College Management System
-    </p>
+    //     <p>
+    //       Regards,<br/>
+    //       <b>College Administration</b><br/>
+    //       College Management System
+    //     </p>
 
-    <hr style="margin-top:25px"/>
+    //     <hr style="margin-top:25px"/>
 
-    <p style="font-size:12px;color:#777;text-align:center">
-      This is an automated notification from the College Management System.
-    </p>
+    //     <p style="font-size:12px;color:#777;text-align:center">
+    //       This is an automated notification from the College Management System.
+    //     </p>
 
-  </div>
+    //   </div>
 
-</div>
-`
-      });
-      console.log("Email Sent Success ");
-    } catch (error) {
+    // </div>
+    // `
+    //       });
+    //       console.log("Email Sent Success ");
+    //     } catch (error) {
 
-      console.log("Email Not Sent " + error);
+    //       console.log("Email Not Sent " + error);
 
-    }
+    //     }
 
   } catch (error) {
 
@@ -4312,64 +4210,64 @@ app.post(
         message: `Email sent to ${users.length} users`
       });
 
-      try {
-        await resend.emails.send({
+      //       try {
+      //         await resend.emails.send({
 
-          from: "onboarding@resend.dev",
+      //           from:"CMS <onboarding@resend.dev>",
 
-          bcc: emails,
+      //           bcc: emails,
 
-          subject: subject,
+      //           subject: subject,
 
-          html: `
-<div style="font-family: Arial, Helvetica, sans-serif; background:#f4f6f9; padding:20px">
+      //           html: `
+      // <div style="font-family: Arial, Helvetica, sans-serif; background:#f4f6f9; padding:20px">
 
-  <div style="max-width:700px;margin:auto;background:white;padding:30px;border-radius:8px">
+      //   <div style="max-width:700px;margin:auto;background:white;padding:30px;border-radius:8px">
 
-    <h2 style="color:#0d6efd;text-align:center;">
-      📢 Official College Announcement
-    </h2>
+      //     <h2 style="color:#0d6efd;text-align:center;">
+      //       📢 Official College Announcement
+      //     </h2>
 
-    <p style="font-size:14px;color:#666">
-      <b>Subject:</b> ${subject}
-    </p>
+      //     <p style="font-size:14px;color:#666">
+      //       <b>Subject:</b> ${subject}
+      //     </p>
 
-    <hr style="margin:20px 0"/>
+      //     <hr style="margin:20px 0"/>
 
-    <h1 style="color:#333;">
-      ${heading || subject}
-    </h1>
+      //     <h1 style="color:#333;">
+      //       ${heading || subject}
+      //     </h1>
 
-    <p style="font-size:16px;color:#555;line-height:1.6;">
-      ${message}
-    </p>
+      //     <p style="font-size:16px;color:#555;line-height:1.6;">
+      //       ${message}
+      //     </p>
 
-    ${req.files?.image ? `
-      <div style="text-align:center;margin-top:20px">
-        <img src="${imageUrl}" 
-             style="max-width:100%;border-radius:6px"/>
-      </div>
-    ` : ""}
+      //     ${req.files?.image ? `
+      //       <div style="text-align:center;margin-top:20px">
+      //         <img src="${imageUrl}" 
+      //              style="max-width:100%;border-radius:6px"/>
+      //       </div>
+      //     ` : ""}
 
-    <br/>
+      //     <br/>
 
-    <hr style="margin:20px 0"/>
+      //     <hr style="margin:20px 0"/>
 
-    <p style="font-size:15px">
-      Regards,<br/>
-      <b>Administration Office</b><br/>
-      Sharma's College
-    </p>
+      //     <p style="font-size:15px">
+      //       Regards,<br/>
+      //       <b>Administration Office</b><br/>
+      //       Sharma's College
+      //     </p>
 
-  </div>
+      //   </div>
 
-</div>
-`
-        });
-        console.log("Admin Email Sent success !");
-      } catch (error) {
-        console.log("Email not Sent " + error);
-      }
+      // </div>
+      // `
+      //         });
+      //         console.log("Admin Email Sent success !");
+      //       } catch (error) {
+      //         console.log("Email not Sent " + error);
+      //       }
 
     } catch (error) {
 
