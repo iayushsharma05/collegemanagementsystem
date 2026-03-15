@@ -32,6 +32,7 @@ module.exports = async function handler(req, res) {
 
     }
 
+    console.log("EMAIL_USER:", process.env.EMAIL_USER);
     const result = await sendMail({
       to: user.email,
       subject,
