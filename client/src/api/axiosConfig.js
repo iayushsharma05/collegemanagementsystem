@@ -20,8 +20,10 @@ api.interceptors.request.use((config) => {
 
 // public endpoints (NO redirect)
 const PUBLIC_API = [
-  "/user/login",
-  "/user/signup",
+  "/login",
+  "/unauthorized",
+  "/logoutmessage",
+  "/signup",
   "/staff/signup",
   "/forgetpassword"
 ];
@@ -44,7 +46,7 @@ api.interceptors.response.use(
       localStorage.removeItem("token");
       localStorage.removeItem("user");
 
-      window.location.href = "/login";
+      window.location.href = "/unauthorized";
 
     }
 

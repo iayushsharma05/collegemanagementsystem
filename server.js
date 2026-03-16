@@ -1702,33 +1702,33 @@ app.get("/staff/my-classes", authenticate, async (req, res) => {
 
 });
 
-// app.get("/staff/all-students", authenticate, async (req, res) => {
-//   try {
+app.get("/staff/all-students", authenticate, async (req, res) => {
+  try {
 
-//     const staff = await Userauth.findById(req.user.id);
+    const staff = await Userauth.findById(req.user.id);
 
-//     if (!staff || staff.role !== "staff") {
-//       return res.status(403).json({
-//         message: "Only staff allowed",
-//       });
-//     }
+    if (!staff || staff.role !== "staff") {
+      return res.status(403).json({
+        message: "Only staff allowed",
+      });
+    }
 
-//     // Get students NOT already assigned
-//     const students = await Userauth.find({
-//       role: "student",
-//       assignedStaff: null,
-//       _id: { $nin: staff.assignedStudents }
-//     }).select("uname course semester rno email");
+    // Get students NOT already assigned
+    const students = await Userauth.find({
+      role: "student",
+      assignedStaff: null,
+      _id: { $nin: staff.assignedStudents }
+    }).select("uname course semester rno email");
 
-//     res.json(students);
+    res.json(students);
 
-//   } catch (error) {
-//     console.log(error);
-//     res.status(500).json({
-//       message: "Error fetching students"
-//     });
-//   }
-// });
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({
+      message: "Error fetching students"
+    });
+  }
+});
 
 
 app.get("/student/my-teacher", authenticate, async (req, res) => {
