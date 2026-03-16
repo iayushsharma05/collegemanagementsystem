@@ -1,22 +1,31 @@
 import { Navigate } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
 
-const ProtectedRoute = ({ children, role }) => {
+const ProtectedRoute = ({ children, roles }) => {
+
   const { isLoggedIn, user, loading } = useAuth();
 
-  if (loading) return null;
+  // Wait until auth loads
+  if (loading) {
+    return (
+      <div className="text-center mt-5">
+        <p>Loading Please Wait...</p>
+        <div className="spinner-border text-primary"></div>
+      </div>
+    );
+  }
 
   // ❌ Not logged in
   if (!isLoggedIn) {
-    return <Navigate to="/" />;
+    return <Navigate to="/login" replace />;
   }
 
-  // ❌ Wrong role
-  if (role && user?.role !== role) {
-    return <Navigate to="/unauthorized" />;
+  // ❌ Role not allowed
+  if (roles && !roles.includes(user?.role)) {
+    return <Navigate to="/unauthorized" replace />;
   }
-  
-  // ✅ Allowed
+
+  // ✅ Access granted
   return children;
 };
 

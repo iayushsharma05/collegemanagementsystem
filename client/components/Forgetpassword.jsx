@@ -94,6 +94,15 @@ const ForgotPassword = () => {
                 {loading ? "Sending OTP..." : "Send OTP"}
 
               </button>
+              <br />
+               <button
+            className="btn btn-outline-secondary w-100"
+            onClick={()=>navigate("/login")}
+          >
+
+            ← Back to Login
+
+          </button>
 
             </div>
 

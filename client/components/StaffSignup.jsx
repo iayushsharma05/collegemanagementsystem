@@ -4,7 +4,6 @@ import Navbar from "../components/Navbar";
 import { ToastContainer, toast } from 'react-toastify';
 import { Link, useNavigate } from "react-router-dom";
 
-
 const StaffSignup = () => {
 
     const navigate = useNavigate();
@@ -15,56 +14,90 @@ const StaffSignup = () => {
         email: "",
         phone: "",
         password: "",
-        cpassword: "",
+        confirmPassword: "",
         dob: "",
         gender: "",
         address: "",
-        course: ""
+        course: "",
+        photo: null
     });
 
     const [loading, setLoading] = useState(false);
 
     const handleChange = (e) => {
-        setForm({
-            ...form,
-            [e.target.name]: e.target.value
-        });
+
+        const { name, value, files } = e.target;
+
+        if (files) {
+            setForm({
+                ...form,
+                [name]: files[0]
+            });
+        } else {
+            setForm({
+                ...form,
+                [name]: value
+            });
+        }
     };
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
+
         e.preventDefault();
         setLoading(true);
 
         if (form.password !== form.confirmPassword) {
             toast.error("Passwords do not match!");
+            setLoading(false);
             return;
         }
 
-        api.post("/staffsignup", form)
-            .then(() => {
-                toast.success("Success to Register Staff Account !");
-                setForm({
-                    username: "",
-                    fullname: "",
-                    email: "",
-                    phone: "",
-                    confirmPassword: "",
-                    password: "",
-                    dob: "",
-                    gender: "",
-                    address: "",
-                    course: "",
-                });
-                setLoading(false);
-                setTimeout(() => {
-                    navigate("/login");
-                }, 1000);
-            })
-            .catch(error => {
-                console.log(error);
-                toast.error("Failed to Signup !" + error.response?.data?.message);
-                setLoading(false);
+        try {
+
+            const formData = new FormData();
+
+            Object.keys(form).forEach((key) => {
+                formData.append(key, form[key]);
             });
+
+            await api.post("/staffsignup", formData, {
+                headers: {
+                    "Content-Type": "multipart/form-data"
+                }
+            });
+
+            toast.success("Success to Register Staff Account !");
+
+            setForm({
+                username: "",
+                fullname: "",
+                email: "",
+                phone: "",
+                password: "",
+                confirmPassword: "",
+                dob: "",
+                gender: "",
+                address: "",
+                course: "",
+                photo: null
+            });
+
+            setLoading(false);
+
+            setTimeout(() => {
+                navigate("/login");
+            }, 1000);
+
+        } catch (error) {
+
+            console.log(error);
+
+            toast.error(
+                "Failed to Signup ! " + error.response?.data?.message
+            );
+
+            setLoading(false);
+        }
     };
 
     const [showPassword, setShowPassword] = useState(false);
@@ -73,29 +106,28 @@ const StaffSignup = () => {
         setShowPassword(!showPassword);
     };
 
-
     const resetform = () => {
         setForm({
             username: "",
             fullname: "",
             email: "",
             phone: "",
-            confirmPassword: "",
             password: "",
+            confirmPassword: "",
             dob: "",
             gender: "",
             address: "",
             course: "",
+            photo: null
         });
-
     }
-
 
     return (
         <>
             <h1 className="text-center">Create Staff Account</h1>
 
             <Navbar />
+
             <div className="min-vh-100 d-flex align-items-center py-5">
                 <div className="container">
                     <div className="row justify-content-center">
@@ -104,7 +136,6 @@ const StaffSignup = () => {
 
                             <div className="card shadow-lg border-0 rounded-4 overflow-hidden">
 
-                                {/* Gradient Header */}
                                 <div className="bg-primary text-white text-center py-4">
                                     <h3 className="fw-bold mb-1">Create Staff Account</h3>
                                     <small className="opacity-75">
@@ -121,7 +152,7 @@ const StaffSignup = () => {
                                             <ToastContainer position="top-center" />
 
                                             <div className="col-md-6">
-                                                <small htmlFor="">Username  :</small>
+                                                <small>Username :</small>
                                                 <input
                                                     type="text"
                                                     className="form-control form-control-lg"
@@ -133,12 +164,12 @@ const StaffSignup = () => {
                                                 />
                                             </div>
 
-                                             <div className="col-md-6">
-                                                <small htmlFor="">Name  :</small>
+                                            <div className="col-md-6">
+                                                <small>Name :</small>
                                                 <input
                                                     type="text"
                                                     className="form-control form-control-lg"
-                                                    placeholder="Enter Your Name : "
+                                                    placeholder="Enter Your Name"
                                                     name="fullname"
                                                     value={form.fullname}
                                                     onChange={handleChange}
@@ -146,9 +177,8 @@ const StaffSignup = () => {
                                                 />
                                             </div>
 
-
                                             <div className="col-md-6">
-                                                <small htmlFor="">Email :</small>
+                                                <small>Email :</small>
                                                 <input
                                                     type="email"
                                                     className="form-control form-control-lg"
@@ -161,8 +191,7 @@ const StaffSignup = () => {
                                             </div>
 
                                             <div className="col-md-6">
-                                                <small htmlFor="">Contact No. :</small>
-
+                                                <small>Contact No. :</small>
                                                 <input
                                                     type="text"
                                                     className="form-control form-control-lg"
@@ -176,7 +205,7 @@ const StaffSignup = () => {
                                             </div>
 
                                             <div className="col-md-6">
-                                                <small htmlFor="">Date Of Birth :</small>
+                                                <small>Date Of Birth :</small>
                                                 <input
                                                     type="date"
                                                     className="form-control form-control-lg text-secondary"
@@ -187,7 +216,7 @@ const StaffSignup = () => {
                                             </div>
 
                                             <div className="col-md-6">
-                                                <small htmlFor="">Gender :</small>
+                                                <small>Gender :</small>
                                                 <select
                                                     className="form-select form-select-lg text-secondary"
                                                     name="gender"
@@ -201,7 +230,7 @@ const StaffSignup = () => {
                                             </div>
 
                                             <div className="col-6">
-                                                <small htmlFor="">Department :</small>
+                                                <small>Department :</small>
                                                 <select
                                                     className="form-select form-select-lg text-secondary"
                                                     name="course"
@@ -223,7 +252,7 @@ const StaffSignup = () => {
                                             </div>
 
                                             <div className="col-6">
-                                                <small htmlFor="">Address :</small>
+                                                <small>Address :</small>
                                                 <textarea
                                                     className="form-control form-control-lg"
                                                     rows="1"
@@ -234,8 +263,21 @@ const StaffSignup = () => {
                                                 ></textarea>
                                             </div>
 
+                                            {/* PROFILE PHOTO */}
+                                            <div className="col-12">
+                                                <small>Profile Photo :</small>
+                                                <input
+                                                    type="file"
+                                                    className="form-control form-control-lg"
+                                                    name="photo"
+                                                    accept="image/*"
+                                                    onChange={handleChange}
+                                                    required
+                                                />
+                                            </div>
+
                                             <div className="col-md-6">
-                                                <small htmlFor="">Password :</small>
+                                                <small>Password :</small>
                                                 <input
                                                     type={showPassword ? "text" : "password"}
                                                     className="form-control form-control-lg"
@@ -244,13 +286,12 @@ const StaffSignup = () => {
                                                     value={form.password}
                                                     onChange={handleChange}
                                                     pattern="(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{8,}"
-                                                    title="Must contain at least one number and one uppercase and lowercase letter, and at least 8 or more characters"
                                                     required
                                                 />
                                             </div>
 
                                             <div className="col-md-6">
-                                                <small htmlFor="">Confirm Password :</small>
+                                                <small>Confirm Password :</small>
                                                 <input
                                                     type={showPassword ? "text" : "password"}
                                                     className="form-control form-control-lg"
@@ -259,10 +300,10 @@ const StaffSignup = () => {
                                                     value={form.confirmPassword}
                                                     onChange={handleChange}
                                                     pattern="(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{8,}"
-                                                    title="Must contain at least one number and one uppercase and lowercase letter, and at least 8 or more characters"
                                                     required
                                                 />
                                             </div>
+
                                             <div className="text-end mt-2">
                                                 <button
                                                     type="button"
@@ -275,19 +316,22 @@ const StaffSignup = () => {
 
                                         </div>
 
-                                        <div className="d-grid gap-3 d-md-flex justify-content-md-center mt-4">                                            <button
-                                            type="submit"
-                                            className="btn btn-success btn-lg rounded"
-                                        >
-                                            {loading ? (
-                                                <>
-                                                    <span className="spinner-border spinner-border-sm me-2"></span>
-                                                    Registering...
-                                                </>
-                                            ) : (
-                                                "Register Staff"
-                                            )}
-                                        </button>
+                                        <div className="d-grid gap-3 d-md-flex justify-content-md-center mt-4">
+
+                                            <button
+                                                type="submit"
+                                                className="btn btn-success btn-lg rounded"
+                                            >
+                                                {loading ? (
+                                                    <>
+                                                        <span className="spinner-border spinner-border-sm me-2"></span>
+                                                        Registering...
+                                                    </>
+                                                ) : (
+                                                    "Register Staff"
+                                                )}
+                                            </button>
+
                                             <button
                                                 type="reset"
                                                 onClick={resetform}
@@ -295,13 +339,15 @@ const StaffSignup = () => {
                                             >
                                                 Clear
                                             </button>
+
                                         </div>
 
                                     </form>
+
                                     <div className="text-center mt-4">
-                                        <small className="text-bold">
+                                        <small>
                                             Already Registered ?{" "}
-                                            <Link href="/login" className="fw-semibold text-decoration-none text-success">
+                                            <Link to="/login" className="fw-semibold text-decoration-none text-success">
                                                 Login
                                             </Link>
                                         </small>

@@ -24,63 +24,35 @@ const Navbar = () => {
 
 
 
-    // 🔓 Logout
-   // 🔓 Logout
-const handleLogout = async () => {
+    const handleLogout = async () => {
 
-    try {
+        try {
 
-        setLogoutLoading(true);
+            setLogoutLoading(true);
 
-        const storedUser = JSON.parse(localStorage.getItem("user"));
+            await api.post("/user/logout");
 
-        await api.post("/user/logout");
+            toast.success("Logout Success!", { autoClose: 1500 });
 
-        // send logout mail
-        if (storedUser) {
-            try {
+            setTimeout(() => {
+                localStorage.removeItem("token");
+                localStorage.removeItem("user");
+                setIsLoggedIn(false);
+            }, 1500);
 
-                const response = await fetch("/api/sendMail", {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify({
-                        type: "logout",
-                        user: {
-                            uname: storedUser.uname,
-                            email: storedUser.email
-                        }
-                    })
-                });
 
-                const data = await response.json();
-                console.log("Mail response:", data);
+        } catch (error) {
 
-            } catch (mailError) {
-                console.error("Mail sending error:", mailError);
-            }
+            toast.error("Logout Failed!" + error);
+            console.log(error);
+
+        } finally {
+
+            setLogoutLoading(false);
+
         }
 
-        localStorage.removeItem("token");
-        localStorage.removeItem("user");
-
-        setIsLoggedIn(false);
-
-        toast.success("Logout Success!");
-
-    } catch (error) {
-
-        toast.error("Logout Failed!");
-        console.log(error);
-
-    } finally {
-
-        setLogoutLoading(false);
-
-    }
-
-};
+    };
 
     const toggleTheme = () => {
         document.body.classList.toggle("dark");
@@ -102,7 +74,7 @@ const handleLogout = async () => {
     const handleMouseLeave = () => {
         hideTimer = setTimeout(() => {
             setShowTheme(false);
-        }, 1000); // delay before closing
+        }, 1500); // delay before closing
     };
 
 

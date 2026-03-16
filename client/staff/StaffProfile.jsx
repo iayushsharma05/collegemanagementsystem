@@ -1,10 +1,35 @@
 import { useAuth } from "../src/context/useAuth";
 import Cookies from "js-cookie";
+import { useEffect, useState } from "react";
+import api from "../src/api/axiosConfig";
 
 const StaffProfile = () => {
 
   const { user } = useAuth();
   const savedUser = user || JSON.parse(Cookies.get("user") || "{}");
+
+  const [profile, setProfile] = useState(savedUser);
+
+  useEffect(() => {
+
+    const fetchProfile = async () => {
+
+      try {
+
+        const res = await api.get("/user/my-profile");
+        setProfile(res.data);
+
+      } catch (error) {
+
+        console.log("Profile fetch error:", error);
+
+      }
+
+    };
+
+    fetchProfile();
+
+  }, []);
 
   const formatDOB = (dob) => {
     if (!dob) return "N/A";
@@ -18,126 +43,120 @@ const StaffProfile = () => {
   return (
     <div className="container py-5">
 
-      {/* Page Header */}
-      <div className="mb-4">
-        <h4 className="fw-bold text-dark mb-1">Staff Profile</h4>
-        <p className="text-muted small mb-0">
-          View your professional and account details
-        </p>
-      </div>
+      <div className="row justify-content-center">
 
-      {/* Profile Card */}
-      <div className="card border shadow-sm rounded-3">
+        <div className="col-lg-8">
 
-        {/* Top Basic Info */}
-        <div className="card-body border-bottom">
-          <div className="d-flex align-items-center">
+          <div className="card shadow-lg border-0 rounded-4 overflow-hidden">
 
-            {/* Avatar */}
-            <div
-              className="me-4 d-flex align-items-center justify-content-center"
-              style={{
-                width: "70px",
-                height: "70px",
-                borderRadius: "50%",
-                background: "#f1f3f5",
-                fontSize: "26px",
-                fontWeight: "600",
-                color: "#495057"
-              }}
-            >
-              {savedUser?.uname?.charAt(0).toUpperCase() || "S"}
-            </div>
+            {/* Profile Header */}
+            <div className="bg-primary text-white text-center p-4">
 
-            {/* Name + Role */}
-            <div>
-              <h5 className="fw-semibold mb-1">
-                {savedUser?.uname || "Staff Member"}
-              </h5>
-              <span className="badge bg-secondary text-capitalize">
-                {savedUser?.role}
+              {profile?.photo ? (
+                <img
+                  src={profile.photo}
+                  alt="profile"
+                  style={{
+                    width: "100px",
+                    height: "100px",
+                    borderRadius: "50%",
+                    objectFit: "cover",
+                    border: "4px solid white"
+                  }}
+                />
+              ) : (
+                <div
+                  className="mx-auto d-flex align-items-center justify-content-center"
+                  style={{
+                    width: "100px",
+                    height: "100px",
+                    borderRadius: "50%",
+                    background: "white",
+                    fontSize: "40px",
+                    color: "#6c757d"
+                  }}
+                >
+                  👤
+                </div>
+              )}
+
+              <h4 className="mt-3 mb-1">
+                {profile?.uname || "Staff Member"}
+              </h4>
+
+              <span className="badge bg-light text-dark text-capitalize">
+                {profile?.role}
               </span>
+
             </div>
 
-          </div>
-        </div>
+            {/* Profile Details */}
+            <div className="card-body p-4">
 
-        {/* Professional Details */}
-        <div className="card-body">
+              <div className="row g-4">
 
-          <h6 className="text-uppercase text-muted small mb-3">
-            Professional Information
-          </h6>
+                <div className="col-md-6">
+                  <div className="border rounded-3 p-3 h-100">
+                    <small className="text-muted">Department</small>
+                    <div className="fw-semibold">
+                      {profile?.course || "N/A"}
+                    </div>
+                  </div>
+                </div>
 
-          <div className="row mb-4">
+                <div className="col-md-6">
+                  <div className="border rounded-3 p-3 h-100">
+                    <small className="text-muted">Staff ID</small>
+                    <div className="fw-semibold">
+                      {profile?.rno || "N/A"}
+                    </div>
+                  </div>
+                </div>
 
-            <div className="col-md-6 mb-3">
-              <label className="form-label text-muted small">
-                Department
-              </label>
-              <div className="fw-medium">
-                {savedUser?.course || "N/A"}
+                <div className="col-md-6">
+                  <div className="border rounded-3 p-3 h-100">
+                    <small className="text-muted">Email Address</small>
+                    <div className="fw-semibold">
+                      {profile?.email || "N/A"}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="col-md-6">
+                  <div className="border rounded-3 p-3 h-100">
+                    <small className="text-muted">Phone Number</small>
+                    <div className="fw-semibold">
+                      {profile?.phone || "N/A"}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="col-md-6">
+                  <div className="border rounded-3 p-3 h-100">
+                    <small className="text-muted">Gender</small>
+                    <div className="fw-semibold text-capitalize">
+                      {profile?.gender || "N/A"}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="col-md-6">
+                  <div className="border rounded-3 p-3 h-100">
+                    <small className="text-muted">Date of Birth</small>
+                    <div className="fw-semibold">
+                      {formatDOB(profile?.dob)}
+                    </div>
+                  </div>
+                </div>
+
               </div>
-            </div>
 
-            <div className="col-md-6 mb-3">
-              <label className="form-label text-muted small">
-                Staff ID
-              </label>
-              <div className="fw-medium">
-                {savedUser?.rno || "N/A"}
-              </div>
-            </div>
-
-          </div>
-
-          <hr />
-
-          <h6 className="text-uppercase text-muted small mb-3">
-            Personal Information
-          </h6>
-
-          <div className="row">
-
-            <div className="col-md-6 mb-3">
-              <label className="form-label text-muted small">
-                Email Address
-              </label>
-              <div className="fw-medium">
-                {savedUser?.email || "N/A"}
-              </div>
-            </div>
-
-            <div className="col-md-6 mb-3">
-              <label className="form-label text-muted small">
-                Phone Number
-              </label>
-              <div className="fw-medium">
-                {savedUser?.phone || "N/A"}
-              </div>
-            </div>
-
-            <div className="col-md-6 mb-3">
-              <label className="form-label text-muted small">
-                Gender
-              </label>
-              <div className="fw-medium text-capitalize">
-                {savedUser?.gender || "N/A"}
-              </div>
-            </div>
-
-            <div className="col-md-6 mb-3">
-              <label className="form-label text-muted small">
-                Date of Birth
-              </label>
-              <div className="fw-medium">
-                {formatDOB(savedUser?.dob)}
-              </div>
             </div>
 
           </div>
 
         </div>
+
       </div>
 
     </div>

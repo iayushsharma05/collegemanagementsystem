@@ -21,8 +21,10 @@ api.interceptors.request.use((config) => {
 // public endpoints (NO redirect)
 const PUBLIC_API = [
   "/login",
+  "/user/logout",
   "/unauthorized",
   "/logoutmessage",
+  // "/staffdashboard",
   "/signup",
   "/staff/signup",
   "/forgetpassword"
@@ -43,7 +45,6 @@ api.interceptors.response.use(
     // only redirect if NOT public
     if (error.response?.status === 401 && !isPublic) {
 
-      localStorage.removeItem("token");
       localStorage.removeItem("user");
 
       window.location.href = "/unauthorized";

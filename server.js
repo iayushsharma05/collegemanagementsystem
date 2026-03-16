@@ -5,10 +5,10 @@ const cookieParser = require('cookie-parser');
 const jwt = require('jsonwebtoken');
 const path = require("path");
 const app = express();
-
 const multer = require("multer");
 const { CloudinaryStorage } = require("multer-storage-cloudinary");
 const cloudinary = require("cloudinary").v2;
+const nodemailer = require("nodemailer");
 
 
 
@@ -34,7 +34,6 @@ app.use(cors({
   ],
   credentials: true
 }));
-
 
 
 
@@ -86,6 +85,16 @@ const storage = new CloudinaryStorage({
 });
 
 const upload = multer({ storage });
+
+
+
+const transporter = nodemailer.createTransport({
+  service: "gmail",
+  auth: {
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASS
+  }
+});
 
 
 
@@ -155,51 +164,48 @@ app.get("/user/check-auth", (req, res) => {
 });
 
 
-const LogoutMail = require("./templates/LogutMail");
 // ================= LOGOUT =================
 app.post("/user/logout", async (req, res) => {
 
   try {
 
-    const token = req.cookies.mycookie;
+    // Get Authorization header
+    const authHeader = req.headers.authorization;
 
-    if (!token) {
-      return res.status(401).json({
-        success: false,
-        message: "No user logged in"
-      });
+    let token = null;
+
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      token = authHeader.split(" ")[1];
     }
 
-    // Find user by token
-    const user = await Userauth.findOne({ token });
+    if (token) {
 
-    if (user) {
+      // Remove token from DB
+      const user = await Userauth.findOneAndUpdate(
+        { token },
+        { token: "" },
+        { new: true },
 
-      user.token = "";
-      await user.save();
-      
-   }
-    sendMail({
-      to: user.email,
-      subject: "Logout Alert",
-      html: LogoutMail(user)
-    }).catch(err => console.log("Mail error:", err));
+      );
 
+      res.clearCookie("user");
 
-    // Clear cookies
-    res.clearCookie("mycookie", {
-      httpOnly: true,
-      secure: true,
-      sameSite: "None"
-    });
+      // Send logout email
+      const mailOptions = {
+        from: `"CMS  <${process.env.EMAIL_USER}>"`,
+        to: user.email,
+        subject: "Student – Awaiting Approval",
+        text: `Hello ${user.uname}, you have successfully logged out from your account.`
+      };
 
-    res.clearCookie("user", {
-      secure: true,
-      sameSite: "None"
-    });
+      transporter.sendMail(mailOptions)
+        .then(() => console.log("Logout email sent"))
+        .catch(err => console.log("Mail error:", err));
 
-        console.log("Logout success !");
-    
+    }
+
+    console.log("Logout success");
+
     return res.status(200).json({
       success: true,
       message: "Logout successful"
@@ -207,284 +213,368 @@ app.post("/user/logout", async (req, res) => {
 
   } catch (error) {
 
-    console.log(error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Server error"
-    });
-
-  }
-
-});
-
-
-
-
-app.post("/user/signupuser", upload.fields([{ name: "documents", maxCount: 1 }, { name: "photo", maxCount: 1 }]), async (req, res) => {
-  try {
-    const uname = req.body.usernameauth;
-    const email = req.body.mailauth;
-    const phone = req.body.phoneauth;
-    const course = req.body.courseauth;
-    const semester = Number(req.body.semesterauth);
-
-    // ===== FILES (Cloudinary URL) =====
-    const documents = req.files?.documents
-      ? req.files.documents[0].path
-      : "";
-
-    const photo = req.files?.photo
-      ? req.files.photo[0].path
-      : "";
-
-    // ================= SEMESTER VALIDATION =================
-
-    const semesterLimits = {
-      BA: 6,
-      BCA: 6,
-      BCOM: 6,
-      Bioinfo: 6,
-      "B.SC": 6,
-      MCA: 4,
-      "M.SC": 4,
-      MSC: 4,
-      "M.Com": 4
-    };
-
-    if (semesterLimits[course]) {
-
-      if (semester < 1) {
-        return res.status(400).json({
-          success: false,
-          message: "Semester must be at least 1"
-        });
-      }
-
-      if (semester > semesterLimits[course]) {
-        return res.status(400).json({
-          success: false,
-          message: `${course} maximum semester is ${semesterLimits[course]}`
-        });
-      }
-
-    }
-
-    // ================= DUPLICATE CHECK =================
-
-    let message = "";
-
-    const existuname = await Userauth.findOne({ uname });
-    if (existuname) message += "Username ,";
-
-    const existemail = await Userauth.findOne({ email });
-    if (existemail) message += "Email ,";
-
-    const existphone = await Userauth.findOne({ phone });
-    if (existphone) message += "Phone ,";
-
-    if (message !== "") {
-      return res.status(409).json({
-        success: false,
-        message: message + " already registered!"
-      });
-    }
-
-    // ================= RANDOM STAFF ASSIGN =================
-
-    const staffs = await Userauth.find({
-      role: "staff",
-      course: course
-    });
-
-    let assignedStaffId = null;
-
-    if (staffs.length > 0) {
-      const randomIndex = Math.floor(Math.random() * staffs.length);
-      assignedStaffId = staffs[randomIndex]._id;
-    }
-
-    // ================= CREATE STUDENT =================
-
-    const authuser = new Userauth({
-
-      uname: uname,
-      name: req.body.nameauth,
-      email: email,
-      phone: phone,
-
-      password: req.body.passwordauth,
-
-      dob: req.body.dobauth,
-      gender: req.body.genderauth,
-      address: req.body.addressauth,
-
-      course: course,
-      semester: semester,
-
-      documents: documents,
-      photo: photo,
-
-      role: "student",
-      assignedStaff: assignedStaffId,
-      status: "pending"
-
-    });
-
-    const doc = await authuser.save();
+    console.log("Logout error:", error);
 
     return res.status(200).json({
       success: true,
-      message: "Success to Register ! Wait for admin approval.",
-      rollNumber: doc.rno,
-      photo: photo,
-      documents: documents
-    });
-
-  } catch (error) {
-
-    console.log(error);
-    return res.status(500).json({
-      success: false,
-      message: "Something went wrong while signing up!"
+      message: "Logout completed"
     });
 
   }
-}
-);
 
-
-// ================= STAFF SIGNUP =================
-app.post("/staffsignup", async (req, res) => {
-  try {
-
-    const {
-      username,
-      fullname,
-      email,
-      phone,
-      password,
-      dob,
-      gender,
-      address,
-      course
-    } = req.body;
-
-    // Check if already exists
-    const existingUser = await Userauth.findOne({
-      $or: [{ email }, { phone }, { uname: username }]
-    });
-
-    if (existingUser) {
-      return res.status(409).json({
-        message: "User already exists"
-      });
-    }
-
-    // Create staff user
-    const newStaff = new Userauth({
-      uname: username,
-      name: fullname,
-      email,
-      phone,
-      password,
-      dob,
-      gender,
-      address,
-      course,
-      role: "staff"
-    });
-
-    await newStaff.save();
-    res.status(201).json({
-      success: true,
-      message: "Staff registered successfully Our team will review your application shortly. !"
-    });
-
-    //   try {
-    //     await resend.emails.send({
-
-    //       from:"CMS <onboarding@resend.dev>",
-    //       to: email,
-
-    //       subject: "Staff Registration Received – Awaiting Approval",
-
-    //       html: `
-    // <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
-
-    //   <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
-
-    //     <h2 style="color:#0d6efd;text-align:center">
-    //       College Management System
-    //     </h2>
-
-    //     <hr style="margin:20px 0"/>
-
-    //     <h3>Hello ${fullname},</h3>
-
-    //     <p>
-    //       Thank you for registering as a staff member in the 
-    //       <b>College Management System</b>.
-    //     </p>
-
-    //     <p>
-    //       Your registration request has been successfully submitted and is currently 
-    //       <b>under review by the administration team</b>.
-    //     </p>
-
-    //     <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
-    //       <h4 style="margin-top:0">Registration Details</h4>
-    //       <p><b>Name:</b> ${fullname}</p>
-    //       <p><b>Email:</b> ${email}</p>
-    //       <p><b>Department:</b> ${course}</p>
-    //       <p><b>Submission Time:</b> ${new Date().toLocaleString()}</p>
-    //     </div>
-
-    //     <p>
-    //       Once your account is approved by the administrator, you will receive another 
-    //       email notification confirming that your account is ready to use.
-    //     </p>
-
-    //     <p>
-    //       If you have any questions or need assistance, please contact the 
-    //       college administration.
-    //     </p>
-
-    //     <br/>
-
-    //     <p>
-    //       Regards,<br/>
-    //       <b>College Administration</b><br/>
-    //       College Management System
-    //     </p>
-
-    //     <hr style="margin-top:25px"/>
-
-    //     <p style="font-size:12px;color:#777;text-align:center">
-    //       This is an automated message. Please do not reply to this email.
-    //     </p>
-
-    //   </div>
-
-    // </div>
-    // `
-    //     });
-    //     console.log("Signup Email sent !");
-    //   } catch (error) {
-    //     console.log("Signup Email Sending Error !", error);
-    //   }
-
-  } catch (error) {
-    console.log(error);
-    res.status(500).json({
-      message: "Server Error" + error
-    });
-  }
 });
 
-const sendMail = require("./utils/Mailer");
 
-const LoginMail = require("./templates/LoginMail");
+
+app.post(
+  "/user/signupuser", upload.fields([{ name: "documents", maxCount: 1 }, { name: "photo", maxCount: 1 }]), async (req, res) => {
+
+    try {
+
+      const uname = req.body.usernameauth;
+      const fullname = req.body.nameauth;
+      const email = req.body.mailauth;
+      const phone = req.body.phoneauth;
+      const course = req.body.courseauth;
+      const semester = Number(req.body.semesterauth);
+
+      // ===== FILES =====
+      const documents = req.files?.documents
+        ? req.files.documents[0].path
+        : "";
+
+      const photo = req.files?.photo
+        ? req.files.photo[0].path
+        : "";
+
+      // ================= SEMESTER VALIDATION =================
+
+      const semesterLimits = {
+        BA: 6,
+        BCA: 6,
+        BCOM: 6,
+        Bioinfo: 6,
+        "B.SC": 6,
+        MCA: 4,
+        "M.SC": 4,
+        MSC: 4,
+        "M.Com": 4
+      };
+
+      if (semesterLimits[course]) {
+
+        if (semester < 1) {
+          return res.status(400).json({
+            success: false,
+            message: "Semester must be at least 1"
+          });
+        }
+
+        if (semester > semesterLimits[course]) {
+          return res.status(400).json({
+            success: false,
+            message: `${course} maximum semester is ${semesterLimits[course]}`
+          });
+        }
+      }
+
+      // ================= DUPLICATE CHECK =================
+
+      const existUser = await Userauth.findOne({
+        $or: [
+          { uname },
+          { email },
+          { phone }
+        ]
+      });
+
+      if (existUser) {
+        return res.status(409).json({
+          success: false,
+          message: "Username, Email or Phone already registered!"
+        });
+      }
+
+      // ================= RANDOM STAFF ASSIGN =================
+
+      const staffs = await Userauth.find({
+        role: "staff",
+        course: course
+      });
+
+      let assignedStaffId = null;
+
+      if (staffs.length > 0) {
+        const randomIndex = Math.floor(Math.random() * staffs.length);
+        assignedStaffId = staffs[randomIndex]._id;
+      }
+
+      // ================= CREATE STUDENT =================
+
+      const authuser = new Userauth({
+
+        uname,
+        name: fullname,
+        email,
+        phone,
+
+        password: req.body.passwordauth,
+
+        dob: req.body.dobauth,
+        gender: req.body.genderauth,
+        address: req.body.addressauth,
+
+        course,
+        semester,
+
+        documents,
+        photo,
+
+        role: "student",
+        assignedStaff: assignedStaffId,
+        status: "pending"
+
+      });
+
+      const doc = await authuser.save();
+
+      // ================= SEND EMAIL =================
+
+      const mailOptions = {
+        from: `"CMS  <${process.env.EMAIL_USER}>"`,
+        to: email,
+        subject: "Student – Awaiting Approval",
+
+        html: `
+        <div style="font-family:Arial;background:#f4f6f9;padding:20px">
+
+          <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
+
+            <h2 style="color:#0d6efd;text-align:center">
+              College Management System
+            </h2>
+
+            <hr/>
+
+            <h3>Hello ${fullname},</h3>
+
+            <p>
+              Thank you for registering as a Student in the 
+              <b>College Management System</b>.
+            </p>
+
+            <p>
+              Your registration request has been submitted and is currently 
+              <b>under review by the administration team</b>.
+            </p>
+
+            <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
+              <h4>Registration Details</h4>
+              <p><b>Name:</b> ${fullname}</p>
+              <p><b>Email:</b> ${email}</p>
+              <p><b>Course:</b> ${course}</p>
+              <p><b>Submission Time:</b> ${new Date().toLocaleString()}</p>
+            </div>
+
+            <p>
+              Once approved by admin, you will receive another email notification.
+            </p>
+
+            <br/>
+
+            <p>
+              Regards,<br/>
+              <b>College Administration</b><br/>
+              College Management System
+            </p>
+
+            <hr/>
+
+            <p style="font-size:12px;color:#777;text-align:center">
+              This is an automated email. Please do not reply.
+            </p>
+
+          </div>
+
+        </div>
+        `
+      };
+
+      transporter.sendMail(mailOptions)
+        .then(() => console.log("Signup email sent"))
+        .catch(err => console.log("Mail error:", err));
+
+      // ================= RESPONSE =================
+
+      return res.status(200).json({
+        success: true,
+        message: "Success to Register! Wait for admin approval.",
+        rollNumber: doc.rno,
+        photo,
+        documents
+      });
+
+    } catch (error) {
+
+      console.error("Signup Error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Something went wrong while signing up!"
+      });
+
+    }
+  }
+);
+
+// ================= STAFF SIGNUP =================
+app.post(
+  "/staffsignup",
+  upload.fields([{ name: "photo", maxCount: 1 }]),
+  async (req, res) => {
+
+    try {
+
+      const username = req.body.username;
+      const fullname = req.body.fullname;
+      const email = req.body.email;
+      const phone = req.body.phone;
+      const password = req.body.password;
+      const dob = req.body.dob;
+      const gender = req.body.gender;
+      const address = req.body.address;
+      const course = req.body.course;
+
+      // ===== PHOTO =====
+      const photo = req.files?.photo
+        ? req.files.photo[0].path
+        : "";
+
+      // ===== CHECK DUPLICATE =====
+      const existingUser = await Userauth.findOne({
+        $or: [
+          { email },
+          { phone },
+          { uname: username }
+        ]
+      });
+
+      if (existingUser) {
+        return res.status(409).json({
+          success: false,
+          message: "Username, Email or Phone already registered!"
+        });
+      }
+
+      // ===== CREATE STAFF =====
+      const newStaff = new Userauth({
+
+        uname: username,
+        name: fullname,
+        email,
+        phone,
+        password,
+
+        dob,
+        gender,
+        address,
+
+        course,
+        photo,
+
+        role: "staff",
+        status: "pending"
+
+      });
+
+      const staff = await newStaff.save();
+
+      // ===== RESPONSE =====
+      res.status(201).json({
+        success: true,
+        message: "Staff registered successfully. Wait for admin approval.",
+        photo: photo
+      });
+
+      // ===== SEND EMAIL =====
+      const mailOptions = {
+
+        from: `"College Management System" <${process.env.EMAIL_USER}>`,
+        to: email,
+        subject: "Staff Registration Received – Awaiting Approval",
+
+        html: `
+<div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
+
+  <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
+
+    <h2 style="color:#0d6efd;text-align:center">
+      College Management System
+    </h2>
+
+    <hr style="margin:20px 0"/>
+
+    <h3>Hello ${fullname},</h3>
+
+    <p>
+      Thank you for registering as a staff member in the 
+      <b>College Management System</b>.
+    </p>
+
+    <p>
+      Your registration request has been submitted and is currently 
+      <b>under review by the administration team</b>.
+    </p>
+
+    <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
+      <h4>Registration Details</h4>
+      <p><b>Name:</b> ${fullname}</p>
+      <p><b>Email:</b> ${email}</p>
+      <p><b>Department:</b> ${course}</p>
+      <p><b>Submission Time:</b> ${new Date().toLocaleString()}</p>
+    </div>
+
+    <p>
+      Once approved by admin, you will receive another email notification.
+    </p>
+
+    <br/>
+
+    <p>
+      Regards,<br/>
+      <b>College Administration</b><br/>
+      College Management System
+    </p>
+
+    <hr style="margin-top:25px"/>
+
+    <p style="font-size:12px;color:#777;text-align:center">
+      This is an automated message. Please do not reply to this email.
+    </p>
+
+  </div>
+
+</div>
+`
+      };
+
+      transporter.sendMail(mailOptions)
+        .then(() => console.log("Staff signup email sent"))
+        .catch(err => console.log("Mail error:", err));
+
+    } catch (error) {
+
+      console.log("Staff signup error:", error);
+
+      res.status(500).json({
+        success: false,
+        message: "Server Error"
+      });
+
+    }
+
+  }
+);
 
 // ================= LOGIN =================
 app.post("/user/login", async (req, res) => {
@@ -540,13 +630,82 @@ app.post("/user/login", async (req, res) => {
     // 🔐 Generate token
     const token = user.generatetoken();
 
-    // SEND LOGIN EMAIL
-    sendMail({
-      to: user.email,
-      subject: "Login Alert",
-      html: LoginMail(user)
-    }).catch(err => console.log("Mail error:", err));
+    res.cookie("user", user, {
+      httpOnly: true,
+      secure: false,
+      sameSite: "lax",
+      maxAge: 24 * 60 * 60 * 1000
+    });
+    res.cookie("role", user.role, {
+      httpOnly: true,
+      secure: false,
+      sameSite: "lax",
+      maxAge: 24 * 60 * 60 * 1000
+    });
 
+    const mailOptions = {
+      from: `"College Management System" <${process.env.EMAIL_USER}>`,
+      to: user.email,
+      subject: "Logout Notification – Account Security Alert",
+
+      html: `
+  <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
+
+    <div style="max-width:600px;margin:auto;background:white;padding:30px;border-radius:8px">
+
+      <h2 style="color:#0d6efd;text-align:center">
+        College Management System
+      </h2>
+
+      <hr style="margin:20px 0"/>
+
+      <h3>Hello ${user.uname},</h3>
+
+      <p>
+        This is a security notification to inform you that your account has 
+        <b>successfully logged out</b> from the College Management System.
+      </p>
+
+      <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
+
+        <p><b>Account:</b> ${user.email}</p>
+        <p><b>Action:</b> Logout</p>
+        <p><b>Date & Time:</b> ${new Date().toLocaleString()}</p>
+
+      </div>
+
+      <p>
+        If this logout action was performed by you, no further action is required.
+      </p>
+
+      <p>
+        If you did <b>not</b> initiate this action, we strongly recommend that you 
+        change your password immediately and contact the system administrator.
+      </p>
+
+      <br/>
+
+      <p>
+        Regards,<br/>
+        <b>College Administration</b><br/>
+        College Management System
+      </p>
+
+      <hr style="margin-top:25px"/>
+
+      <p style="font-size:12px;color:#777;text-align:center">
+        This is an automated security notification. Please do not reply to this email.
+      </p>
+
+    </div>
+
+  </div>
+  `
+    };
+
+    transporter.sendMail(mailOptions)
+      .then(() => console.log("Logout email sent"))
+      .catch(err => console.log("Mail error:", err));
 
     // ✅ Send response
     return res.status(200).json({
@@ -568,6 +727,7 @@ app.post("/user/login", async (req, res) => {
       }
     });
 
+
   } catch (error) {
 
     console.log("Login error:", error);
@@ -579,6 +739,13 @@ app.post("/user/login", async (req, res) => {
 
   }
 });
+
+
+
+
+
+
+
 
 ///////////////////////forgetpassword/////////////////////
 ////////////////////////////////////////////////////////
@@ -618,12 +785,11 @@ app.post("/forgot-password", async (req, res) => {
 
     }
 
+    // Generate OTP
     const otp = otpGenerator.generate(6, {
-
       upperCaseAlphabets: false,
       lowerCaseAlphabets: false,
       specialChars: false
-
     });
 
     user.otp = otp;
@@ -632,94 +798,90 @@ app.post("/forgot-password", async (req, res) => {
     user.otpAttempts = 0;
     user.otpBlockedUntil = null;
 
-    user.forgotPasswordCount += 1;
-
     await user.save();
 
-    //   try {
-    //     await resend.emails.send({
 
-    //       from:"CMS <onboarding@resend.dev>",
-    //       to: email,
+    const mailOptions = {
+      from: `"CMS ${process.env.EMAIL_USER}"`,
+      to: user.email,
 
-    //       subject: "Password Reset OTP – College Management System",
+      subject: "Password Reset OTP – College Management System",
 
-    //       html: `
-    // <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
+      html: `
+    <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
 
-    //   <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
+      <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
 
-    //     <h2 style="color:#0d6efd;text-align:center">
-    //       College Management System
-    //     </h2>
+        <h2 style="color:#0d6efd;text-align:center">
+          College Management System
+        </h2>
 
-    //     <hr style="margin:20px 0"/>
+        <hr style="margin:20px 0"/>
 
-    //     <h3>Hello ${user.uname},</h3>
+        <h3>Hello ${user.uname},</h3>
 
-    //     <p>
-    //       We received a request to reset the password for your account.
-    //       Please use the following One-Time Password (OTP) to continue the password reset process.
-    //     </p>
+        <p>
+          We received a request to reset the password for your account.
+          Please use the following One-Time Password (OTP) to continue the password reset process.
+        </p>
 
-    //     <div style="text-align:center;margin:25px 0">
+        <div style="text-align:center;margin:25px 0">
 
-    //       <div style="
-    //         display:inline-block;
-    //         background:#f8f9fa;
-    //         padding:15px 25px;
-    //         border-radius:6px;
-    //         font-size:28px;
-    //         font-weight:bold;
-    //         letter-spacing:4px;
-    //         color:#333;
-    //       ">
-    //         ${otp}
-    //       </div>
+          <div style="
+            display:inline-block;
+            background:#f8f9fa;
+            padding:15px 25px;
+            border-radius:6px;
+            font-size:28px;
+            font-weight:bold;
+            letter-spacing:4px;
+            color:#333;
+          ">
+            ${otp}
+          </div>
 
-    //     </div>
+        </div>
 
-    //     <p style="text-align:center">
-    //       This OTP is valid for <b>5 minutes</b>.
-    //     </p>
+        <p style="text-align:center">
+          This OTP is valid for <b>5 minutes</b>.
+        </p>
 
-    //     <div style="background:#fff3cd;padding:12px;border-radius:6px;margin-top:20px">
-    //       <p style="margin:0;font-size:14px">
-    //         Attempts used today: <b>${user.forgotPasswordCount}/2</b>
-    //       </p>
-    //     </div>
+        <div style="background:#fff3cd;padding:12px;border-radius:6px;margin-top:20px">
+          <p style="margin:0;font-size:14px">
+            Attempts used today: <b>${user.forgotPasswordCount}/2</b>
+          </p>
+        </div>
 
-    //     <p style="margin-top:20px">
-    //       <b>Time:</b> ${new Date().toLocaleString()}
-    //     </p>
+        <p style="margin-top:20px">
+          <b>Time:</b> ${new Date().toLocaleString()}
+        </p>
 
-    //     <p>
-    //       If you did not request a password reset, please ignore this email or contact the administration immediately.
-    //     </p>
+        <p>
+          If you did not request a password reset, please ignore this email or contact the administration immediately.
+        </p>
 
-    //     <br/>
+        <br/>
 
-    //     <p>
-    //       Regards,<br/>
-    //       <b>College Administration</b><br/>
-    //       College Management System
-    //     </p>
+        <p>
+          Regards,<br/>
+          <b>College Administration</b><br/>
+          College Management System
+        </p>
 
-    //     <hr style="margin-top:25px"/>
+        <hr style="margin-top:25px"/>
 
-    //     <p style="font-size:12px;color:#777;text-align:center">
-    //       This is an automated security message. Please do not reply to this email.
-    //     </p>
+        <p style="font-size:12px;color:#777;text-align:center">
+          This is an automated security message. Please do not reply to this email.
+        </p>
 
-    //   </div>
+      </div>
 
-    // </div>
-    // `
-    //     });
-    //     console.log("Forget Password Email sent ");
-    //   } catch (error) {
-    //     console.log("Forget Password Email not sent " + error);
-    //   }
+    </div>
+    `
+    }
+    transporter.sendMail(mailOptions)
+      .then(() => console.log("Staff signup email sent"))
+      .catch(err => console.log("Mail error:", err));
 
     res.json({
       success: true,
@@ -740,7 +902,6 @@ app.post("/forgot-password", async (req, res) => {
 
 });
 
-
 app.post("/reset-password", async (req, res) => {
 
   try {
@@ -755,110 +916,132 @@ app.post("/reset-password", async (req, res) => {
       });
     }
 
-    if (user.otp !== otp) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    // Reset counter if new day
+    if (!user.forgotPasswordDate || user.forgotPasswordDate < today) {
+      user.forgotPasswordCount = 0;
+      user.forgotPasswordDate = today;
+    }
+
+    // Limit check
+    if (user.forgotPasswordCount >= 2) {
+      return res.status(429).json({
+        message: "Password reset limit reached (2 per day)"
+      });
+    }
+
+    // OTP validation
+    if (!user.otp || user.otp !== otp) {
       return res.status(400).json({
         message: "Invalid OTP"
       });
     }
 
+    // Expiry check
     if (user.otpExpire < Date.now()) {
       return res.status(400).json({
         message: "OTP expired"
       });
     }
 
-    // 🔐 SAME METHOD AS SIGNUP
+    // Change password
     user.password = newPassword;
 
+    // Invalidate OTP
     user.otp = null;
     user.otpExpire = null;
 
+    // Increase reset counter
+    user.forgotPasswordCount += 1;
+
     await user.save();
+
+    const mailOptions = {
+      from: `"College Management System" <${process.env.EMAIL_USER}>`,
+      to: user.email,
+      subject: "Password Reset Successful – College Management System",
+
+      html: `
+  <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
+
+    <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
+
+      <h2 style="color:#198754;text-align:center">
+        Password Reset Successful
+      </h2>
+
+      <hr style="margin:20px 0"/>
+
+      <h3>Hello ${user.uname},</h3>
+
+      <p>
+        This email confirms that the password for your 
+        <b>College Management System</b> account has been successfully updated.
+      </p>
+
+      <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
+
+        <p><b>Account Email:</b> ${user.email}</p>
+        <p><b>Reset Time:</b> ${new Date().toLocaleString()}</p>
+        <p><b>Resets Used Today:</b> ${user.forgotPasswordCount}/2</p>
+
+      </div>
+
+      <p>
+        If you performed this password reset, no further action is required.
+      </p>
+
+      <p style="color:#dc3545">
+        <b>If you did NOT request this password change, please reset your password immediately or contact the administration.</b>
+      </p>
+
+      <div style="text-align:center;margin:25px 0">
+
+        <a href="${process.env.FRONTEND_URL}/forgetpassword"
+          style="
+            background:#dc3545;
+            color:white;
+            padding:12px 25px;
+            text-decoration:none;
+            border-radius:20px;
+            font-size:15px;
+            display:inline-block;
+          ">
+
+          Secure My Account
+
+        </a>
+
+      </div>
+
+      <br/>
+
+      <p>
+        Regards,<br/>
+        <b>College Administration</b><br/>
+        College Management System
+      </p>
+
+      <hr style="margin-top:25px"/>
+
+      <p style="font-size:12px;color:#777;text-align:center">
+        This is an automated security notification. Please do not reply to this email.
+      </p>
+
+    </div>
+
+  </div>
+  `
+    };
+
+    await transporter.sendMail(mailOptions);
 
     res.json({
       success: true,
-      message: "Password reset successful"
+      message: `Password reset successful (${user.forgotPasswordCount}/2 used today)`
     });
-    // 📧 Send email notification
-
-    //   try {
-    //     await resend.emails.send({
-
-    //       from:"CMS <onboarding@resend.dev>",
-    //       to: user.email,
-
-    //       subject: "Password Reset Successful – College Management System",
-
-    //       html: `
-    // <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
-
-    //   <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
-
-    //     <h2 style="color:#198754;text-align:center">
-    //       Password Reset Successful
-    //     </h2>
-
-    //     <hr style="margin:20px 0"/>
-
-    //     <h3>Hello ${user.uname},</h3>
-
-    //     <p>
-    //       This email confirms that your password for the 
-    //       <b>College Management System</b> account has been successfully updated.
-    //     </p>
-
-    //     <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
-    //       <p><b>Account:</b> ${user.email}</p>
-    //       <p><b>Reset Time:</b> ${new Date().toLocaleString()}</p>
-    //     </div>
-
-    //     <p>
-    //       If you performed this password reset, no further action is required.
-    //     </p>
-
-    //     <p>
-    //       If you did <b>not</b> request this change, we strongly recommend securing 
-    //       your account immediately by resetting your password again or contacting 
-    //       the college administration.
-    //     </p>
-
-    //     <div style="text-align:center;margin:25px 0">
-
-    //       <a href="${process.env.FRONTEND_URL}/forgetpassword"
-    //         style="background:#dc3545;color:white;padding:12px 25px;
-    //         text-decoration:none;border-radius:6px;font-size:16px;
-    //         display:inline-block;">
-
-    //         Reset Password Again
-
-    //       </a>
-
-    //     </div>
-
-    //     <br/>
-
-    //     <p>
-    //       Regards,<br/>
-    //       <b>College Administration</b><br/>
-    //       College Management System
-    //     </p>
-
-    //     <hr style="margin-top:25px"/>
-
-    //     <p style="font-size:12px;color:#777;text-align:center">
-    //       This is an automated security notification. Please do not reply to this email.
-    //     </p>
-
-    //   </div>
-
-    // </div>
-    // `
-    //     });
-    //     console.log("Password reset Email sent ");
-    //   } catch (error) {
-    //     console.log("Password reset Email NOT sent " + error);
-    //   }
-
 
   }
 
@@ -1790,12 +1973,12 @@ app.get("/stafflist", async (req, res) => {
   try {
 
     // Fetch only staff
-    const staffMembers = await Userauth.find({ 
+    const staffMembers = await Userauth.find({
       role: "staff",
-      status : "active"
-      
-     })
-    .select("-password -token");   // hide password
+      status: "active"
+
+    })
+      .select("-password -token");   // hide password
 
     // 🔥 VERY IMPORTANT:
     // Return ARRAY directly (not object)

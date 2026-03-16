@@ -3,7 +3,7 @@
 /* Light Mode (default) */
 
 body {
-  background-color: #ffffff;
+  background-color: #d0d0d0;
   color: #212529;
   transition: background-color 0.3s, color 0.3s;
 }
@@ -172,32 +172,32 @@ Link:disabled {
 
 /* BLUE GRADIENT */
 body.blue{
-  --theme-color: linear-gradient(360deg,#76adff,#006ec8);
+  --theme-color: linear-gradient(360deg,#3c6fbc,#00437a);
 }
 
 /* CYAN GRADIENT */
 body.cyan{
-  --theme-color: linear-gradient(360deg,#00e1ff,#007d8d);
+  --theme-color: linear-gradient(90deg,#3d96a2,#00e1ff);
 }
 
 /* GREEN GRADIENT */
 body.green{
-  --theme-color: linear-gradient(135deg,#2e7d32,#8def92);
+  --theme-color: linear-gradient(135deg,#005b05,#00ff0d);
 }
 
 /* ORANGE GRADIENT */
 body.orange{
-  --theme-color: linear-gradient(135deg,#ef6c00,#ffc773);
+  --theme-color: linear-gradient(360deg,#a47249,#ffbf3e);
 }
 
 /* RED GRADIENT */
 body.red{
-  --theme-color: linear-gradient(135deg,#c62828,#ff908e);
+  --theme-color: linear-gradient(135deg,#ff9797,#d90400);
 }
 
 /* DARK GRADIENT */
 body.black{
-  --theme-color: linear-gradient(135deg,#212121,#575353);
+  --theme-color: linear-gradient(135deg,#000000,#565656);
 }
 
 

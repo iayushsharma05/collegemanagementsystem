@@ -43,6 +43,7 @@ const AdminPendingUsers = () => {
     await api.put(`/admin/reject-user/${id}`);
     fetchData();
   };
+
   // DOWNLOAD STUDENT EXCEL
   const downloadStudentsExcel = () => {
 
@@ -52,12 +53,8 @@ const AdminPendingUsers = () => {
       Email: u.email,
       Course: u.course,
       Semester: u.semester,
-      Photo: u.photo
-        ? `${u.photo}`
-        : "No Photo",
-      Document: u.documents
-        ? `${u.documents}`
-        : "No Document"
+      Photo: u.photo ? `${u.photo}` : "No Photo",
+      Document: u.documents ? `${u.documents}` : "No Document"
     }));
 
     const worksheet = XLSX.utils.json_to_sheet(studentData);
@@ -77,7 +74,6 @@ const AdminPendingUsers = () => {
     saveAs(data, "Pending_Students.xlsx");
   };
 
-
   // DOWNLOAD STAFF EXCEL
   const downloadStaffExcel = () => {
 
@@ -85,7 +81,8 @@ const AdminPendingUsers = () => {
       Name: u.name,
       Username: u.uname,
       Email: u.email,
-      Department: u.course
+      Department: u.course,
+      Photo: u.photo ? `${u.photo}` : "No Photo"
     }));
 
     const worksheet = XLSX.utils.json_to_sheet(staffData);
@@ -105,12 +102,10 @@ const AdminPendingUsers = () => {
     saveAs(data, "Pending_Staff.xlsx");
   };
 
-
   return (
 
     <div className="container-fluid p-4" style={{ minHeight: "100vh" }}>
 
-      {/* HEADER */}
       <div className="d-flex justify-content-between align-items-center mb-4">
 
         <div>
@@ -137,14 +132,11 @@ const AdminPendingUsers = () => {
         </div>
 
       </div>
-      
-      
-      {/* CARD */}
+
       <div className="card border-0 shadow-lg rounded-4">
 
         <div className="card-body">
 
-          {/* TABS */}
           <div className="d-flex gap-3 mb-4">
 
             <button
@@ -163,13 +155,10 @@ const AdminPendingUsers = () => {
 
           </div>
 
-          {/* LOADING */}
           {loading && (
             <div className="text-center p-5">
-
               <div className="spinner-border text-primary"></div>
               <p className="mt-3 text-muted">Loading pending users...</p>
-
             </div>
           )}
 
@@ -315,7 +304,7 @@ const AdminPendingUsers = () => {
 
                   <thead className="table-light">
                     <tr>
-                      <th>Name</th>
+                      <th>Staff</th>
                       <th>Email</th>
                       <th>Department</th>
                       <th>Action</th>
@@ -328,9 +317,39 @@ const AdminPendingUsers = () => {
 
                       <tr key={user._id}>
 
-                        <td>
-                          <div className="fw-semibold">{user.name}</div>
-                          <small className="text-muted">@{user.uname}</small>
+                        <td className="d-flex align-items-center gap-3">
+
+                          {user.photo ? (
+                            <img
+                              src={user.photo}
+                              style={{
+                                width: 50,
+                                height: 50,
+                                objectFit: "cover",
+                                borderRadius: "50%"
+                              }}
+                            />
+                          ) : (
+                            <div
+                              style={{
+                                width: 50,
+                                height: 50,
+                                borderRadius: "50%",
+                                background: "#ddd",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center"
+                              }}
+                            >
+                              👤
+                            </div>
+                          )}
+
+                          <div>
+                            <div className="fw-semibold">{user.name}</div>
+                            <small className="text-muted">@{user.uname}</small>
+                          </div>
+
                         </td>
 
                         <td>{user.email}</td>

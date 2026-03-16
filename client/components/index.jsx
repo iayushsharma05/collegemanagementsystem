@@ -6,9 +6,22 @@ import "../src/assets/index.css";
 import Navbar from "./Navbar";
 import { Link } from "react-router-dom";
 
+import { useEffect } from "react";
+
+
 const Index = () => {
 
     const navigate = useNavigate();
+
+    useEffect(() => {
+
+        const token = localStorage.getItem("user");
+
+        if (token) {
+            navigate("/staffdashboard");
+        }
+
+    }, []);
 
     const [step, setStep] = useState(1);
 
@@ -64,7 +77,7 @@ const Index = () => {
         if (documents) formData.append("documents", documents);
         if (photo) formData.append("photo", photo);
 
-        api.post("/user/signupuser", formData, {headers: {"Content-Type": "multipart/form-data"}}).then(response => {
+        api.post("/user/signupuser", formData, { headers: { "Content-Type": "multipart/form-data" } }).then(response => {
 
             toast.success("Success to Register ! Wait for admin approval. !");
             console.log(response.data);
@@ -95,7 +108,7 @@ const Index = () => {
 
         <>
             <div className="px-2 min-vh-100">
-                
+
                 <ToastContainer position="top-center" />
 
                 <h2 className="text-center">Signup Here !</h2>

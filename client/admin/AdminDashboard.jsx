@@ -481,7 +481,7 @@ const AdminDashboard = () => {
           <div className="card shadow mt-4">
             <div className="card-header">
               <button
-                className="btn btn-sm themebutton "
+                className="btn btn-sm themebutton text-light"
                 onClick={() => {
                   setActiveComponent(null);
                   setSelectedCourse("");
