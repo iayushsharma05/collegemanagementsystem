@@ -192,7 +192,7 @@ body.orange{
 
 /* RED GRADIENT */
 body.red{
-  --theme-color: linear-gradient(135deg,#ff9797,#d90400);
+  --theme-color: linear-gradient(250deg,#523a3a,#d90400);
 }
 
 /* DARK GRADIENT */
@@ -618,7 +618,12 @@ body {
 }
 
 .dashboard-card {
+   cursor:pointer;
+  border-radius:12px;
+  transition:all 0.3s ease;
+  border: 1px solid grey;
   padding: 20px;
+  background-color: white;
   border-radius: 20px;
   text-align: center;
   font-size: 20px;
@@ -629,8 +634,8 @@ body {
 }
 
 .dashboard-card:hover {
-  transform: translateY(-80px);
-  box-shadow: 0 5px 10px cyan;
+  transform: translateY(-10px);
+  box-shadow: 0 5px 10px greenyellow;
 }
 
 .content-box {
@@ -867,12 +872,6 @@ body.dark .profile-right h3,label{
 
 /* ///////////////STAFF DASHOARD HOVER EFFECT//////////////////// */
 
-.dashboard-card{
-  cursor:pointer;
-  border-radius:12px;
-  transition:all 0.3s ease;
-  border: 1px solid grey;
-}
 
 .dashboard-card:hover{
   transform:translateY(-8px) scale(1.02);

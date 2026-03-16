@@ -1104,89 +1104,82 @@ app.put("/admin/approve-user/:id", async (req, res) => {
 
     /////////EMAILS//////////////
 
-    //   try {
-    //     await resend.emails.send({
+    const mailOptions = {
+      from: "CMS <onboarding@resend.dev>",
+      to: user.email,
 
-    //       from:"CMS <onboarding@resend.dev>",
-    //       to: user.email,
+      subject: "Your Account Has Been Approved – College Management System",
 
-    //       subject: "Your Account Has Been Approved – College Management System",
+      html: `
+    <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
 
-    //       html: `
-    // <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
+      <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
 
-    //   <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
+        <h2 style="color:#198754;text-align:center">
+          Account Approved
+        </h2>
 
-    //     <h2 style="color:#198754;text-align:center">
-    //       Account Approved
-    //     </h2>
+        <hr style="margin:20px 0"/>
 
-    //     <hr style="margin:20px 0"/>
+        <h3>Hello ${user.uname},</h3>
 
-    //     <h3>Hello ${user.uname},</h3>
+        <p>
+          We are pleased to inform you that your account for the 
+          <b>College Management System</b> has been successfully 
+          <b>approved by the administration</b>.
+        </p>
 
-    //     <p>
-    //       We are pleased to inform you that your account for the 
-    //       <b>College Management System</b> has been successfully 
-    //       <b>approved by the administration</b>.
-    //     </p>
+        <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
+          <h4 style="margin-top:0">Account Details</h4>
+          <p><b>Name:</b> ${user.uname}</p>
+          <p><b>Email:</b> ${user.email}</p>
+          <p><b>Course / Department:</b> ${user.course || "-"}</p>
+          <p><b>Approval Time:</b> ${new Date().toLocaleString()}</p>
+        </div>
 
-    //     <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
-    //       <h4 style="margin-top:0">Account Details</h4>
-    //       <p><b>Name:</b> ${user.uname}</p>
-    //       <p><b>Email:</b> ${user.email}</p>
-    //       <p><b>Course / Department:</b> ${user.course || "-"}</p>
-    //       <p><b>Approval Time:</b> ${new Date().toLocaleString()}</p>
-    //     </div>
+        <p>
+          You can now log in to your account and access all available features of the system.
+        </p>
 
-    //     <p>
-    //       You can now log in to your account and access all available features of the system.
-    //     </p>
+        <div style="text-align:center;margin:25px 0">
 
-    //     <div style="text-align:center;margin:25px 0">
+          <a href="${process.env.FRONTEND_URL}/login"
+            style="background:#0d6efd;color:white;padding:12px 25px;
+            text-decoration:none;border-radius:6px;font-size:16px;
+            display:inline-block;">
 
-    //       <a href="${process.env.FRONTEND_URL}/login"
-    //         style="background:#0d6efd;color:white;padding:12px 25px;
-    //         text-decoration:none;border-radius:6px;font-size:16px;
-    //         display:inline-block;">
+            Login to Your Account
 
-    //         Login to Your Account
+          </a>
 
-    //       </a>
+        </div>
 
-    //     </div>
+        <p>
+          If you experience any issues accessing your account, please contact the college administration.
+        </p>
 
-    //     <p>
-    //       If you experience any issues accessing your account, please contact the college administration.
-    //     </p>
+        <br/>
 
-    //     <br/>
+        <p>
+          Regards,<br/>
+          <b>College Administration</b><br/>
+          College Management System
+        </p>
 
-    //     <p>
-    //       Regards,<br/>
-    //       <b>College Administration</b><br/>
-    //       College Management System
-    //     </p>
+        <hr style="margin-top:25px"/>
 
-    //     <hr style="margin-top:25px"/>
+        <p style="font-size:12px;color:#777;text-align:center">
+          This is an automated message. Please do not reply to this email.
+        </p>
 
-    //     <p style="font-size:12px;color:#777;text-align:center">
-    //       This is an automated message. Please do not reply to this email.
-    //     </p>
+      </div>
 
-    //   </div>
-
-    // </div>
-    // `
-    //     });
-    //     console.log("Approved User Email sent ");
-
-    //   } catch (error) {
-
-    //     console.log("Approved User Email Not sent " + error);
-
-    //   }
-
+    </div>
+    `
+    }
+    transporter.sendMail(mailOptions)
+      .then(() => console.log("Signup email sent"))
+      .catch(err => console.log("Mail error:", err));
 
 
   } catch (error) {
@@ -1213,74 +1206,71 @@ app.put("/admin/reject-user/:id", async (req, res) => {
     });
 
     // EMAIL TO USER
-    //   try {
-    //     await resend.emails.send({
-    //       from:"CMS <onboarding@resend.dev>",
-    //       to: user.email,
-    //       subject: "Account Registration Update – Request Not Approved",
+    const mailOptions = {
+      from: "CMS <onboarding@resend.dev>",
+      to: user.email,
+      subject: "Account Registration Update – Request Not Approved",
 
-    //       html: `
-    // <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
+      html: `
+    <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
 
-    //   <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
+      <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
 
-    //     <h2 style="color:#dc3545;text-align:center">
-    //       Account Request Rejected
-    //     </h2>
+        <h2 style="color:#dc3545;text-align:center">
+          Account Request Rejected
+        </h2>
 
-    //     <hr style="margin:20px 0"/>
+        <hr style="margin:20px 0"/>
 
-    //     <h3>Hello ${user.uname},</h3>
+        <h3>Hello ${user.uname},</h3>
 
-    //     <p>
-    //       Thank you for your interest in registering with the 
-    //       <b>College Management System</b>.
-    //     </p>
+        <p>
+          Thank you for your interest in registering with the 
+          <b>College Management System</b>.
+        </p>
 
-    //     <p>
-    //       After reviewing your registration request, we regret to inform you that 
-    //       your account request has <b>not been approved</b> by the administration.
-    //     </p>
+        <p>
+          After reviewing your registration request, we regret to inform you that 
+          your account request has <b>not been approved</b> by the administration.
+        </p>
 
-    //     <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
-    //       <h4 style="margin-top:0">Request Details</h4>
-    //       <p><b>Name:</b> ${user.uname}</p>
-    //       <p><b>Email:</b> ${user.email}</p>
-    //       <p><b>Date Reviewed:</b> ${new Date().toLocaleString()}</p>
-    //     </div>
+        <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
+          <h4 style="margin-top:0">Request Details</h4>
+          <p><b>Name:</b> ${user.uname}</p>
+          <p><b>Email:</b> ${user.email}</p>
+          <p><b>Date Reviewed:</b> ${new Date().toLocaleString()}</p>
+        </div>
 
-    //     <p>
-    //       If you believe this decision was made in error or if you require further clarification,
-    //       please contact the college administration for assistance.
-    //     </p>
+        <p>
+          If you believe this decision was made in error or if you require further clarification,
+          please contact the college administration for assistance.
+        </p>
 
-    //     <p>
-    //       You may also submit a new registration request with the correct details if necessary.
-    //     </p>
+        <p>
+          You may also submit a new registration request with the correct details if necessary.
+        </p>
 
-    //     <br/>
+        <br/>
 
-    //     <p>
-    //       Regards,<br/>
-    //       <b>College Administration</b><br/>
-    //       College Management System
-    //     </p>
+        <p>
+          Regards,<br/>
+          <b>College Administration</b><br/>
+          College Management System
+        </p>
 
-    //     <hr style="margin-top:25px"/>
+        <hr style="margin-top:25px"/>
 
-    //     <p style="font-size:12px;color:#777;text-align:center">
-    //       This is an automated message from the College Management System.
-    //     </p>
+        <p style="font-size:12px;color:#777;text-align:center">
+          This is an automated message from the College Management System.
+        </p>
 
-    //   </div>
+      </div>
 
-    // </div>
-    // `
-    //     });
-    //   } catch (error) {
-    //     console.log("Rejection Email Not sent" + error);
-
-    //   }
+    </div>
+    `}
+    transporter.sendMail(mailOptions)
+      .then(() => console.log("Signup email sent"))
+      .catch(err => console.log("Mail error:", err));
 
 
   } catch (error) {
@@ -3749,13 +3739,19 @@ app.post("/leave/apply", authenticate, async (req, res) => {
 
     const { fromDate, toDate, reason } = req.body;
 
+    if (!fromDate || !toDate || !reason) {
+      return res.status(400).json({
+        message: "All fields are required"
+      });
+    }
+
     const start = new Date(fromDate + "T00:00:00");
     const end = new Date(toDate + "T00:00:00");
 
-    // ❌ Sunday check
+    // ❌ Sunday validation
     if (start.getDay() === 0 || end.getDay() === 0) {
       return res.status(400).json({
-        message: "Leave cannot be applied on Sunday"
+        message: "Leave cannot start or end on Sunday"
       });
     }
 
@@ -3764,7 +3760,7 @@ app.post("/leave/apply", authenticate, async (req, res) => {
     while (checkDate <= end) {
       if (checkDate.getDay() === 0) {
         return res.status(400).json({
-          message: "Leave cannot include Sunday"
+          message: "Leave period cannot include Sunday"
         });
       }
       checkDate.setDate(checkDate.getDate() + 1);
@@ -3775,12 +3771,13 @@ app.post("/leave/apply", authenticate, async (req, res) => {
 
     if (days <= 0) {
       return res.status(400).json({
-        message: "Invalid dates"
+        message: "Invalid leave dates"
       });
     }
 
     let status = "Pending";
 
+    // Staff leave auto approval
     if (req.user.role === "staff") {
       status = "Approved";
     }
@@ -3799,131 +3796,145 @@ app.post("/leave/apply", authenticate, async (req, res) => {
 
     const student = await Userauth.findById(req.user.id);
 
+    // ================= EMAIL TO STUDENT =================
+
+    const studentMail = {
+      from: `"College Management System" <${process.env.EMAIL_USER}>`,
+      to: student.email,
+      subject: "Leave Request Submitted – College Management System",
+
+      html: `
+      <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
+
+      <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
+
+      <h2 style="color:#0d6efd;text-align:center">
+      Leave Request Submitted
+      </h2>
+
+      <hr/>
+
+      <h3>Hello ${student.uname},</h3>
+
+      <p>
+      Your leave request has been successfully submitted in the 
+      <b>College Management System</b>.
+      </p>
+
+      <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
+
+      <p><b>From Date:</b> ${new Date(leave.fromDate).toDateString()}</p>
+      <p><b>To Date:</b> ${new Date(leave.toDate).toDateString()}</p>
+      <p><b>Total Days:</b> ${leave.days}</p>
+      <p><b>Reason:</b> ${leave.reason}</p>
+      <p><b>Status:</b> ${leave.status}</p>
+
+      </div>
+
+      <p>
+      You will receive another notification once your leave request is reviewed.
+      </p>
+
+      <br/>
+
+      <p>
+      Regards,<br>
+      <b>College Administration</b><br>
+      College Management System
+      </p>
+
+      <hr/>
+
+      <p style="font-size:12px;color:#777;text-align:center">
+      This is an automated message. Please do not reply.
+      </p>
+
+      </div>
+      </div>
+      `
+    };
+
+    await transporter.sendMail(studentMail);
+
+    // ================= EMAIL TO STAFF =================
+
+    if (student.assignedStaff) {
+
+      const staff = await Userauth.findById(student.assignedStaff);
+
+      if (staff) {
+
+        const staffMail = {
+          from: `"College Management System" <${process.env.EMAIL_USER}>`,
+          to: staff.email,
+          subject: "New Student Leave Request",
+
+          html: `
+          <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
+
+          <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
+
+          <h2 style="color:#dc3545;text-align:center">
+          New Leave Request Submitted
+          </h2>
+
+          <hr/>
+
+          <h3>Dear ${staff.uname},</h3>
+
+          <p>
+          A student has submitted a leave request that requires your review.
+          </p>
+
+          <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
+
+          <h4>Student Details</h4>
+
+          <p><b>Name:</b> ${student.uname}</p>
+          <p><b>Email:</b> ${student.email}</p>
+
+          </div>
+
+          <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
+
+          <h4>Leave Details</h4>
+
+          <p><b>From Date:</b> ${new Date(leave.fromDate).toDateString()}</p>
+          <p><b>To Date:</b> ${new Date(leave.toDate).toDateString()}</p>
+          <p><b>Total Days:</b> ${leave.days}</p>
+          <p><b>Reason:</b> ${leave.reason}</p>
+          <p><b>Status:</b> ${leave.status}</p>
+
+          </div>
+
+          <p>
+          Please review this leave request in the College Management System dashboard.
+          </p>
+
+          <br/>
+
+          <p>
+          Regards,<br>
+          <b>College Management System</b>
+          </p>
+
+          </div>
+          </div>
+          `
+        };
+
+        await transporter.sendMail(staffMail);
+
+      }
+    }
+
     res.json({
       success: true,
       message:
         req.user.role === "staff"
           ? "Leave applied and automatically approved"
-          : "Leave applied successfully"
+          : "Leave request submitted successfully"
     });
-
-    // ================= EMAIL BACKGROUND =================
-
-    //     setImmediate(async () => {
-
-    //       try {
-
-    //         // ================= STUDENT EMAIL =================
-
-    //         await resend.emails.send({
-
-    //           from:"CMS <onboarding@resend.dev>",
-    //           to: student.email,
-
-    //           subject: "Leave Request Submitted - College Management System",
-
-    //           html: `
-    // <div style="font-family:Arial;background:#f4f6f9;padding:20px">
-
-    // <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
-
-    // <h2 style="color:#0d6efd;text-align:center">Leave Request Submitted</h2>
-
-    // <hr/>
-
-    // <h3>Hello ${student.uname},</h3>
-
-    // <p>Your leave request has been submitted successfully.</p>
-
-    // <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
-
-    // <p><b>From Date:</b> ${leave.fromDate}</p>
-    // <p><b>To Date:</b> ${leave.toDate}</p>
-    // <p><b>Total Days:</b> ${leave.days}</p>
-    // <p><b>Reason:</b> ${leave.reason}</p>
-    // <p><b>Status:</b> ${leave.status}</p>
-
-    // </div>
-
-    // <p>You will be notified when the leave is reviewed.</p>
-
-    // <p>Regards,<br><b>College Administration</b></p>
-
-    // </div>
-    // </div>
-    // `
-    //         });
-
-
-    //         // ================= STAFF EMAIL =================
-
-    //         if (student.assignedStaff) {
-
-    //           const staff = await Userauth.findById(student.assignedStaff);
-
-    //           if (staff) {
-
-    //             await resend.emails.send({
-
-    //               from:"CMS <onboarding@resend.dev>",
-    //               to: staff.email,
-
-    //               subject: "New Student Leave Request",
-
-    //               html: `
-    // <div style="font-family:Arial;background:#f4f6f9;padding:20px">
-
-    // <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
-
-    // <h2 style="color:#0d6efd;text-align:center">New Leave Request</h2>
-
-    // <hr/>
-
-    // <h3>Dear ${staff.uname},</h3>
-
-    // <p>A student has submitted a leave request.</p>
-
-    // <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
-
-    // <h4>Student Details</h4>
-
-    // <p><b>Name:</b> ${student.uname}</p>
-    // <p><b>Email:</b> ${student.email}</p>
-
-    // </div>
-
-    // <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
-
-    // <h4>Leave Details</h4>
-
-    // <p><b>From Date:</b> ${leave.fromDate}</p>
-    // <p><b>To Date:</b> ${leave.toDate}</p>
-    // <p><b>Total Days:</b> ${leave.days}</p>
-    // <p><b>Reason:</b> ${leave.reason}</p>
-    // <p><b>Status:</b> ${leave.status}</p>
-
-    // </div>
-
-    // <p>Please review this leave request in the system.</p>
-
-    // </div>
-    // </div>
-    // `
-    //             });
-
-    //           }
-
-    //         }
-
-    //         console.log("Leave Email Sent Successfully");
-
-    //       } catch (error) {
-
-    //         console.log("Email sending failed:", error);
-
-    //       }
-
-    //     });
 
   } catch (error) {
 
@@ -3934,9 +3945,7 @@ app.post("/leave/apply", authenticate, async (req, res) => {
     });
 
   }
-
 });
-
 
 
 // ================= MY LEAVES =================
@@ -3990,85 +3999,89 @@ app.get("/leave/staff-leaves", authenticate, async (req, res) => {
 
     res.json(leaves);
 
-    //     try {
-    //       await resend.emails.send({
+    try {
 
-    //         from:"CMS <onboarding@resend.dev>",
-    //         to: staff.email,
+      const mailOptions = {
+        from: `"College Management System" <${process.env.EMAIL_USER}>`,
+        to: staff.email,
 
-    //         subject: "Leave Request Approved – College Management System",
+        subject: "Leave Request Approved – College Management System",
 
-    //         html: `
-    // <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
+        html: `
+<div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
 
-    //   <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
+  <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
 
-    //     <h2 style="color:#198754;text-align:center">
-    //       Leave Request Approved
-    //     </h2>
+    <h2 style="color:#198754;text-align:center">
+      Leave Request Approved
+    </h2>
 
-    //     <hr style="margin:20px 0"/>
+    <hr style="margin:20px 0"/>
 
-    //     <h3>Hello ${staff.uname},</h3>
+    <h3>Hello ${staff.uname},</h3>
 
-    //     <p>
-    //       Your leave request has been successfully submitted through the 
-    //       <b>College Management System</b>.
-    //     </p>
+    <p>
+      Your leave request has been successfully submitted through the 
+      <b>College Management System</b>.
+    </p>
 
-    //     <p>
-    //       As per the system policy, this leave request has been 
-    //       <b>automatically approved</b>.
-    //     </p>
+    <p>
+      As per the system policy, this leave request has been 
+      <b>automatically approved</b>.
+    </p>
 
-    //     <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
+    <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
 
-    //       <h4 style="margin-top:0">Leave Details</h4>
+      <h4 style="margin-top:0">Leave Details</h4>
 
-    //       <p><b>From Date:</b> ${fromDate}</p>
-    //       <p><b>To Date:</b> ${toDate}</p>
-    //       <p><b>Total Days:</b> ${days}</p>
-    //       <p><b>Reason:</b> ${reason}</p>
-    //       <p><b>Status:</b> Approved</p>
+      <p><b>From Date:</b> ${fromDate}</p>
+      <p><b>To Date:</b> ${toDate}</p>
+      <p><b>Total Days:</b> ${days}</p>
+      <p><b>Reason:</b> ${reason}</p>
+      <p><b>Status:</b> Approved</p>
 
-    //     </div>
+    </div>
 
-    //     <p>
-    //       Your leave has been recorded in the system. Please ensure that any
-    //       academic or administrative responsibilities are properly managed
-    //       during your absence.
-    //     </p>
+    <p>
+      Your leave has been recorded in the system. Please ensure that any
+      academic or administrative responsibilities are properly managed
+      during your absence.
+    </p>
 
-    //     <p>
-    //       If you need to modify or cancel your leave request, please contact
-    //       the administration office.
-    //     </p>
+    <p>
+      If you need to modify or cancel your leave request, please contact
+      the administration office.
+    </p>
 
-    //     <br/>
+    <br/>
 
-    //     <p>
-    //       Regards,<br/>
-    //       <b>College Administration</b><br/>
-    //       College Management System
-    //     </p>
+    <p>
+      Regards,<br/>
+      <b>College Administration</b><br/>
+      College Management System
+    </p>
 
-    //     <hr style="margin-top:25px"/>
+    <hr style="margin-top:25px"/>
 
-    //     <p style="font-size:12px;color:#777;text-align:center">
-    //       This is an automated notification from the College Management System.
-    //     </p>
+    <p style="font-size:12px;color:#777;text-align:center">
+      This is an automated notification from the College Management System.
+    </p>
 
-    //   </div>
+  </div>
 
-    // </div>
-    // `
-    //       });
-    //       console.log("Email Sent Success ");
-    //     } catch (error) {
+</div>
+`
+      };
 
-    //       console.log("Email Not Sent " + error);
+      await transporter.sendMail(mailOptions);
 
-    //     }
+      console.log("Email Sent Successfully");
+
+    } catch (error) {
+
+      console.log("Email Not Sent:", error);
+
+    }
 
   } catch (error) {
 
@@ -4332,64 +4345,71 @@ app.post(
         message: `Email sent to ${users.length} users`
       });
 
-      //       try {
-      //         await resend.emails.send({
+      try {
 
-      //           from:"CMS <onboarding@resend.dev>",
+        const mailOptions = {
 
-      //           bcc: emails,
+          from: `"College Management System" <${process.env.EMAIL_USER}>`,
 
-      //           subject: subject,
+          bcc: emails,   // send to multiple users
 
-      //           html: `
-      // <div style="font-family: Arial, Helvetica, sans-serif; background:#f4f6f9; padding:20px">
+          subject: subject,
 
-      //   <div style="max-width:700px;margin:auto;background:white;padding:30px;border-radius:8px">
+          html: `
+<div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
 
-      //     <h2 style="color:#0d6efd;text-align:center;">
-      //       📢 Official College Announcement
-      //     </h2>
+  <div style="max-width:700px;margin:auto;background:white;padding:30px;border-radius:8px">
 
-      //     <p style="font-size:14px;color:#666">
-      //       <b>Subject:</b> ${subject}
-      //     </p>
+    <h2 style="color:#0d6efd;text-align:center;">
+      📢 Official College Announcement
+    </h2>
 
-      //     <hr style="margin:20px 0"/>
+    <p style="font-size:14px;color:#666">
+      <b>Subject:</b> ${subject}
+    </p>
 
-      //     <h1 style="color:#333;">
-      //       ${heading || subject}
-      //     </h1>
+    <hr style="margin:20px 0"/>
 
-      //     <p style="font-size:16px;color:#555;line-height:1.6;">
-      //       ${message}
-      //     </p>
+    <h1 style="color:#333;">
+      ${heading || subject}
+    </h1>
 
-      //     ${req.files?.image ? `
-      //       <div style="text-align:center;margin-top:20px">
-      //         <img src="${imageUrl}" 
-      //              style="max-width:100%;border-radius:6px"/>
-      //       </div>
-      //     ` : ""}
+    <p style="font-size:16px;color:#555;line-height:1.6;">
+      ${message}
+    </p>
 
-      //     <br/>
+    ${req.files?.image ? `
+      <div style="text-align:center;margin-top:20px">
+        <img src="${imageUrl}" 
+             style="max-width:100%;border-radius:6px"/>
+      </div>
+    ` : ""}
 
-      //     <hr style="margin:20px 0"/>
+    <br/>
 
-      //     <p style="font-size:15px">
-      //       Regards,<br/>
-      //       <b>Administration Office</b><br/>
-      //       Sharma's College
-      //     </p>
+    <hr style="margin:20px 0"/>
 
-      //   </div>
+    <p style="font-size:15px">
+      Regards,<br/>
+      <b>Administration Office</b><br/>
+      Sharma's College
+    </p>
 
-      // </div>
-      // `
-      //         });
-      //         console.log("Admin Email Sent success !");
-      //       } catch (error) {
-      //         console.log("Email not Sent " + error);
-      //       }
+  </div>
+
+</div>
+`
+        };
+
+        await transporter.sendMail(mailOptions);
+
+        console.log("Admin Email Sent Successfully!");
+
+      } catch (error) {
+
+        console.log("Email Not Sent:", error);
+
+      }
 
     } catch (error) {
 
@@ -4455,13 +4475,17 @@ app.post("/admin/generate-payslip", authenticate, async (req, res) => {
       deductions
     } = req.body;
 
-    // prevent duplicate payslip
     const existing = await Payslip.findOne({
       staffId,
       month,
       year
     });
 
+    if (existing) {
+      return res.status(400).json({
+        message: "Payslip already generated for this month"
+      });
+    }
 
     const netSalary =
       Number(basicSalary) +
@@ -4470,14 +4494,7 @@ app.post("/admin/generate-payslip", authenticate, async (req, res) => {
       Number(bonus) -
       Number(deductions);
 
-    if (existing) {
-      return res.status(400).json({
-        message: "Payslip already generated for this month"
-      });
-    }
-
     const payslip = new Payslip({
-
       staffId,
       staffName,
       email,
@@ -4490,14 +4507,93 @@ app.post("/admin/generate-payslip", authenticate, async (req, res) => {
       deductions,
       netSalary,
       generatedBy: req.user.id
-
     });
 
     await payslip.save();
 
+    // ================= EMAIL =================
+
+    try {
+
+      const mailOptions = {
+
+        from: `"College Management System" <${process.env.EMAIL_USER}>`,
+        to: email,
+
+        subject: `Payslip Generated - ${month} ${year}`,
+
+        html: `
+<div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
+
+<div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
+
+<h2 style="color:#0d6efd;text-align:center">
+Staff Payslip Generated
+</h2>
+
+<hr/>
+
+<h3>Hello ${staffName},</h3>
+
+<p>
+Your payslip for <b>${month} ${year}</b> has been generated successfully in the 
+<b>College Management System</b>.
+</p>
+
+<div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
+
+<h4>Salary Details</h4>
+
+<p><b>Basic Salary:</b> ₹${basicSalary}</p>
+<p><b>HRA:</b> ₹${hra}</p>
+<p><b>DA:</b> ₹${da}</p>
+<p><b>Bonus:</b> ₹${bonus}</p>
+<p><b>Deductions:</b> ₹${deductions}</p>
+
+<hr/>
+
+<p style="font-size:18px;color:#198754">
+<b>Net Salary: ₹${netSalary}</b>
+</p>
+
+</div>
+
+<p>
+You can log in to the College Management System dashboard to download or view your payslip.
+</p>
+
+<br/>
+
+<p>
+Regards,<br/>
+<b>College Administration</b><br/>
+College Management System
+</p>
+
+<hr/>
+
+<p style="font-size:12px;color:#777;text-align:center">
+This is an automated notification. Please do not reply to this email.
+</p>
+
+</div>
+</div>
+`
+      };
+
+      await transporter.sendMail(mailOptions);
+
+      console.log("Payslip email sent");
+
+    } catch (mailError) {
+
+      console.log("Payslip email failed:", mailError);
+
+    }
+
     res.json({
       success: true,
-      message: "Payslip generated",
+      message: "Payslip generated and email sent",
       payslip
     });
 
