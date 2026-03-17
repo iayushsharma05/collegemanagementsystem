@@ -20,6 +20,9 @@ import AdminSendMail from "./AdminSendEmail";
 
 import AdminGeneratePayslip from "./GeneratePaySlip";
 
+
+import { ToastContainer } from "react-toastify";
+
 const AdminDashboard = () => {
 
   const [activeComponent, setActiveComponent] = useState(null);
@@ -400,6 +403,8 @@ const AdminDashboard = () => {
 
   return (
     <>
+                <ToastContainer position="top-center" />
+
       <h1 className="text-center my-4">Admin Dashboard</h1>
       <Navbar />
 

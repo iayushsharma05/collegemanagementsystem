@@ -33,9 +33,9 @@ const App = () => {
     if (theme) {
       document.body.className = theme;
     }
-    else{
+    else {
       document.body.classList.add("blue");
-    localStorage.setItem("theme","blue");
+      localStorage.setItem("theme", "blue");
     }
 
   }, []);
@@ -57,7 +57,7 @@ const App = () => {
 
         <Route path="/staffsignup" element={<StaffSignup />} />
         <Route path="/stafflist" element={<StaffList />} />
-        
+
         <Route path="/unauthorized" element={<Unauthorized />} />
 
         <Route path="/logoutmessage" element={<LogoutMessage />} />
@@ -65,7 +65,7 @@ const App = () => {
         <Route
           path="/dashboard"
           element={
-            <ProtectedRoute role="student">
+            <ProtectedRoute roles={["student"]}>
               <Dashboard />
             </ProtectedRoute>
           }
@@ -74,7 +74,7 @@ const App = () => {
         <Route
           path="/staffdashboard"
           element={
-            <ProtectedRoute role="staff">
+            <ProtectedRoute roles={["staff"]}>
               <StaffDashboard />
             </ProtectedRoute>
           }
@@ -83,12 +83,11 @@ const App = () => {
         <Route
           path="/admin"
           element={
-            <ProtectedRoute role="admin">
+            <ProtectedRoute roles={["admin"]}>
               <AdminDashboard />
             </ProtectedRoute>
           }
         />
-
       </Routes>
 
     </BrowserRouter>

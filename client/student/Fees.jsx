@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import api from "../src/api/axiosConfig";
-import { toast, ToastContainer } from "react-toastify";
+import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
 const Fees = () => {
@@ -11,19 +11,21 @@ const Fees = () => {
   const [payLoading, setPayLoading] = useState(null);
   const [scriptLoaded, setScriptLoaded] = useState(false);
 
-  const [showSuccess, setShowSuccess] = useState(false);
-  const [showFail, setShowFail] = useState(false);
+  const [paymentStatus, setPaymentStatus] = useState(null);
   const [paidFeeId, setPaidFeeId] = useState(null);
-
 
   useEffect(() => {
 
     if (!window.Cashfree) {
+
       const script = document.createElement("script");
       script.src = "https://sdk.cashfree.com/js/v3/cashfree.js";
       script.async = true;
+
       script.onload = () => setScriptLoaded(true);
+
       document.body.appendChild(script);
+
     } else {
       setScriptLoaded(true);
     }
@@ -38,17 +40,16 @@ const Fees = () => {
 
       setLoading(true);
 
-      const res = await api.get(
-        `/student/my-fees`,
-        { withCredentials: true }
-      );
+      const res = await api.get("/student/my-fees", {
+        withCredentials: true
+      });
 
       setFees(res.data.fees || []);
       setCourse(res.data.course || "");
 
-    } catch {
+    } catch (error) {
 
-      toast.error("Failed to load fees");
+      toast.error("Unable to load fees"+error);
 
     } finally {
 
@@ -58,141 +59,93 @@ const Fees = () => {
 
   };
 
-  // ================= PAYMENT =================
-const handlePayment = async (fee) => {
+  const handlePayment = async (fee) => {
 
-  try{
+    try {
 
-    setPayLoading(fee._id)
-
-    const {data} = await api.post(
-      "/payment/create-order",
-      {feeId:fee._id}
-    )
-
-    const cashfree = new window.Cashfree({
-      mode:"sandbox"
-    })
-
-    await cashfree.checkout({
-      paymentSessionId:data.paymentSessionId,
-      redirectTarget:"_modal"
-    })
-
-    await new Promise(r=>setTimeout(r,2000))
-
-    const verify = await api.post(
-      "/payment/verify",
-      {
-        orderId:data.orderId,
-        feeId:fee._id
+      if (!scriptLoaded) {
+        toast.warning("Payment system loading...");
+        return;
       }
-    )
 
-    if(verify.data.success){
+      setPayLoading(fee._id);
 
-      setPaidFeeId(fee._id)
-      setShowSuccess(true)
+      const { data } = await api.post("/payment/create-order", {
+        feeId: fee._id
+      });
 
-      fetchFees()
+      const cashfree = window.Cashfree({
+        mode: "sandbox"
+      });
 
-    }else{
+      const result = await cashfree.checkout({
+        paymentSessionId: data.paymentSessionId,
+        redirectTarget: "_modal"
+      });
 
-      setShowFail(true)
+      if (result.error) {
+        setPaymentStatus("failed");
+        return;
+      }
+
+      await new Promise(r => setTimeout(r, 2000));
+
+      const verify = await api.post("/payment/verify", {
+        orderId: data.orderId,
+        feeId: fee._id
+      });
+
+      if (verify.data.success) {
+
+        setPaymentStatus("success");
+        setPaidFeeId(fee._id);
+
+        toast.success("Payment Successful!");
+
+        fetchFees();
+
+      } else {
+
+        setPaymentStatus("failed");
+
+      }
+
+    } catch (err) {
+
+      setPaymentStatus("failed"+err);
+
+    } finally {
+
+      setPayLoading(null);
 
     }
 
-  }catch(err){
-
-    console.log(err)
-
-    setShowFail(true)
-
-  }finally{
-
-    setPayLoading(null)
-
-  }
-
-}
+  };
 
   const downloadReceipt = (feeId) => {
-    window.open(`${import.meta.env.VITE_API_URL}/payment/receipt/${feeId}`, "_blank");
-  };
 
-  const goBack = () => {
-    setShowSuccess(false);
-    setShowFail(false);
-  };
-
-  /* ---------------- SUCCESS SCREEN ---------------- */
-
-  if (showSuccess) {
-
-    return (
-
-      <div className="payment-screen">
-
-        <div className="payment-card success">
-
-          <div className="checkmark">✓</div>
-
-          <h2>Payment Successful</h2>
-          <p>Your payment was completed successfully.</p>
-
-          <div className="mt-4">
-
-            <button
-              className="btn btn-success me-3"
-              onClick={() => downloadReceipt(paidFeeId)}
-            >
-              Download Receipt
-            </button>
-
-            <button
-              className="btn btn-outline-dark"
-              onClick={goBack}
-            >
-              Go Back
-            </button>
-
-          </div>
-
-        </div>
-
-        <style>{successStyles}</style>
-
-      </div>
-
+    window.open(
+      `${import.meta.env.VITE_API_URL}/payment/receipt/${feeId}`,
+      "_blank"
     );
 
-  }
+  };
 
-  /* ---------------- FAIL SCREEN ---------------- */
+  const closeStatus = () => {
 
-  if (showFail) {
+    setPaymentStatus(null);
+    setPaidFeeId(null);
+
+  };
+
+  if (loading) {
 
     return (
 
-      <div className="payment-screen">
+      <div className="d-flex flex-column justify-content-center align-items-center vh-75">
 
-        <div className="payment-card fail">
-
-          <div className="crossmark">✕</div>
-
-          <h2>Payment Failed</h2>
-          <p>Please try again.</p>
-
-          <button
-            className="btn btn-dark mt-3"
-            onClick={goBack}
-          >
-            Go Back
-          </button>
-
-        </div>
-
-        <style>{successStyles}</style>
+        <div className="spinner-border text-primary"></div>
+        <p className="mt-3">Loading Fees...</p>
 
       </div>
 
@@ -202,86 +155,65 @@ const handlePayment = async (fee) => {
 
   return (
 
-    <div className="min-vh-100 py-4">
+    <div className="container py-4">
 
       <ToastContainer position="top-center" />
 
-      <div className="container">
+      <div className="mb-4">
 
-        <div className="mb-5">
+        <h3 className="fw-bold">My Fees</h3>
+        <p className="text-muted">{course} • Payment Timeline</p>
 
-          <h2 className="fw-bold">My Fees</h2>
-          <p className="text-bold">
-            {course} • Payment Timeline
-          </p>
+      </div>
+
+      {fees.length === 0 ? (
+
+        <div className="card shadow-sm text-center p-4">
+
+          <h5 className="text-success">All dues cleared 🎉</h5>
+          <p className="text-muted mb-0">No pending fees right now.</p>
 
         </div>
 
-        {loading ? (
+      ) : (
 
-          <div className="text-center py-5">
-            <div className="spinner-border text-primary"></div>
-          </div>
+        <div className="row g-4">
 
-        ) : fees.length === 0 ? (
+          {fees.map((fee) => (
 
-          <div className="text-center py-5">
+            <div className="col-md-6 col-lg-4" key={fee._id}>
 
-            <h3 className="text-success fw-bold">
-              ✅ All Dues are clear Right Now
-            </h3>
+              <div className="card shadow-sm h-100">
 
-            <p className="text-bold mt-2">
-              No pending fees available.
-            </p>
+                <div className="card-body">
 
-          </div>
+                  <div className="d-flex justify-content-between mb-3">
 
-        ) : (
-
-          <div className="timeline">
-
-            {fees.map((fee) => (
-
-              <div key={fee._id} className="timeline-item">
-
-                <div className={`timeline-dot ${fee.status === "Paid"
-                  ? "bg-success"
-                  : fee.status === "Partial"
-                    ? "bg-warning"
-                    : "bg-danger"
-                  }`} />
-
-                <div className="timeline-card shadow-sm">
-
-                  <div className="d-flex justify-content-between mb-2">
-
-                    {/* TITLE */}
-
-                    <h5 className="fw-bold mb-0">
+                    <h6 className="fw-bold mb-0">
 
                       {fee.type === "attendance"
-                        ? "⚠ Attendance Fine"
+                        ? "Attendance Fine"
                         : `Semester ${fee.semester}`}
 
-                    </h5>
+                    </h6>
 
-                    <span className={`badge ${fee.status === "Paid"
-                      ? "bg-success"
-                      : fee.status === "Partial"
-                        ? "bg-warning text-dark"
-                        : "bg-danger"
-                      }`}>
+                    <span className={`badge ${
+                      fee.status === "Paid"
+                        ? "bg-success"
+                        : fee.status === "Pending"
+                        ? "bg-danger"
+                        : "bg-warning text-dark"
+                    }`}>
+
                       {fee.status}
+
                     </span>
 
                   </div>
 
-                  {/* SHOW REASON */}
-
                   {fee.type === "attendance" && (
 
-                    <div className="mb-2 text-danger small">
+                    <div className="alert alert-danger py-1 small">
 
                       Low attendance detected. Fine applied.
 
@@ -289,21 +221,25 @@ const handlePayment = async (fee) => {
 
                   )}
 
-                  <div className="row mb-3">
+                  <div className="mb-3 small">
 
-                    <div className="col">
-                      <small className="text-bold">Total</small>
-                      <div className="fw-bold">₹{fee.totalFee}</div>
+                    <div className="d-flex justify-content-between">
+                      <span>Total</span>
+                      <strong>₹{fee.totalFee}</strong>
                     </div>
 
-                    <div className="col">
-                      <small className="text-bold">Paid</small>
-                      <div className="fw-bold text-success">₹{fee.paidAmount}</div>
+                    <div className="d-flex justify-content-between">
+                      <span>Paid</span>
+                      <strong className="text-success">
+                        ₹{fee.paidAmount}
+                      </strong>
                     </div>
 
-                    <div className="col">
-                      <small className="text-bold">Due</small>
-                      <div className="fw-bold text-danger">₹{fee.dueAmount}</div>
+                    <div className="d-flex justify-content-between">
+                      <span>Due</span>
+                      <strong className="text-danger">
+                        ₹{fee.dueAmount}
+                      </strong>
                     </div>
 
                   </div>
@@ -311,7 +247,7 @@ const handlePayment = async (fee) => {
                   {fee.status === "Paid" ? (
 
                     <button
-                      className="btn btn-outline-success"
+                      className="btn btn-success w-100"
                       onClick={() => downloadReceipt(fee._id)}
                     >
                       Download Receipt
@@ -320,13 +256,15 @@ const handlePayment = async (fee) => {
                   ) : (
 
                     <button
-                      className="btn btn-primary"
+                      className="btn btn-primary w-100"
                       disabled={payLoading === fee._id}
                       onClick={() => handlePayment(fee)}
                     >
+
                       {payLoading === fee._id
                         ? "Processing..."
                         : `Pay ₹${fee.dueAmount}`}
+
                     </button>
 
                   )}
@@ -335,98 +273,87 @@ const handlePayment = async (fee) => {
 
               </div>
 
-            ))}
+            </div>
+
+          ))}
+
+        </div>
+
+      )}
+
+      {paymentStatus && (
+
+        <div className="modal show fade d-block">
+
+          <div className="modal-dialog modal-dialog-centered">
+
+            <div className="modal-content text-center p-4">
+
+              {paymentStatus === "success" ? (
+
+                <>
+
+                  <h3 className="text-success">✓</h3>
+                  <h5 className="mt-2">Payment Successful</h5>
+
+                  <p className="text-muted">
+                    Your payment has been completed.
+                  </p>
+
+                  <div className="d-flex gap-2 justify-content-center">
+
+                    <button
+                      className="btn btn-success"
+                      onClick={() => downloadReceipt(paidFeeId)}
+                    >
+                      Download Receipt
+                    </button>
+
+                    <button
+                      className="btn btn-outline-dark"
+                      onClick={closeStatus}
+                    >
+                      Close
+                    </button>
+
+                  </div>
+
+                </>
+
+              ) : (
+
+                <>
+
+                  <h3 className="text-danger">✕</h3>
+                  <h5 className="mt-2">Payment Failed</h5>
+
+                  <p className="text-muted">
+                    Please try again.
+                  </p>
+
+                  <button
+                    className="btn btn-dark"
+                    onClick={closeStatus}
+                  >
+                    Close
+                  </button>
+
+                </>
+
+              )}
+
+            </div>
 
           </div>
 
-        )}
+        </div>
 
-      </div>
-
-      <style>{timelineStyles}</style>
+      )}
 
     </div>
 
   );
 
 };
-
-/* ---------- STYLES ---------- */
-
-const successStyles = `
-.payment-screen{
-  min-height:100vh;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  background:#f5f7fb;
-}
-
-.payment-card{
-  background:white;
-  padding:40px;
-  border-radius:16px;
-  text-align:center;
-  box-shadow:0 10px 30px rgba(0,0,0,0.1);
-  animation:pop 0.5s ease;
-}
-
-.checkmark{
-  font-size:70px;
-  color:#28a745;
-}
-
-.crossmark{
-  font-size:70px;
-  color:#dc3545;
-}
-
-@keyframes pop{
-  0%{transform:translateY(40px);opacity:0}
-  100%{transform:translateY(0);opacity:1}
-}
-`;
-
-const timelineStyles = `
-.timeline {
-  position: relative;
-  margin-left: 20px;
-}
-
-.timeline::before {
-  content: "";
-  position: absolute;
-  left: 8px;
-  top: 0;
-  bottom: 0;
-  width: 3px;
-}
-
-.timeline-item {
-  position: relative;
-  margin-bottom: 30px;
-  padding-left: 30px;
-}
-
-.timeline-dot {
-  position: absolute;
-  left: 0;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  top: 6px;
-}
-
-.timeline-card {
-  border-radius: 14px;
-  padding: 18px;
-}
-
-@media (max-width:768px){
-.timeline::before{display:none}
-.timeline-item{padding-left:0}
-.timeline-dot{display:none}
-}
-`;
 
 export default Fees;

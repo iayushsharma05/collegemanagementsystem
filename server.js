@@ -36,6 +36,12 @@ app.use(cors({
 }));
 
 
+// Detect environment and set frontend URL
+const FRONTEND_URL = process.env.NODE_ENV === "production" ? "https://ayushprojectcollege.vercel.app" : "http://localhost:5173";
+
+
+
+
 
 require("dotenv").config();
 
@@ -59,31 +65,36 @@ const storage = new CloudinaryStorage({
   params: async (req, file) => {
 
     let folder = "general";
+    let resource_type = "image";
 
     if (file.fieldname === "documents") {
       folder = "uploads/documents";
+      resource_type = "raw";
     }
 
     else if (file.fieldname === "photo") {
       folder = "uploads/photos";
+      resource_type = "image";
     }
 
     else if (file.fieldname === "image") {
       folder = "uploads/announcements/images";
+      resource_type = "image";
     }
 
     else if (file.fieldname === "pdf") {
       folder = "uploads/announcements/pdfs";
+      resource_type = "raw"; // ⭐ IMPORTANT
     }
 
     return {
       folder: folder,
-      public_id: Date.now() + "-" + Math.round(Math.random() * 1E9),
-      resource_type: "auto"
+      resource_type: resource_type,
+      public_id: Date.now() + "-" + Math.round(Math.random() * 1e9)
     };
+
   }
 });
-
 const upload = multer({ storage });
 
 
@@ -91,7 +102,7 @@ const upload = multer({ storage });
 const transporter = nodemailer.createTransport({
   service: "gmail",
   auth: {
-    user: process.env.EMAIL_USER,
+    user: process.env.EMAIL_SER,
     pass: process.env.EMAIL_PASS
   }
 });
@@ -1105,7 +1116,7 @@ app.put("/admin/approve-user/:id", async (req, res) => {
     /////////EMAILS//////////////
 
     const mailOptions = {
-      from: "CMS <onboarding@resend.dev>",
+      from: `"College Management System" <${process.env.EMAIL_USER}>`,
       to: user.email,
 
       subject: "Your Account Has Been Approved – College Management System",
@@ -1207,7 +1218,7 @@ app.put("/admin/reject-user/:id", async (req, res) => {
 
     // EMAIL TO USER
     const mailOptions = {
-      from: "CMS <onboarding@resend.dev>",
+      from: `"College Management System" <${process.env.EMAIL_USER}>`,
       to: user.email,
       subject: "Account Registration Update – Request Not Approved",
 
@@ -2594,39 +2605,30 @@ app.get("/student/my-fees", authenticate, async (req, res) => {
 });
 
 
-////////////////CREATE FEES/////////////////////
+//////////////// CREATE ORDER //////////////////
 app.post("/payment/create-order", authenticate, async (req, res) => {
 
   try {
 
-    const { feeId } = req.body
+    const { feeId } = req.body;
 
-    const student = await Userauth.findById(req.user.id)
-
+    const student = await Userauth.findById(req.user.id);
     if (!student) {
-      return res.status(404).json({
-        message: "Student not found"
-      })
+      return res.status(404).json({ message: "Student not found" });
     }
 
-    const fee = await StudentFee.findById(feeId)
-
+    const fee = await StudentFee.findById(feeId);
     if (!fee) {
-      return res.status(404).json({
-        message: "Fee not found"
-      })
+      return res.status(404).json({ message: "Fee not found" });
     }
 
     if (fee.status === "Paid") {
-      return res.status(400).json({
-        message: "Fee already paid"
-      })
+      return res.status(400).json({ message: "Fee already paid" });
     }
 
-    const orderId = `order_${Date.now()}`
+    const orderId = `order_${Date.now()}`;
 
     const orderRequest = {
-
       order_id: orderId,
       order_amount: Number(fee.dueAmount),
       order_currency: "INR",
@@ -2639,132 +2641,167 @@ app.post("/payment/create-order", authenticate, async (req, res) => {
       },
 
       order_meta: {
-        return_url: `${process.env.FRONTEND_URL || process.env.VITE_API_URL}/payment-success?order_id=${orderId}`
+        return_url: `${FRONTEND_URL}/payment-success?order_id=${orderId}`
       }
+    };
 
-    }
-
-    const response = await cashfree.PGCreateOrder(orderRequest)
+    const response = await cashfree.PGCreateOrder(orderRequest);
 
     res.json({
+      success: true,
       paymentSessionId: response.data.payment_session_id,
       orderId,
       feeId
-    })
+    });
 
   } catch (err) {
 
-    console.log(err)
+    console.log("Create Order Error:", err.response?.data || err);
 
     res.status(500).json({
+      success: false,
       message: "Order creation failed"
-    })
+    });
 
   }
 
-})
+});
 
+//////////////// VERIFY PAYMENT //////////////////
+//////////////// VERIFY PAYMENT //////////////////
 app.post("/payment/verify", authenticate, async (req, res) => {
 
   try {
 
-    const { orderId, feeId } = req.body
+    const { orderId, feeId } = req.body;
 
-    const response = await cashfree.PGFetchOrder(orderId)
+    const response = await cashfree.PGOrderFetchPayments(orderId);
 
-    if (response.data.order_status !== "PAID") {
+    const payments = response.data;
 
-      return res.status(400).json({
-        message: "Payment not completed"
-      })
-
+    if (!payments || payments.length === 0) {
+      return res.json({
+        success: false,
+        message: "No payment found"
+      });
     }
 
-    const fee = await StudentFee.findById(feeId)
+    const successfulPayment = payments.find(
+      p => p.payment_status === "SUCCESS"
+    );
+
+    if (!successfulPayment) {
+      return res.json({
+        success: false,
+        message: "Payment not successful"
+      });
+    }
+
+    const fee = await StudentFee.findById(feeId).populate("studentId");
 
     if (!fee) {
-
       return res.status(404).json({
         message: "Fee not found"
-      })
-
+      });
     }
 
-    fee.paidAmount = fee.totalFee
-    fee.dueAmount = 0
-    fee.status = "Paid"
+    fee.paidAmount = fee.totalFee;
+    fee.dueAmount = 0;
+    fee.status = "Paid";
 
-    await fee.save()
+    await fee.save();
+
+    const student = fee.studentId;
+
+    ////////////////// SEND EMAIL //////////////////
+
+    const mailOptions = {
+
+      from: `"College Management System" <${process.env.EMAIL_USER}>`,
+      to: student.email,
+      subject: "Fee Payment Successful - Receipt",
+
+      html: `
+      <div style="font-family:Arial;padding:30px;background:#f4f6f9">
+
+        <div style="max-width:600px;margin:auto;background:white;padding:30px;border-radius:10px">
+
+          <h2 style="color:#28a745">Payment Successful </h2>
+
+          <p>Hello <strong>${student.uname}</strong>,</p>
+
+          <p>Your fee payment has been successfully processed.</p>
+
+          <table style="width:100%;margin-top:20px;border-collapse:collapse">
+
+            <tr>
+              <td style="padding:8px;border-bottom:1px solid #eee"><strong>Order ID</strong></td>
+              <td style="padding:8px;border-bottom:1px solid #eee">${orderId}</td>
+            </tr>
+
+            <tr>
+              <td style="padding:8px;border-bottom:1px solid #eee"><strong>Course</strong></td>
+              <td style="padding:8px;border-bottom:1px solid #eee">${fee.course}</td>
+            </tr>
+
+            <tr>
+              <td style="padding:8px;border-bottom:1px solid #eee"><strong>Semester</strong></td>
+              <td style="padding:8px;border-bottom:1px solid #eee">${fee.semester}</td>
+            </tr>
+
+            <tr>
+              <td style="padding:8px;border-bottom:1px solid #eee"><strong>Amount Paid</strong></td>
+              <td style="padding:8px;border-bottom:1px solid #eee">₹${fee.totalFee}</td>
+            </tr>
+
+            <tr>
+              <td style="padding:8px"><strong>Status</strong></td>
+              <td style="padding:8px;color:#28a745"><strong>PAID</strong></td>
+            </tr>
+
+          </table>
+
+          <p style="margin-top:20px">
+            Your receipt is now available in your student portal.
+          </p>
+
+          <a href="${process.env.FRONTEND_URL}/fees"
+             style="display:inline-block;margin-top:15px;padding:10px 20px;background:#007bff;color:white;text-decoration:none;border-radius:5px">
+             View Receipt
+          </a>
+
+          <hr style="margin-top:30px">
+
+          <p style="font-size:12px;color:#777">
+            This is an automated message from the College Fee Portal.
+          </p>
+
+        </div>
+
+      </div>
+      `
+    };
+
+    transporter.sendMail(mailOptions)
+      .then(() => console.log("Logout email sent"))
+      .catch(err => console.log("Mail error:", err));
 
     res.json({
       success: true
-    })
+    });
 
   } catch (err) {
 
-    console.log(err)
+    console.log("Verify Error:", err);
 
     res.status(500).json({
+      success: false,
       message: "Verification failed"
-    })
+    });
 
   }
 
-})
-
-
-app.get("/payment/receipt/:feeId", async (req, res) => {
-
-  try {
-
-    const fee = await StudentFee
-      .findById(req.params.feeId)
-      .populate("studentId")
-
-    if (!fee) {
-      return res.status(404).json({
-        message: "Fee not found"
-      })
-    }
-
-    const doc = new PDFDocument()
-
-    res.setHeader("Content-Type", "application/pdf")
-
-    res.setHeader(
-      "Content-Disposition",
-      `attachment; filename=receipt-${fee._id}.pdf`
-    )
-
-    doc.pipe(res)
-
-    doc.fontSize(20).text("Fee Receipt", { align: "center" })
-
-    doc.moveDown()
-
-    doc.text(`Student : ${fee.studentId.uname}`)
-    doc.text(`Course : ${fee.course}`)
-    doc.text(`Semester : ${fee.semester}`)
-
-    doc.moveDown()
-
-    doc.text(`Total Fee : ₹${fee.totalFee}`)
-    doc.text(`Paid : ₹${fee.paidAmount}`)
-    doc.text(`Status : ${fee.status}`)
-
-    doc.end()
-
-  } catch (err) {
-
-    res.status(500).json({
-      message: "Receipt error"
-    })
-
-  }
-
-})
-
-
+});
 
 
 
@@ -2773,21 +2810,24 @@ app.get("/payment/receipt/:feeId", async (req, res) => {
 const PDFDocument = require("pdfkit");
 const GeneratedFee = require("./server/models/StudentFee"); // adjust path
 
-
 app.get("/payment/receipt/:feeId", async (req, res) => {
   try {
 
     const { feeId } = req.params;
     const { download } = req.query;
 
-    const fee = await GeneratedFee.findById(feeId)
-      .populate("studentId");
+    const fee = await GeneratedFee.findById(feeId).populate("studentId");
 
     if (!fee) {
       return res.status(404).json({ message: "Fee not found" });
     }
 
-    const doc = new PDFDocument({ margin: 50 });
+    const doc = new PDFDocument({
+      size: "A4",
+      margin: 50
+    });
+
+    /* ---------- DOWNLOAD OR VIEW ---------- */
 
     if (download === "true") {
       res.setHeader(
@@ -2795,113 +2835,151 @@ app.get("/payment/receipt/:feeId", async (req, res) => {
         `attachment; filename=receipt-${fee.studentId.rno}.pdf`
       );
     } else {
-      // Otherwise open in browser
-      res.setHeader(
-        "Content-Disposition",
-        "inline"
-      );
+      res.setHeader("Content-Disposition", "inline");
     }
 
     res.setHeader("Content-Type", "application/pdf");
 
     doc.pipe(res);
 
-    /* ================= HEADER ================= */
+    /* ---------- HEADER ---------- */
 
     doc
       .fontSize(22)
-      .fillColor("red")
-      .text("Sharma's COLLEGE OF MANAGEMENT", { align: "center" });
+      .fillColor("#b91c1c")
+      .text("SHARMA'S COLLEGE OF MANAGEMENT", {
+        align: "center"
+      });
 
     doc
-      .fontSize(12)
-      .fillColor("black")
-      .text("Affiliated to Sharma's University", { align: "center" });
+      .fontSize(11)
+      .fillColor("gray")
+      .text("Affiliated to Sharma's University", {
+        align: "center"
+      });
 
     doc.moveDown(0.5);
 
     doc
-      .fontSize(14)
-      .fillColor("#0000000000")
+      .strokeColor("#999")
+      .lineWidth(1)
+      .moveTo(50, doc.y)
+      .lineTo(550, doc.y)
+      .stroke();
+
+    doc.moveDown();
+
+    doc
+      .fontSize(16)
+      .fillColor("black")
       .text("FEE PAYMENT RECEIPT", { align: "center" });
 
     doc.moveDown(2);
 
-    /* ================= RECEIPT DETAILS ================= */
+    /* ---------- RECEIPT DETAILS ---------- */
 
     const receiptNo = `RCPT-${Date.now()}`;
     const paymentDate = new Date().toLocaleString();
 
     doc
       .fontSize(12)
-      .text(`Receipt No: ${receiptNo}`)
-      .text(`Transaction ID: ${fee._id}`)
-      .text(`Payment Date: ${paymentDate}`);
+      .fillColor("black")
+      .text(`Receipt No : ${receiptNo}`)
+      .text(`Transaction ID : ${fee._id}`)
+      .text(`Payment Date : ${paymentDate}`);
 
     doc.moveDown(1.5);
 
-    /* ================= STUDENT DETAILS ================= */
+    /* ---------- STUDENT DETAILS ---------- */
 
     doc
       .fontSize(14)
-      .fillColor("#0051ff")
-      .text("Student Details", { underline: true });
+      .fillColor("#1d4ed8")
+      .text("Student Information");
 
     doc.moveDown(0.5);
+
+    const startY = doc.y;
+
+    doc
+      .rect(50, startY - 5, 500, 110)
+      .stroke("#ccc");
 
     doc
       .fontSize(12)
       .fillColor("black")
-      .text(`Name: ${fee.studentId.uname}`)
-      .text(`Roll No: ${fee.studentId.rno}`)
-      .text(`Email: ${fee.studentId.email}`)
-      .text(`Course: ${fee.course}`)
-      .text(`Semester: ${fee.semester}`)
-      .text(`Fess Paid For :${fee.description}`);
+      .text(`Name : ${fee.studentId.uname}`, 60, startY)
+      .text(`Roll No : ${fee.studentId.rno}`)
+      .text(`Email : ${fee.studentId.email}`)
+      .text(`Course : ${fee.course}`)
+      .text(`Semester : ${fee.semester}`)
+      .text(`Fees Paid For : ${fee.description}`);
 
+    doc.moveDown(3);
 
-    doc.moveDown(2);
-
-    /* ================= PAYMENT TABLE ================= */
+    /* ---------- PAYMENT TABLE ---------- */
 
     const tableTop = doc.y;
 
     doc
-      .fontSize(12)
-      .text("Description", 50, tableTop)
-      .text("Total", 250, tableTop)
-      .text("Paid", 330, tableTop)
-      .text("Due", 400, tableTop);
-
-    doc.moveDown(0.5);
-
-    const rowY = doc.y;
-
-    doc
-      .text(`Semester ${fee.semester} Fees`, 50, rowY)
-      .text(`₹${fee.totalFee}`, 250, rowY)
-      .text(`₹${fee.paidAmount}`, 330, rowY)
-      .text(`₹${fee.dueAmount}`, 400, rowY);
-
-    doc.moveDown(2);
-
-    /* ================= STATUS ================= */
-
-    doc
-      .fontSize(15)
-      .fillColor(fee.status === "Paid" ? "green" : "red")
-      .text(`Payment Status: ${fee.status}`, { align: "center" });
-
-    doc.moveDown(2);
-
-    /* ================= FOOTER ================= */
+      .rect(50, tableTop, 500, 25)
+      .fillAndStroke("#f3f4f6", "#ccc");
 
     doc
       .fillColor("black")
       .fontSize(12)
-      .text("Authorized Signature", 400, doc.y);
+      .text("Description", 60, tableTop + 7)
+      .text("Total", 300, tableTop + 7)
+      .text("Paid", 380, tableTop + 7)
+      .text("Due", 460, tableTop + 7);
+
+    const rowTop = tableTop + 25;
+
+    doc
+      .rect(50, rowTop, 500, 25)
+      .stroke("#ccc");
+
+    const total = Number(fee.totalFee).toLocaleString("en-IN");
+    const paid = Number(fee.paidAmount).toLocaleString("en-IN");
+    const due = Number(fee.dueAmount).toLocaleString("en-IN");
+
+    doc
+      .fontSize(12)
+      .fillColor("black")
+      .text(`Semester ${fee.semester} Fees`, 60, rowTop + 7)
+      .text(`₹ ${total}`, 300, rowTop + 7)
+      .text(`₹ ${paid}`, 380, rowTop + 7)
+      .text(`₹ ${due}`, 460, rowTop + 7);
+
+    doc.moveDown(3);
+
+    /* ---------- PAYMENT STATUS ---------- */
+
+    doc
+      .fontSize(14)
+      .fillColor(fee.status === "Paid" ? "green" : "red")
+      .text(`Payment Status : ${fee.status}`, {
+        align: "center"
+      });
+
+    doc.moveDown(2);
+
+    /* ---------- SIGNATURE ---------- */
+
+    doc
+      .strokeColor("#999")
+      .moveTo(400, doc.y)
+      .lineTo(550, doc.y)
+      .stroke();
+
+    doc
+      .fontSize(11)
+      .fillColor("black")
+      .text("Authorized Signature", 410, doc.y + 5);
 
     doc.moveDown(4);
+
+    /* ---------- FOOTER ---------- */
 
     doc
       .fontSize(10)
@@ -2914,10 +2992,13 @@ app.get("/payment/receipt/:feeId", async (req, res) => {
     doc.end();
 
   } catch (error) {
+
     console.log("Receipt Error:", error);
+
     res.status(500).json({
       message: "Error generating receipt"
     });
+
   }
 });
 
@@ -2952,13 +3033,27 @@ app.post("/admin/set-attendance-fine", authenticate, async (req, res) => {
       });
     }
 
-    await AttendanceFineRule.deleteMany({});
+    for (const rule of rules) {
 
-    await AttendanceFineRule.insertMany(rules);
+      await AttendanceFineRule.findOneAndUpdate(
+        {
+          minAttendance: rule.minAttendance,
+          maxAttendance: rule.maxAttendance
+        },
+        {
+          fineAmount: rule.fineAmount
+        },
+        {
+          upsert: true,   // create if not exists
+          new: true
+        }
+      );
+
+    }
 
     res.json({
       success: true,
-      message: "Fine rules saved successfully"
+      message: "Fine rules updated successfully"
     });
 
   }
@@ -2975,6 +3070,36 @@ app.post("/admin/set-attendance-fine", authenticate, async (req, res) => {
 
 });
 
+app.delete("/admin/delete-attendance-fine/:id", authenticate, async (req, res) => {
+
+  try {
+
+    if (req.user.role !== "admin") {
+      return res.status(403).json({ message: "Admin only" });
+    }
+
+    const { id } = req.params;
+
+    await AttendanceFineRule.findByIdAndDelete(id);
+
+    res.json({
+      success: true,
+      message: "Fine rule deleted successfully"
+    });
+
+  }
+
+  catch (error) {
+
+    console.log(error);
+
+    res.status(500).json({
+      message: "Error deleting rule"
+    });
+
+  }
+
+});
 
 
 // ============================
@@ -3487,7 +3612,10 @@ app.post("/staff/mark-attendance", authenticate, async (req, res) => {
     const attendanceDate = new Date(date);
     attendanceDate.setHours(0, 0, 0, 0);
 
-    // 🔴 CHECK LEAVE FOR EACH STUDENT
+    // check leve for staff
+
+
+    // CHECK LEAVE FOR EACH STUDENT
 
     const leaves = await Leave.find({
       status: "Approved",
@@ -4284,36 +4412,28 @@ app.post(
 
       const { subject, heading, message, course, semester, sendTo } = req.body;
 
-      let filter = {};
       let users = [];
 
-      // ================= STUDENTS =================
+      /* ================= SELECT USERS ================= */
 
       if (sendTo === "allStudents") {
-        filter = { role: "student" };
-        users = await Userauth.find(filter);
+        users = await Userauth.find({ role: "student" });
       }
 
       if (sendTo === "courseStudents") {
-        filter = { role: "student", course };
-        users = await Userauth.find(filter);
+        users = await Userauth.find({ role: "student", course });
       }
 
       if (sendTo === "semesterStudents") {
-        filter = { role: "student", course, semester };
-        users = await Userauth.find(filter);
+        users = await Userauth.find({ role: "student", course, semester });
       }
 
-      // ================= STAFF =================
-
       if (sendTo === "allStaff") {
-        filter = { role: "staff" };
-        users = await Userauth.find(filter);
+        users = await Userauth.find({ role: "staff" });
       }
 
       if (sendTo === "courseStaff") {
-        filter = { role: "staff", course };
-        users = await Userauth.find(filter);
+        users = await Userauth.find({ role: "staff", course });
       }
 
       if (!users.length) {
@@ -4322,72 +4442,79 @@ app.post(
         });
       }
 
-      let attachments = [];
+      const emails = users.map(u => u.email);
+
+      /* ================= FILE URLS ================= */
+
+      let imageUrl = "";
+      let pdfUrl = "";
 
       if (req.files?.image) {
-        attachments.push({
-          filename: req.files.image[0].originalname,
-          path: path.resolve(req.files.image[0].path),
-          cid: "announcementImage"
-        });
+        imageUrl = req.files.image[0].path; // Cloudinary URL
       }
 
       if (req.files?.pdf) {
+        pdfUrl = req.files.pdf[0].path; // Cloudinary URL
+      }
+
+      /* ================= ATTACHMENTS ================= */
+
+      let attachments = [];
+      if (pdfUrl) {
         attachments.push({
-          filename: req.files.pdf[0].originalname,
-          path: path.resolve(req.files.pdf[0].path)
+          filename: "announcement.pdf",
+          href: pdfUrl
         });
       }
 
-      const emails = users.map(u => u.email);
-      res.json({
-        success: true,
-        message: `Email sent to ${users.length} users`
-      });
+      /* ================= EMAIL HTML ================= */
 
-      try {
+      const mailOptions = {
 
-        const mailOptions = {
+        from: `"College Management System" <${process.env.EMAIL_USER}>`,
 
-          from: `"College Management System" <${process.env.EMAIL_USER}>`,
+        bcc: emails,
 
-          bcc: emails,   // send to multiple users
+        subject: subject,
 
-          subject: subject,
+        attachments: attachments,
 
-          html: `
+        html: `
 <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
 
-  <div style="max-width:700px;margin:auto;background:white;padding:30px;border-radius:8px">
+  <div style="max-width:700px;margin:auto;background:white;padding:30px;border-radius:10px">
 
-    <h2 style="color:#0d6efd;text-align:center;">
+    <h2 style="color:#0d6efd;text-align:center">
       📢 Official College Announcement
     </h2>
 
-    <p style="font-size:14px;color:#666">
+    <p style="color:#666;font-size:14px">
       <b>Subject:</b> ${subject}
     </p>
 
-    <hr style="margin:20px 0"/>
+    <hr/>
 
-    <h1 style="color:#333;">
+    <h1 style="color:#333">
       ${heading || subject}
     </h1>
 
-    <p style="font-size:16px;color:#555;line-height:1.6;">
+    <p style="font-size:16px;color:#555;line-height:1.6">
       ${message}
     </p>
 
-    ${req.files?.image ? `
-      <div style="text-align:center;margin-top:20px">
-        <img src="${imageUrl}" 
-             style="max-width:100%;border-radius:6px"/>
-      </div>
-    ` : ""}
+    ${imageUrl
+            ? `
+        <div style="text-align:center;margin-top:20px">
+          <img src="${imageUrl}" 
+               style="max-width:100%;border-radius:8px"/>
+        </div>
+      `
+            : ""
+          }
 
     <br/>
 
-    <hr style="margin:20px 0"/>
+    <hr/>
 
     <p style="font-size:15px">
       Regards,<br/>
@@ -4399,21 +4526,20 @@ app.post(
 
 </div>
 `
-        };
+      };
 
-        await transporter.sendMail(mailOptions);
+      await transporter.sendMail(mailOptions);
 
-        console.log("Admin Email Sent Successfully!");
+      res.json({
+        success: true,
+        message: `Email sent to ${users.length} users`
+      });
 
-      } catch (error) {
-
-        console.log("Email Not Sent:", error);
-
-      }
+      console.log("Admin Email Sent Successfully!");
 
     } catch (error) {
 
-      console.log(error);
+      console.log("Email Not Sent:", error);
 
       res.status(500).json({
         message: "Server error"
@@ -4423,6 +4549,9 @@ app.post(
 
   }
 );
+
+
+
 
 app.get("/admin/staff-list", authenticate, async (req, res) => {
 

@@ -1,16 +1,16 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import Navbar from "./Navbar";
-import { useNavigate } from "react-router-dom";
 import { useAuth } from "../src/context/useAuth";
 import api from "../src/api/axiosConfig";
 import { ToastContainer } from "react-toastify";
+import { useNavigate } from "react-router-dom";
+
 
 
 const Login = () => {
 
     // const navigate = useNavigate();
-    const navigate = useNavigate();
     const [Usermaillogin, setUsermaillogin] = useState("");
     const [Userpasswordlogin, setUserpasswordlogin] = useState("");
     const [showPassword, setShowPassword] = useState(false);
@@ -33,6 +33,8 @@ const Login = () => {
 
     const { setIsLoggedIn, setUser } = useAuth();
     const [loading, setLoading] = useState(false);
+
+    const navigate = useNavigate();
 
     const onUserLogin = (a) => {
 
@@ -61,9 +63,20 @@ const Login = () => {
             setUser(user);
             setLoading(false);
 
-            if (user.role === "student") navigate("/dashboard");
-            if (user.role === "staff") navigate("/staffdashboard");
-            if (user.role === "admin") navigate("/admin");
+            if (user.role === "staff") {
+                navigate("/staffdashboard");
+            }
+            else if (user.role === "student") {
+                navigate("/dashboard");
+            }
+            else if (user.role === "admin") {
+                navigate("/admin");
+            }
+            else {
+                navigate("/unauthorized");
+            }
+
+
 
         })
             .catch(error => {
@@ -73,7 +86,6 @@ const Login = () => {
                 setLoading(false);
 
             });
-        // console.log(import.meta.env.VITE_API_URL);
     };
 
     return (

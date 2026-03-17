@@ -1,14 +1,10 @@
-import { useAuth } from "../src/context/useAuth";
-import Cookies from "js-cookie";
 import { useEffect, useState } from "react";
 import api from "../src/api/axiosConfig";
 
 const StaffProfile = () => {
 
-  const { user } = useAuth();
-  const savedUser = user || JSON.parse(Cookies.get("user") || "{}");
-
-  const [profile, setProfile] = useState(savedUser);
+  const [profile, setProfile] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
 
@@ -23,6 +19,10 @@ const StaffProfile = () => {
 
         console.log("Profile fetch error:", error);
 
+      } finally {
+
+        setLoading(false);
+
       }
 
     };
@@ -30,6 +30,7 @@ const StaffProfile = () => {
     fetchProfile();
 
   }, []);
+
 
   const formatDOB = (dob) => {
     if (!dob) return "N/A";
@@ -40,116 +41,102 @@ const StaffProfile = () => {
     });
   };
 
+
+  if (loading) {
+    return (
+      <div className="d-flex justify-content-center align-items-center vh-100">
+        <div className="spinner-border text-primary"></div>
+      </div>
+    );
+  }
+
   return (
+
     <div className="container py-5">
 
-      <div className="row justify-content-center">
+      <div className="row g-4">
 
-        <div className="col-lg-8">
+        {/* LEFT PROFILE PANEL */}
+        <div className="col-lg-4">
 
-          <div className="card shadow-lg border-0 rounded-4 overflow-hidden">
+          <div className="p-4 rounded-4 shadow bg-white text-center h-100">
 
-            {/* Profile Header */}
-            <div className="bg-primary text-white text-center p-4">
+            {profile?.photo ? (
+              <img
+                src={profile.photo}
+                alt="profile"
+                className="img-fluid mb-3"
+                style={{
+                  width: "130px",
+                  height: "130px",
+                  borderRadius: "50%",
+                  objectFit: "cover",
+                  border: "4px solid #0d6efd"
+                }}
+              />
+            ) : (
+              <div
+                className="mx-auto mb-3 d-flex align-items-center justify-content-center"
+                style={{
+                  width: "130px",
+                  height: "130px",
+                  borderRadius: "50%",
+                  background: "#e9ecef",
+                  fontSize: "50px"
+                }}
+              >
+                👤
+              </div>
+            )}
 
-              {profile?.photo ? (
-                <img
-                  src={profile.photo}
-                  alt="profile"
-                  style={{
-                    width: "100px",
-                    height: "100px",
-                    borderRadius: "50%",
-                    objectFit: "cover",
-                    border: "4px solid white"
-                  }}
-                />
-              ) : (
-                <div
-                  className="mx-auto d-flex align-items-center justify-content-center"
-                  style={{
-                    width: "100px",
-                    height: "100px",
-                    borderRadius: "50%",
-                    background: "white",
-                    fontSize: "40px",
-                    color: "#6c757d"
-                  }}
-                >
-                  👤
-                </div>
-              )}
+            <h4 className="fw-bold">{profile?.uname}</h4>
 
-              <h4 className="mt-3 mb-1">
-                {profile?.uname || "Staff Member"}
-              </h4>
+            <p className="text-muted mb-1">{profile?.email}</p>
 
-              <span className="badge bg-light text-dark text-capitalize">
-                {profile?.role}
-              </span>
+            <span className="badge bg-primary px-3 py-2 text-capitalize">
+              {profile?.role}
+            </span>
+
+            <hr />
+
+            <div className="text-start">
+
+              <p className="mb-2">
+                <strong>ID:</strong> {profile?.rno || "N/A"}
+              </p>
+
+              <p className="mb-2">
+                <strong>Department:</strong> {profile?.course || "N/A"}
+              </p>
+
+              <p className="mb-2">
+                <strong>Phone:</strong> {profile?.phone || "N/A"}
+              </p>
 
             </div>
 
-            {/* Profile Details */}
-            <div className="card-body p-4">
+          </div>
 
-              <div className="row g-4">
+        </div>
 
-                <div className="col-md-6">
-                  <div className="border rounded-3 p-3 h-100">
-                    <small className="text-muted">Department</small>
-                    <div className="fw-semibold">
-                      {profile?.course || "N/A"}
-                    </div>
-                  </div>
-                </div>
 
-                <div className="col-md-6">
-                  <div className="border rounded-3 p-3 h-100">
-                    <small className="text-muted">Staff ID</small>
-                    <div className="fw-semibold">
-                      {profile?.rno || "N/A"}
-                    </div>
-                  </div>
-                </div>
+        {/* RIGHT DETAILS PANEL */}
+        <div className="col-lg-8">
 
-                <div className="col-md-6">
-                  <div className="border rounded-3 p-3 h-100">
-                    <small className="text-muted">Email Address</small>
-                    <div className="fw-semibold">
-                      {profile?.email || "N/A"}
-                    </div>
-                  </div>
-                </div>
+          <div className="p-4 rounded-4 shadow bg-white">
 
-                <div className="col-md-6">
-                  <div className="border rounded-3 p-3 h-100">
-                    <small className="text-muted">Phone Number</small>
-                    <div className="fw-semibold">
-                      {profile?.phone || "N/A"}
-                    </div>
-                  </div>
-                </div>
+            <h5 className="fw-bold mb-4">
+              Personal Information
+            </h5>
 
-                <div className="col-md-6">
-                  <div className="border rounded-3 p-3 h-100">
-                    <small className="text-muted">Gender</small>
-                    <div className="fw-semibold text-capitalize">
-                      {profile?.gender || "N/A"}
-                    </div>
-                  </div>
-                </div>
+            <div className="row g-4">
 
-                <div className="col-md-6">
-                  <div className="border rounded-3 p-3 h-100">
-                    <small className="text-muted">Date of Birth</small>
-                    <div className="fw-semibold">
-                      {formatDOB(profile?.dob)}
-                    </div>
-                  </div>
-                </div>
-
-              </div>
+              <Detail label="Full Name" value={profile?.uname} />
+              <Detail label="Email Address" value={profile?.email} />
+              <Detail label="Phone Number" value={profile?.phone} />
+              <Detail label="Gender" value={profile?.gender} />
+              <Detail label="Date of Birth" value={formatDOB(profile?.dob)} />
+              <Detail label="Department" value={profile?.course} />
 
             </div>
 
@@ -160,7 +147,33 @@ const StaffProfile = () => {
       </div>
 
     </div>
+
   );
+};
+
+
+const Detail = ({ label, value }) => {
+
+  return (
+
+    <div className="col-md-6">
+
+      <div className="border rounded-3 p-3 h-100">
+
+        <small className="text-muted">
+          {label}
+        </small>
+
+        <div className="fw-semibold mt-1">
+          {value || "N/A"}
+        </div>
+
+      </div>
+
+    </div>
+
+  );
+
 };
 
 export default StaffProfile;

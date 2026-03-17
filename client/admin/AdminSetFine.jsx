@@ -34,7 +34,7 @@ const AdminSetAttendanceFine = () => {
     try {
 
       const res = await api.post(
-        "http://localhost:3001/admin/set-attendance-fine",
+        "/admin/set-attendance-fine",
         { rules },
         { withCredentials: true }
       );
@@ -51,12 +51,34 @@ const AdminSetAttendanceFine = () => {
 
   };
 
+  const deleteRule = async (id) => {
+
+  try {
+
+    const res = await api.delete(
+      `/admin/delete-attendance-fine/${id}`,
+      { withCredentials: true }
+    );
+
+    toast.success(res.data.message);
+
+    fetchRules();
+
+  } catch {
+
+    toast.error("Error deleting rule");
+
+  }
+
+};
+
+
   const fetchRules = async () => {
 
     try {
 
       const res = await api.get(
-        "http://localhost:3001/admin/get-attendance-fine-rule",
+        "/admin/get-attendance-fine-rule",
         { withCredentials: true }
       );
 
@@ -139,6 +161,7 @@ const AdminSetAttendanceFine = () => {
 
               </tr>
 
+
             ))}
 
           </tbody>
@@ -178,22 +201,33 @@ const AdminSetAttendanceFine = () => {
               <th>Min %</th>
               <th>Max %</th>
               <th>Fine</th>
+              <th>Action</th>
             </tr>
           </thead>
 
-          <tbody>
+         <tbody>
 
-            {savedRules.map((r, i) => (
+  {savedRules.map((r) => (
 
-              <tr key={i}>
-                <td>{r.minAttendance}</td>
-                <td>{r.maxAttendance}</td>
-                <td>₹{r.fineAmount}</td>
-              </tr>
+    <tr key={r._id}>
+      <td>{r.minAttendance}</td>
+      <td>{r.maxAttendance}</td>
+      <td>₹{r.fineAmount}</td>
 
-            ))}
+      <td>
+        <button
+          className="btn btn-danger btn-sm"
+          onClick={() => deleteRule(r._id)}
+        >
+          Delete
+        </button>
+      </td>
 
-          </tbody>
+    </tr>
+
+  ))}
+
+</tbody>
 
         </table>
 

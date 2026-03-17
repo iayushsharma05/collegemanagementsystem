@@ -33,9 +33,12 @@ const StudentFeeSchema = new mongoose.Schema({
 
   status:{
     type:String,
-    enum:["Pending","Partial","Paid"],
+    enum:["Pending","Paid"],
     default:"Pending"
-  }
+  },
+  cashfreeOrderId: {
+  type: String
+}
 
 },{timestamps:true});
 

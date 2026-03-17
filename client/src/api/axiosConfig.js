@@ -24,7 +24,6 @@ const PUBLIC_API = [
   "/user/logout",
   "/unauthorized",
   "/logoutmessage",
-  // "/staffdashboard",
   "/signup",
   "/staff/signup",
   "/forgetpassword"

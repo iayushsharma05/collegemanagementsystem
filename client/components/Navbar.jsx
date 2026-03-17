@@ -225,9 +225,10 @@ const Navbar = () => {
 
                     </ul>
                 </div>
-                <ToastContainer position="top-center" />
-
             </div>
+            
+            <ToastContainer position="top-center" />
+
         </nav>
     );
 };
