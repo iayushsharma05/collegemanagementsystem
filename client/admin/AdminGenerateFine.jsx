@@ -29,7 +29,7 @@ const AdminGenerateAttendanceFine = () => {
       try {
 
         const res = await api.get(
-          "http://localhost:3001/admin/all-courses"
+          "/admin/all-courses"
         );
 
         setCourses(res.data);
@@ -65,7 +65,7 @@ const AdminGenerateAttendanceFine = () => {
         setLoadingSemesters(true);
 
         const res = await api.get(
-          `http://localhost:3001/admin/semesters-by-course?course=${course}`
+          `/admin/semesters-by-course?course=${course}`
         );
 
         setSemesters(res.data);
@@ -94,7 +94,7 @@ const AdminGenerateAttendanceFine = () => {
       setLoadingGenerate(true);
 
       const res = await api.post(
-        "http://localhost:3001/admin/generate-attendance-fine",
+        "/admin/generate-attendance-fine",
         { course, semester },
         { withCredentials: true }
       );
@@ -123,7 +123,7 @@ const AdminGenerateAttendanceFine = () => {
       setLoadingView(true);
 
       const res = await api.get(
-        "http://localhost:3001/admin/generated-attendance-fines",
+        "/admin/generated-attendance-fines",
         {
           params: { course, semester },
           withCredentials: true

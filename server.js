@@ -102,7 +102,7 @@ const upload = multer({ storage });
 const transporter = nodemailer.createTransport({
   service: "gmail",
   auth: {
-    user: process.env.EMAIL_SER,
+    user: process.env.EMAIL_USER,
     pass: process.env.EMAIL_PASS
   }
 });

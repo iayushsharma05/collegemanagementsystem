@@ -15,7 +15,7 @@ const AdminManageAssignments = () => {
       setLoading(true);
 
       const res = await api.get(
-        "http://localhost:3001/admin/all-students",
+        "/admin/all-students",
         { withCredentials: true }
       );
 
@@ -33,7 +33,7 @@ const AdminManageAssignments = () => {
   const fetchStaff = async () => {
     try {
       const res = await api.get(
-        "http://localhost:3001/stafflist"
+        "/stafflist"
       );
       setStaffList(res.data);
     } catch (error) {
@@ -66,7 +66,7 @@ const AdminManageAssignments = () => {
     try {
 
       await api.put(
-        "http://localhost:3001/admin/change-student-staff",
+        "/admin/change-student-staff",
         { studentId, newStaffId },
         { withCredentials: true }
       );
@@ -85,7 +85,7 @@ const AdminManageAssignments = () => {
     try {
 
       await api.put(
-        "http://localhost:3001/admin/unassign-student",
+        "/admin/unassign-student",
         { studentId },
         { withCredentials: true }
       );

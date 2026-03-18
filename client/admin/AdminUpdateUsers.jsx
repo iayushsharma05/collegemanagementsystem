@@ -13,7 +13,7 @@ const AdminUpdateUsers = () => {
     const [formData, setFormData] = useState({});
     const [search, setSearch] = useState("");
 
-    const API = "http://localhost:3001";
+    const API = "";
 
     // ================= FETCH USERS =================
     const fetchUsers = async () => {

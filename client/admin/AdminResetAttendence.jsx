@@ -22,7 +22,7 @@ const AdminAttendanceReset = () => {
             try {
 
                 const res = await api.get(
-                    "http://localhost:3001/admin/course-semesters",
+                    "/admin/course-semesters",
                     { withCredentials: true }
                 );
 
@@ -50,7 +50,7 @@ const AdminAttendanceReset = () => {
         try {
 
             const res = await api.delete(
-                "http://localhost:3001/admin/reset-all-attendance",
+                "/admin/reset-all-attendance",
                 { withCredentials: true }
             );
 
@@ -73,7 +73,7 @@ const AdminAttendanceReset = () => {
         try {
 
             const res = await api.delete(
-                "http://localhost:3001/admin/reset-course-attendance",
+                "/admin/reset-course-attendance",
                 {
                     data: { course, semester },
                     withCredentials: true

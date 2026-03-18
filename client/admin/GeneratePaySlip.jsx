@@ -44,7 +44,7 @@ const AdminGeneratePayslip = () => {
             setLoadingStaff(true);
 
             const res = await api.get(
-                "http://localhost:3001/admin/staff-list",
+                "/admin/staff-list",
                 { withCredentials: true }
             );
 
@@ -69,7 +69,7 @@ const AdminGeneratePayslip = () => {
             const [year, month] = filterMonth.split("-");
 
             const res = await api.get(
-                "http://localhost:3001/admin/payslips",
+                "/admin/payslips",
                 {
                     params: { month, year },
                     withCredentials: true
@@ -155,7 +155,7 @@ const AdminGeneratePayslip = () => {
                 const staff = staffList.find(s => s._id === id);
 
                 await api.post(
-                    "http://localhost:3001/admin/generate-payslip",
+                    "/admin/generate-payslip",
                     {
                         staffId: staff._id,
                         staffName: staff.uname,

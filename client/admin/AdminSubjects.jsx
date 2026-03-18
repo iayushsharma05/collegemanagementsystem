@@ -13,7 +13,7 @@ const AdminSubjects = () => {
   const fetchSubjects = async () => {
     try {
       const res = await api.get(
-        "http://localhost:3001/subjects/all",
+        "/subjects/all",
         { withCredentials: true }
       );
 

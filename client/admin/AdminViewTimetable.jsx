@@ -67,7 +67,7 @@ const AdminViewTimetable = () => {
     try {
       setLoading(true);
       const res = await api.get(
-        "http://localhost:3001/admin/get-timetable",
+        "/admin/get-timetable",
         {
           params: { course, semester },
           withCredentials: true,

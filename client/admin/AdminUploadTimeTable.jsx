@@ -86,7 +86,7 @@ const AdminUploadTimetable = () => {
 
   useEffect(() => {
 
-    api.get("http://localhost:3001/stafflist", { withCredentials: true })
+    api.get("/stafflist", { withCredentials: true })
       .then(res => setStaffList(res.data))
       .catch(err => console.log(err));
 
@@ -101,7 +101,7 @@ const AdminUploadTimetable = () => {
       return;
     }
 
-    api.get("http://localhost:3001/subjects/by-course-semester", {
+    api.get("/subjects/by-course-semester", {
       params: { course, semester },
       withCredentials: true
     })
@@ -219,7 +219,7 @@ const AdminUploadTimetable = () => {
     try {
 
       await api.post(
-        "http://localhost:3001/admin/upload-timetable",
+        "/admin/upload-timetable",
         { course, semester, schedule },
         { withCredentials: true }
       );

@@ -22,7 +22,7 @@ const AdminPromotion = () => {
   const fetchCourseSemester = async () => {
     try {
       const res = await api.get(
-        "http://localhost:3001/admin/course-semesters",
+        "/admin/course-semesters",
         { withCredentials: true }
       );
 
@@ -45,7 +45,7 @@ const AdminPromotion = () => {
       setLoading(true);
 
       const res = await api.post(
-        "http://localhost:3001/admin/promote-students",
+        "/admin/promote-students",
         {
           course: course || undefined,
           semester: semester || undefined

@@ -50,7 +50,7 @@ const UploadSubjects = () => {
       setMessage("");
 
       const res = await api.post(
-        "http://localhost:3001/subjects/upload",
+        "/subjects/upload",
         {
           course,
           semester: Number(semester),

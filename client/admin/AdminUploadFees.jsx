@@ -25,7 +25,7 @@ const AdminSetFeeStructure = () => {
   const fetchCourses = async () => {
     try {
       const res = await api.get(
-        "http://localhost:3001/admin/all-courses"
+        "/admin/all-courses"
       );
       setCourses(res.data);
     } catch (err) {
@@ -37,7 +37,7 @@ const AdminSetFeeStructure = () => {
   const fetchSemesters = async (course) => {
     try {
       const res = await api.get(
-        `http://localhost:3001/admin/semesters-by-course?course=${course}`
+        `/admin/semesters-by-course?course=${course}`
       );
       setSemesters(res.data);
     } catch (err) {
@@ -49,7 +49,7 @@ const AdminSetFeeStructure = () => {
   const fetchExistingFee = async (course, semester) => {
     try {
       const res = await api.get(
-        `http://localhost:3001/admin/fee-structure-by-course-semester?course=${course}&semester=${semester}`
+        `/admin/fee-structure-by-course-semester?course=${course}&semester=${semester}`
       );
 
       if (res.data) {
@@ -71,7 +71,7 @@ const AdminSetFeeStructure = () => {
   const fetchAllFees = async () => {
     try {
       const res = await api.get(
-        "http://localhost:3001/admin/all-fee-structures"
+        "/admin/all-fee-structures"
       );
       setFeeList(res.data);
     } catch (err) {
@@ -108,7 +108,7 @@ const AdminSetFeeStructure = () => {
 
     try {
       const res = await api.post(
-        "http://localhost:3001/admin/set-fee-structure",
+        "/admin/set-fee-structure",
         formData
       );
 
