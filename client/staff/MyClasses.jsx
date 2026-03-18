@@ -84,9 +84,27 @@ const MyClasses = () => {
 
       )}
 
+      {/* ================= NO CLASSES ================= */}
+
+      {!loading && classes.length === 0 && (
+
+        <div className="text-center mt-5">
+
+          <h5 className="text-muted">
+            No Classes Assigned
+          </h5>
+
+          <p className="small">
+            Your timetable has no classes yet.
+          </p>
+
+        </div>
+
+      )}
+
       {/* ================= CLASSES ================= */}
 
-      {!loading && (
+      {!loading && classes.length > 0 && (
 
         <div className="row">
 
@@ -103,9 +121,7 @@ const MyClasses = () => {
                   </h6>
 
                   <p className="small text-muted">
-
                     {c.course} • Semester {c.semester}
-
                   </p>
 
                   {/* Schedule */}
@@ -115,9 +131,7 @@ const MyClasses = () => {
                     {c.schedule.map((s, i) => (
 
                       <div key={i}>
-
                         {s.day} | {s.time}
-
                       </div>
 
                     ))}
@@ -150,9 +164,7 @@ const MyClasses = () => {
         <div className="card mt-4 shadow">
 
           <div className="card-header bg-dark text-white">
-
             {selectedClass.subject} Students
-
           </div>
 
           <div className="card-body">

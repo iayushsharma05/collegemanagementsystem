@@ -15,12 +15,6 @@ const timetableSchema = new mongoose.Schema({
     default: null
   },
 
-  lectureId: {
-    type: String,
-    unique: true,
-    required: true
-  },
-
   schedule: [
     {
       day: String,
@@ -35,5 +29,8 @@ const timetableSchema = new mongoose.Schema({
     }
   ]
 });
+
+// ensure only one timetable per course + semester
+timetableSchema.index({ course: 1, semester: 1 }, { unique: true });
 
 module.exports = mongoose.model("TimeTable", timetableSchema);

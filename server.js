@@ -4550,7 +4550,106 @@ app.post(
   }
 );
 
+const Marks = require("./server/models/Marks");
 
+app.post("/marks/upload/bulk", authenticate, async (req, res) => {
+  try {
+
+    const marksData = req.body;
+
+    const operations = marksData.map((m) => ({
+      updateOne: {
+
+        filter: {
+          studentId: m.studentId,
+          subject: m.subject,
+          course: m.course,
+          semester: m.semester,
+          examType: m.examType
+        },
+
+        update: {
+          $set: {
+            marks: m.marks,
+            maxMarks: m.maxMarks
+          }
+        },
+
+        upsert: true
+      }
+    }));
+
+    await Marks.bulkWrite(operations);
+
+    res.json({
+      success: true,
+      message: "Marks saved successfully"
+    });
+
+  } catch (error) {
+
+    console.log(error);
+
+    res.status(500).json({
+      success: false,
+      message: "Error uploading marks"
+    });
+
+  }
+});
+
+app.get("/marks/by-class", authenticate, async (req, res) => {
+
+  try {
+
+    const { subject, course, semester, examType } = req.query;
+
+    const filter = {
+      subject,
+      course,
+      semester
+    };
+
+    // add examType only if provided
+    if (examType) {
+      filter.examType = examType;
+    }
+
+    const marks = await Marks.find(filter);
+
+    res.json(marks);
+
+  } catch (error) {
+
+    console.log(error);
+
+    res.status(500).json({
+      message: "Error fetching marks"
+    });
+
+  }
+
+});
+
+app.get("/student/my-marks", authenticate, async (req, res) => {
+  try {
+
+    const studentId = req.user.id;
+
+    const marks = await Marks.find({ studentId });
+
+    res.json(marks);
+
+  } catch (error) {
+
+    console.log(error);
+
+    res.status(500).json({
+      message: "Error fetching marks"
+    });
+
+  }
+});
 
 
 app.get("/admin/staff-list", authenticate, async (req, res) => {

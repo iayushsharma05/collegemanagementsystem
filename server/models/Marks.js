@@ -1,6 +1,6 @@
 const mongoose = require("mongoose");
 
-const MarksSchema = new mongoose.Schema({
+const marksSchema = new mongoose.Schema({
 
   studentId: {
     type: mongoose.Schema.Types.ObjectId,
@@ -18,20 +18,34 @@ const MarksSchema = new mongoose.Schema({
     required: true
   },
 
+  maxMarks: {
+    type: Number,
+    required: true
+  },
   examType: {
     type: String,
-    enum: ["Internal", "Midterm", "Final"],
-    default: "Internal"
+    enum: ["MST1", "MST2", "Final"],
+    required: true
   },
 
   course: String,
   semester: Number,
 
-  staffId: {
+  uploadedBy: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "Userauth"
+  },
+
+  createdAt: {
+    type: Date,
+    default: Date.now
   }
 
-}, { timestamps: true });
+});
 
-module.exports = mongoose.model("Marks", MarksSchema);
+marksSchema.index(
+  { studentId: 1, subject: 1, semester: 1, examType: 1 },
+  { unique: true }
+);
+
+module.exports = mongoose.model("Marks", marksSchema);
