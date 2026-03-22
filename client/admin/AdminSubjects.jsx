@@ -47,8 +47,8 @@ const AdminSubjects = () => {
   return (
     <div className="container mt-5">
       <div className="card shadow border-0 rounded-4">
-        <div className="card-header bg-dark text-white">
-          <h5 className="mb-0">📚 Subjects (Nested Dropdown)</h5>
+        <div className="card-header  btn-success text-white">
+          <h5 className="mb-0">📚 Subjects</h5>
         </div>
 
         <div className="card-body">

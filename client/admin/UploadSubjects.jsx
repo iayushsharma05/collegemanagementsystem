@@ -81,7 +81,7 @@ const UploadSubjects = () => {
         <div className="col-md-6">
 
           <div className="card shadow border-0 rounded-4">
-            <div className="card-header bg-success text-white text-center">
+            <div className="card-header  btn-success text-white text-center">
               <h4 className="mb-0">📚 Upload Subjects</h4>
             </div>
 

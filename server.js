@@ -175,47 +175,58 @@ app.get("/user/check-auth", (req, res) => {
 });
 
 
-// ================= LOGOUT =================
+// ///////////////////////LOGOUT//////////////////
 app.post("/user/logout", async (req, res) => {
-
   try {
 
-    // Get Authorization header
     const authHeader = req.headers.authorization;
-
     let token = null;
 
     if (authHeader && authHeader.startsWith("Bearer ")) {
       token = authHeader.split(" ")[1];
     }
 
-    if (token) {
-
-      // Remove token from DB
-      const user = await Userauth.findOneAndUpdate(
-        { token },
-        { token: "" },
-        { new: true },
-
-      );
-
-      res.clearCookie("user");
-
-      // Send logout email
-      const mailOptions = {
-        from: `"CMS  <${process.env.EMAIL_USER}>"`,
-        to: user.email,
-        subject: "Student – Awaiting Approval",
-        text: `Hello ${user.uname}, you have successfully logged out from your account.`
-      };
-
-      transporter.sendMail(mailOptions)
-        .then(() => console.log("Logout email sent"))
-        .catch(err => console.log("Mail error:", err));
-
+    if (!token) {
+      return res.status(401).json({
+        success: false,
+        message: "No token provided"
+      });
     }
 
-    console.log("Logout success");
+    // ✅ VERIFY TOKEN
+    let decoded;
+    try {
+      decoded = jwt.verify(token, "thisissecret");
+    } catch (err) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid or expired token"
+      });
+    }
+
+    // ✅ FIND USER BY ID (NOT TOKEN)
+    const user = await Userauth.findById(decoded.id);
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found"
+      });
+    }
+
+    res.clearCookie("user");
+
+    // ✅ EMAIL (optional)
+    try {
+      await transporter.sendMail({
+        from: `"CMS" <${process.env.EMAIL_USER}>`,
+        to: user.email,
+        subject: "Logout Successful",
+        text: `Hello ${user.uname}, you have successfully logged out.`
+      });
+    } catch (e) {
+      console.log("Mail error:", e.message);
+    }
 
     return res.status(200).json({
       success: true,
@@ -223,16 +234,13 @@ app.post("/user/logout", async (req, res) => {
     });
 
   } catch (error) {
-
     console.log("Logout error:", error);
 
-    return res.status(200).json({
-      success: true,
-      message: "Logout completed"
+    return res.status(500).json({
+      success: false,
+      message: "Logout failed"
     });
-
   }
-
 });
 
 
@@ -4293,15 +4301,23 @@ app.get("/leave/balance", authenticate, async (req, res) => {
     let usedDays = 0;
 
     leaves.forEach(l => {
-      usedDays += l.days;
+      usedDays += l.days || 0; // ✅ safe
     });
 
-    const total = 10;
+    // ✅ Role-based leave limit (ONLY ONE LOGIC)
+    const leaveLimit = {
+      staff: 20,
+      student: 10
+    };
+
+    const total = leaveLimit[req.user.role] || 0;
+
+    const remaining = Math.max(total - usedDays, 0);
 
     res.json({
       total,
       used: usedDays,
-      remaining: total - usedDays
+      remaining
     });
 
   } catch (error) {
@@ -4315,6 +4331,7 @@ app.get("/leave/balance", authenticate, async (req, res) => {
   }
 
 });
+
 
 app.get("/leave/today", authenticate, async (req, res) => {
 

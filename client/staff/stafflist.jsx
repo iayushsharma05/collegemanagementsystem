@@ -36,7 +36,7 @@ const StaffList = () => {
 
           {/* Header Section */}
           <div className="text-center mb-5">
-            <p className="text-muted">
+            <p className="text-bold">
               Browse faculty members department wise
             </p>
           </div>
@@ -85,7 +85,7 @@ const StaffList = () => {
 
                   <div
                     id={`collapse${index}`}
-                    className="accordion-collapse collapse"
+                    className="accordion-collapse collapse bg-primary"
                     data-bs-parent="#departmentAccordion"
                   >
                     <div className="accordion-body">

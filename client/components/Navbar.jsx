@@ -22,6 +22,8 @@ const Navbar = () => {
 
     const [logoutLoading, setLogoutLoading] = useState(false);
 
+    const token = localStorage.getItem("token");
+
 
 
     const handleLogout = async () => {
@@ -30,7 +32,12 @@ const Navbar = () => {
 
             setLogoutLoading(true);
 
-            await api.post("/user/logout");
+            await api.post("/user/logout", {},
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    }
+                });
 
             toast.success("Logout Success!", { autoClose: 1500 });
 
@@ -226,7 +233,7 @@ const Navbar = () => {
                     </ul>
                 </div>
             </div>
-            
+
             <ToastContainer position="top-center" />
 
         </nav>

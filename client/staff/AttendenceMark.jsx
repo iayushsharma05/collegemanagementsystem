@@ -368,14 +368,14 @@ const StaffAttendance = () => {
                       className="btn btn-success"
                       onClick={markAllPresent}
                     >
-                      ✔ Select All
+                      ✔ All Present
                     </button>
 
                     <button
                       className="btn btn-danger"
                       onClick={markAllAbsent}
                     >
-                      ✖ Deselect All
+                      ✖ All Absent
                     </button>
 
                   </div>
