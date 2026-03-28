@@ -641,7 +641,6 @@ body {
   background-color: rgb(81, 102, 102);
   cursor: pointer;
   border-radius: 12px;
-  transition: all 0.3s ease;
   border: 2px solid black;
   padding: 20px;
   border-radius: 20px;
@@ -649,7 +648,7 @@ body {
   font-size: 20px;
   font-weight: 500;
   cursor: pointer;
-  transition: transform .5s ease;
+  transition: 0.5s;
     color: white;
 
 }
@@ -659,6 +658,9 @@ body {
   box-shadow: 0 5px 5px rgb(0, 0, 0);
 }
 
+.card-title{
+  transition: .5s;
+}
 
 .dashboard-card:hover .card-title {
   transform: scale(1.2);
