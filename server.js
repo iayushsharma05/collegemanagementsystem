@@ -204,7 +204,7 @@ app.post("/user/logout", async (req, res) => {
       });
     }
 
-    // ✅ FIND USER BY ID (NOT TOKEN)
+    // ✅ FIND USER
     const user = await Userauth.findById(decoded.id);
 
     if (!user) {
@@ -214,35 +214,41 @@ app.post("/user/logout", async (req, res) => {
       });
     }
 
+    // ✅ CLEAR COOKIE
     res.clearCookie("user");
 
-    // ✅ EMAIL (optional)
-    try {
-      await transporter.sendMail({
-        from: `"CMS" <${process.env.EMAIL_USER}>`,
-        to: user.email,
-        subject: "Logout Successful",
-        text: `Hello ${user.uname}, you have successfully logged out.`
-      });
-    } catch (e) {
-      console.log("Mail error:", e.message);
-    }
-
-    return res.status(200).json({
+    
+    // ✅ SEND RESPONSE FIRST (IMPORTANT ⚡)
+    res.status(200).json({
       success: true,
       message: "Logout successful"
     });
 
+    // ✅ EMAIL (RUN IN BACKGROUND - NO AWAIT 🚀)
+    transporter.sendMail({
+      from: `"CMS Support" <${process.env.EMAIL_USER}>`,
+      to: user.email,
+      subject: "Logout Confirmation - CMS",
+      text: `Hello ${user.uname},\n\nYou have successfully logged out of your CMS account.`,
+      html: `
+        <p>Hello <strong>${user.uname}</strong>,</p>
+        <p>You have successfully logged out of your <strong>CMS</strong> account.</p>
+        <p>If this was not you, please secure your account immediately.</p>
+        <br>
+        <p>Best regards,<br>The CMS Team</p>
+      `
+    }).catch((e) => {
+      console.log("Mail error:", e.message);
+    });
+
   } catch (error) {
     console.log("Logout error:", error);
-
     return res.status(500).json({
       success: false,
       message: "Logout failed"
     });
   }
 });
-
 
 
 app.post(
@@ -723,7 +729,7 @@ app.post("/user/login", async (req, res) => {
     };
 
     transporter.sendMail(mailOptions)
-      .then(() => console.log("Logout email sent"))
+      .then(() => console.log("Login email sent"))
       .catch(err => console.log("Mail error:", err));
 
     // ✅ Send response
@@ -1996,6 +2002,41 @@ app.get("/stafflist", async (req, res) => {
   } catch (error) {
     console.log(error);
     res.status(500).json({
+      message: "Error fetching staff members"
+    });
+  }
+});
+
+
+app.get("/stafflist", async (req, res) => {
+  try {
+
+    const { course } = req.query; // optional filter
+
+    let filter = {
+      role: "staff",
+      status: "active"
+    };
+
+    // ✅ OPTIONAL: filter by course IF provided
+    if (course && course !== "all") {
+      filter.course = course;
+    }
+
+    const staffMembers = await Userauth.find(filter)
+      .select("_id uname email course") // ✅ only required fields
+      .sort({ uname: 1 }); // ✅ sorted list
+
+    res.status(200).json({
+      success: true,
+      count: staffMembers.length,
+      staff: staffMembers
+    });
+
+  } catch (error) {
+    console.log("Staff fetch error:", error);
+    res.status(500).json({
+      success: false,
       message: "Error fetching staff members"
     });
   }
