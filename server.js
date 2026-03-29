@@ -8,7 +8,6 @@ const app = express();
 const multer = require("multer");
 const { CloudinaryStorage } = require("multer-storage-cloudinary");
 const cloudinary = require("cloudinary").v2;
-const nodemailer = require("nodemailer");
 
 
 
@@ -43,7 +42,6 @@ const FRONTEND_URL = process.env.NODE_ENV === "production" ? "https://ayushproje
 
 
 
-require("dotenv").config();
 
 const { Cashfree, CFEnvironment } = require("cashfree-pg");
 
@@ -99,30 +97,52 @@ const upload = multer({ storage });
 
 
 
+
+require("dotenv").config(); // 🔥 TOP
+const nodemailer = require("nodemailer");
 const transporter = nodemailer.createTransport({
   host: "smtp.gmail.com",
   port: 587,
-  secure: false, // true for 465
+  secure: false,
   auth: {
     user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS, // App Password
+    pass: process.env.EMAIL_PASS,
   },
+  tls: {
+    rejectUnauthorized: false,
+  },
+});
+
+// ✅ VERIFY
+transporter.verify((error, success) => {
+  if (error) {
+    console.log("MAIL VERIFY ERROR:", error);
+  } else {
+    console.log("MAIL SERVER READY ✅");
+  }
 });
 
 
 app.get("/test-mail", async (req, res) => {
   try {
-    await transporter.sendMail({
-      from: `"Test CMS" <${process.env.EMAIL_USER}>`,
-      to: "ayush0123.sh@gmail.com",
-      subject: "Test Email",
-      text: "Email working 🚀",
+
+    console.log("USER:", process.env.EMAIL_USER);
+    console.log("PASS:", process.env.EMAIL_PASS ? "OK" : "MISSING");
+
+    const info = await transporter.sendMail({
+      from: process.env.EMAIL_USER,
+      to: process.env.EMAIL_USER,
+      subject: "Test Mail",
+      text: "Working 🚀",
     });
 
+    console.log("SUCCESS:", info.response);
+
     res.send("Mail sent");
+
   } catch (err) {
-    console.log(err);
-    res.status(500).send("Error sending mail");
+    console.log("ERROR:", err);
+    res.send("Error");
   }
 });
 
@@ -727,7 +747,7 @@ app.post("/user/login", async (req, res) => {
     const mailOptions = {
       from: `"College Management System" <${process.env.EMAIL_USER}>`,
       to: user.email,
-      subject: "Logout Notification – Account Security Alert",
+      subject: "Login Notification – Account Security Alert",
 
       html: `
   <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">

@@ -11,6 +11,8 @@ import { useEffect } from "react";
 
 const Index = () => {
 
+
+
     const navigate = useNavigate();
 
     useEffect(() => {
