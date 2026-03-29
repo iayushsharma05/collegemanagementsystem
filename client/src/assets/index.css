@@ -105,6 +105,54 @@ body.dark .switchtext {
 
 
 
+/* //////////Skeleton LOADING CSS ///////////// */
+.skeleton-container {
+  padding: 20px;
+}
+
+.skeleton-header {
+  height: 40px;
+  width: 60%;
+  margin-bottom: 20px;
+  border-radius: 6px;
+  background: #e0e0e0;
+}
+
+.skeleton-card {
+  height: 80px;
+  margin-bottom: 15px;
+  border-radius: 10px;
+  background: #e0e0e0;
+}
+
+.shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.shimmer::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -150px;
+  height: 100%;
+  width: 150px;
+  background: linear-gradient(
+    to right,
+    transparent,
+    rgba(255,255,255,0.6),
+    transparent
+  );
+  animation: loading 1.2s infinite;
+}
+
+@keyframes loading {
+  100% {
+    left: 100%;
+  }
+}
+
+
 
 
 
@@ -113,7 +161,7 @@ body.dark .switchtext {
 
 
 .navbar {
-  background-image: linear-gradient(to left, #480095 0%, #2575fc 100%);
+  background-color: #480095;
   color: white;
   border: 1px solid black;
   border-radius: 30px;

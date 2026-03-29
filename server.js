@@ -100,13 +100,31 @@ const upload = multer({ storage });
 
 
 const transporter = nodemailer.createTransport({
-  service: "gmail",
+  host: "smtp.gmail.com",
+  port: 587,
+  secure: false, // true for 465
   auth: {
     user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS
-  }
+    pass: process.env.EMAIL_PASS, // App Password
+  },
 });
 
+
+app.get("/test-mail", async (req, res) => {
+  try {
+    await transporter.sendMail({
+      from: `"Test CMS" <${process.env.EMAIL_USER}>`,
+      to: "ayush0123.sh@gmail.com",
+      subject: "Test Email",
+      text: "Email working 🚀",
+    });
+
+    res.send("Mail sent");
+  } catch (err) {
+    console.log(err);
+    res.status(500).send("Error sending mail");
+  }
+});
 
 
 
@@ -217,26 +235,64 @@ app.post("/user/logout", async (req, res) => {
     // ✅ CLEAR COOKIE
     res.clearCookie("user");
 
-    
+
     // ✅ SEND RESPONSE FIRST (IMPORTANT ⚡)
     res.status(200).json({
       success: true,
       message: "Logout successful"
     });
 
+
     // ✅ EMAIL (RUN IN BACKGROUND - NO AWAIT 🚀)
     transporter.sendMail({
-      from: `"CMS Support" <${process.env.EMAIL_USER}>`,
+      from: `"College Management System" <${process.env.EMAIL_USER}>`,
       to: user.email,
-      subject: "Logout Confirmation - CMS",
-      text: `Hello ${user.uname},\n\nYou have successfully logged out of your CMS account.`,
+      subject: "Logout Notification – Account Security Alert",
+
       html: `
-        <p>Hello <strong>${user.uname}</strong>,</p>
-        <p>You have successfully logged out of your <strong>CMS</strong> account.</p>
-        <p>If this was not you, please secure your account immediately.</p>
-        <br>
-        <p>Best regards,<br>The CMS Team</p>
-      `
+  <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
+
+    <div style="max-width:600px;margin:auto;background:white;padding:30px;border-radius:8px">
+
+      <h2 style="color: #d90400;text-align:center">
+        College Management System
+      </h2>
+
+      <hr style="margin:20px 0"/>
+
+      <h3>Hello ${user.uname},</h3>
+
+      <p>
+        This is a security notification to inform you that your account has 
+        <b>successfully Logged Out</b> on the College Management System.
+      </p>
+
+      <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
+
+        <p><b>Account:</b> ${user.email}</p>
+        <p><b>Action:</b> Logout</p>
+        <p><b>Date & Time:</b> ${new Date().toLocaleString()}</p>
+
+      </div>
+
+      <br/>
+
+      <p>
+        Regards,<br/>
+        <b>College Administration</b><br/>
+        College Management System
+      </p>
+
+      <hr style="margin-top:25px"/>
+
+      <p style="font-size:12px;color:#777;text-align:center">
+        This is an automated security notification. Please do not reply to this email.
+      </p>
+
+    </div>
+
+  </div>
+  `
     }).catch((e) => {
       console.log("Mail error:", e.message);
     });
@@ -678,7 +734,7 @@ app.post("/user/login", async (req, res) => {
 
     <div style="max-width:600px;margin:auto;background:white;padding:30px;border-radius:8px">
 
-      <h2 style="color:#0d6efd;text-align:center">
+      <h2 style="color:#11b50b;text-align:center">
         College Management System
       </h2>
 
@@ -688,19 +744,19 @@ app.post("/user/login", async (req, res) => {
 
       <p>
         This is a security notification to inform you that your account has 
-        <b>successfully logged out</b> from the College Management System.
+        <b>successfully Logged In</b> on the College Management System.
       </p>
 
       <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
 
         <p><b>Account:</b> ${user.email}</p>
-        <p><b>Action:</b> Logout</p>
+        <p><b>Action:</b> Login</p>
         <p><b>Date & Time:</b> ${new Date().toLocaleString()}</p>
 
       </div>
 
       <p>
-        If this logout action was performed by you, no further action is required.
+        If this Login action was performed by you, no further action is required.
       </p>
 
       <p>
@@ -2832,7 +2888,7 @@ app.post("/payment/verify", authenticate, async (req, res) => {
     };
 
     transporter.sendMail(mailOptions)
-      .then(() => console.log("Logout email sent"))
+      .then(() => console.log("Success email sent"))
       .catch(err => console.log("Mail error:", err));
 
     res.json({

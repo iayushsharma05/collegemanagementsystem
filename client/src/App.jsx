@@ -1,98 +1,95 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import { useEffect } from "react";   // ✅ add this
+import { useEffect, Suspense, lazy } from "react";
 
 import "bootstrap/dist/css/bootstrap.min.css";
 import "bootstrap/dist/js/bootstrap.bundle.min.js";
 
-import Search from '../components/search';
-import Index from '../components/index';
-import Login from '../components/login';
 import NoInternetToast from '../components/NoConnection';
-import Unauthorized from '../pages/unauthorized';
-import LogoutMessage from '../components/logoutmessage';
-import StaffSignup from '../components/StaffSignup';
-
-import StaffList from '../staff/stafflist';
-
 import ProtectedRoute from "./components/ProtectedRoute";
+import SkeletonLoader from "../components/SkeletonLoader"; // ✅ loader
 
-import Dashboard from '../student/dashboard';
-import StaffDashboard from '../staff/staffDashboard';
-import AdminDashboard from '../admin/AdminDashboard';
-
-import ForgetPassword from '../components/Forgetpassword';
-
-import RestPassword from '../components/ResetPassword';
+// 🔥 Lazy Imports
+const Search = lazy(() => import('../components/search'));
+const Index = lazy(() => import('../components/index'));
+const Login = lazy(() => import('../components/login'));
+const Unauthorized = lazy(() => import('../pages/unauthorized'));
+const LogoutMessage = lazy(() => import('../components/logoutmessage'));
+const StaffSignup = lazy(() => import('../components/StaffSignup'));
+const StaffList = lazy(() => import('../staff/stafflist'));
+const Dashboard = lazy(() => import('../student/dashboard'));
+const StaffDashboard = lazy(() => import('../staff/staffDashboard'));
+const AdminDashboard = lazy(() => import('../admin/AdminDashboard'));
+const ForgetPassword = lazy(() => import('../components/Forgetpassword'));
+const RestPassword = lazy(() => import('../components/ResetPassword'));
 
 const App = () => {
 
   useEffect(() => {
-
     const theme = localStorage.getItem("theme");
 
     if (theme) {
       document.body.className = theme;
-    }
-    else {
+    } else {
       document.body.classList.add("blue");
       localStorage.setItem("theme", "blue");
     }
-
   }, []);
 
   return (
-
     <BrowserRouter>
+
       <NoInternetToast />
 
-      {/* Global Theme Panel */}
-      <Routes>
+      {/* 🔥 Suspense Wrapper */}
+      <Suspense fallback={<SkeletonLoader />}>
 
-        <Route path="/searchuser" element={<Search />} />
-        <Route path="/" element={<Index />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/forgetpassword" element={<ForgetPassword />} />
-        <Route path="/resetpassword" element={<RestPassword />} />
+        <Routes>
 
+          <Route path="/searchuser" element={<Search />} />
+          <Route path="/" element={<Index />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/forgetpassword" element={<ForgetPassword />} />
+          <Route path="/resetpassword" element={<RestPassword />} />
 
-        <Route path="/staffsignup" element={<StaffSignup />} />
-        <Route path="/stafflist" element={<StaffList />} />
+          <Route path="/staffsignup" element={<StaffSignup />} />
+          <Route path="/stafflist" element={<StaffList />} />
 
-        <Route path="/unauthorized" element={<Unauthorized />} />
+          <Route path="/unauthorized" element={<Unauthorized />} />
+          <Route path="/logoutmessage" element={<LogoutMessage />} />
 
-        <Route path="/logoutmessage" element={<LogoutMessage />} />
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute roles={["student"]}>
+                <Dashboard />
+              </ProtectedRoute>
+            }
+          />
 
-        <Route
-          path="/dashboard"
-          element={
-            <ProtectedRoute roles={["student"]}>
-              <Dashboard />
-            </ProtectedRoute>
-          }
-        />
+          <Route
+            path="/staffdashboard"
+            element={
+              <ProtectedRoute roles={["staff"]}>
+                <StaffDashboard />
+              </ProtectedRoute>
+            }
+          />
 
-        <Route
-          path="/staffdashboard"
-          element={
-            <ProtectedRoute roles={["staff"]}>
-              <StaffDashboard />
-            </ProtectedRoute>
-          }
-        />
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute roles={["admin"]}>
+                <AdminDashboard />
+              </ProtectedRoute>
+            }
+          />
 
-        <Route
-          path="/admin"
-          element={
-            <ProtectedRoute roles={["admin"]}>
-              <AdminDashboard />
-            </ProtectedRoute>
-          }
-        />
-      </Routes>
+        </Routes>
+
+      </Suspense>
 
     </BrowserRouter>
-
-  )
-}
+  );
+};
 
 export default App;
