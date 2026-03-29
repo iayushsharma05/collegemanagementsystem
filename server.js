@@ -114,38 +114,6 @@ const transporter = nodemailer.createTransport({
   },
 });
 
-// ✅ VERIFY
-transporter.verify((error, success) => {
-  if (error) {
-    console.log("MAIL VERIFY ERROR:", error);
-  } else {
-    console.log("MAIL SERVER READY ✅");
-  }
-});
-
-
-app.get("/test-mail", async (req, res) => {
-  try {
-
-    console.log("USER:", process.env.EMAIL_USER);
-    console.log("PASS:", process.env.EMAIL_PASS ? "OK" : "MISSING");
-
-    const info = await transporter.sendMail({
-      from: process.env.EMAIL_USER,
-      to: process.env.EMAIL_USER,
-      subject: "Test Mail",
-      text: "Working 🚀",
-    });
-
-    console.log("SUCCESS:", info.response);
-
-    res.send("Mail sent");
-
-  } catch (err) {
-    console.log("ERROR:", err);
-    res.send("Error");
-  }
-});
 
 
 
