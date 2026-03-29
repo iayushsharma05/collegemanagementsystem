@@ -10,6 +10,8 @@ const { CloudinaryStorage } = require("multer-storage-cloudinary");
 const cloudinary = require("cloudinary").v2;
 
 
+require("dotenv").config(); // 🔥 TOP
+
 
 
 const mongourl = 'mongodb+srv://ayush0123sh:lOqpnQy3MNzFUfJz@cluster0.fdxb8e7.mongodb.net/userdetails?retryWrites=true&w=majority&appName=Cluster0';
@@ -52,18 +54,24 @@ const cashfree = new Cashfree(
 );
 
 
+
+
+
+// ================= CLOUDINARY CONFIG =================
 cloudinary.config({
   cloud_name: process.env.CLOUD_NAME,
   api_key: process.env.CLOUD_KEY,
   api_secret: process.env.CLOUD_SECRET
 });
 
+// ================= STORAGE =================
 const storage = new CloudinaryStorage({
   cloudinary: cloudinary,
   params: async (req, file) => {
 
     let folder = "general";
     let resource_type = "image";
+
 
     if (file.fieldname === "documents") {
       folder = "uploads/documents";
@@ -75,30 +83,32 @@ const storage = new CloudinaryStorage({
       resource_type = "image";
     }
 
-    else if (file.fieldname === "image") {
+    if (file.fieldname === "image") {
       folder = "uploads/announcements/images";
       resource_type = "image";
     }
 
-    else if (file.fieldname === "pdf") {
+    if (file.fieldname === "pdf") {
       folder = "uploads/announcements/pdfs";
-      resource_type = "raw"; // ⭐ IMPORTANT
+      resource_type = "raw";
     }
 
     return {
-      folder: folder,
-      resource_type: resource_type,
+      folder,
+      resource_type,
       public_id: Date.now() + "-" + Math.round(Math.random() * 1e9)
     };
-
   }
 });
+
+// ================= MULTER =================
 const upload = multer({ storage });
 
 
 
 
-require("dotenv").config(); // 🔥 TOP
+
+
 const nodemailer = require("nodemailer");
 
 const transporter = nodemailer.createTransport({
