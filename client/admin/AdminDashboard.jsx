@@ -69,7 +69,7 @@ const AdminDashboard = () => {
     try {
       setLoadingStaff(true);
       const res = await api.get(
-        "/stafflist"
+        "/allstafflist"
       );
       setStaffData(res.data);
       setActiveComponent("stafflist");

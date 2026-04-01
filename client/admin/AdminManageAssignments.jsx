@@ -33,7 +33,7 @@ const AdminManageAssignments = () => {
   const fetchStaff = async () => {
     try {
       const res = await api.get(
-        "/stafflist"
+        "/allstafflist"
       );
       setStaffList(res.data);
     } catch (error) {

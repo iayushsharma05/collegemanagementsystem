@@ -136,6 +136,27 @@ const AdminUpdateUsers = () => {
 
             {/* EDIT FORM MODAL STYLE */}
 
+            <ToastContainer position="top-center" />
+
+            {/* HEADER */}
+
+            <div className="d-flex justify-content-between align-items-center mb-4">
+
+                <h3 className="fw-bold">User Management</h3>
+
+                <select
+                    className="form-select w-auto"
+                    value={role}
+                    onChange={(e) => setRole(e.target.value)}
+                >
+                    <option value="student">Students</option>
+                    <option value="staff">Staff</option>
+                </select>
+
+            </div>
+<hr />
+
+            
             {editingUser && (
 
                 <div className="card shadow mt-4 border-warning">
@@ -217,26 +238,6 @@ const AdminUpdateUsers = () => {
 
             )}
             <hr />
-
-
-            <ToastContainer position="top-center" />
-
-            {/* HEADER */}
-
-            <div className="d-flex justify-content-between align-items-center mb-4">
-
-                <h3 className="fw-bold">User Management</h3>
-
-                <select
-                    className="form-select w-auto"
-                    value={role}
-                    onChange={(e) => setRole(e.target.value)}
-                >
-                    <option value="student">Students</option>
-                    <option value="staff">Staff</option>
-                </select>
-
-            </div>
 
 
 
