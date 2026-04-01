@@ -2039,7 +2039,7 @@ app.get("/student/my-details", authenticate, async (req, res) => {
 
 // fetch all staf members 
 // 🔵 GET ALL STAFF MEMBERS
-app.get("/stafflist", async (req, res) => {
+app.get("/allstafflist", async (req, res) => {
   try {
 
     // Fetch only staff
@@ -2063,39 +2063,7 @@ app.get("/stafflist", async (req, res) => {
 });
 
 
-app.get("/stafflist", async (req, res) => {
-  try {
 
-    const { course } = req.query; // optional filter
-
-    let filter = {
-      role: "staff",
-      status: "active"
-    };
-
-    // ✅ OPTIONAL: filter by course IF provided
-    if (course && course !== "all") {
-      filter.course = course;
-    }
-
-    const staffMembers = await Userauth.find(filter)
-      .select("_id uname email course") // ✅ only required fields
-      .sort({ uname: 1 }); // ✅ sorted list
-
-    res.status(200).json({
-      success: true,
-      count: staffMembers.length,
-      staff: staffMembers
-    });
-
-  } catch (error) {
-    console.log("Staff fetch error:", error);
-    res.status(500).json({
-      success: false,
-      message: "Error fetching staff members"
-    });
-  }
-});
 
 
 

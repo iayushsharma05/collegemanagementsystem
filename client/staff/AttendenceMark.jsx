@@ -233,15 +233,13 @@ const StaffAttendance = () => {
 
   return (
 
-    <div className="container py-4">
+    <div className="container-fluid px-3 px-md-4 mt-4">
 
       <ToastContainer position="top-center" />
 
       {/* HEADER */}
 
-      <div className="p-4 mb-4 text-white rounded-4 shadow"
-        style={{ background: "linear-gradient(135deg,#667eea,#764ba2)" }}
-      >
+      <div className="p-4 mb-4 text-white rounded-4 shadow bg-primary" >
         <h3 className="fw-bold">📊 Staff Attendance</h3>
         <small>Mark and manage class attendance easily</small>
       </div>
@@ -330,9 +328,7 @@ const StaffAttendance = () => {
 
           <div className="card shadow border-0 rounded-4">
 
-            <div className="card-header text-white"
-              style={{ background: "linear-gradient(135deg,#667eea,#764ba2)" }}
-            >
+            <div className="card-header text-white bg-primary" >
               {selectedLecture.subject} • {attendanceDate}
             </div>
 
@@ -440,7 +436,7 @@ const StaffAttendance = () => {
                                   >
                                     Absent
                                   </button>
-
+                                  &nbsp;
                                   {s.status === "NotMarked" && (
                                     <span className="badge bg-secondary">Not Marked</span>
                                   )}

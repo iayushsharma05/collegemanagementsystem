@@ -27,7 +27,9 @@ const AdminUploadTimetable = () => {
   const [roomNo, setRoomNo] = useState("");
   const [schedule, setSchedule] = useState([]);
   const [staffList, setStaffList] = useState([]);
+  const [teacherSearch, setTeacherSearch] = useState("");
   const [subjectsList, setSubjectsList] = useState([]);
+  const [showDropdown, setShowDropdown] = useState(false);
 
   // ================= TIME HELPERS =================
 
@@ -35,6 +37,10 @@ const AdminUploadTimetable = () => {
     const [h, m] = time.split(":").map(Number);
     return h * 60 + m;
   };
+
+  const filteredStaff = staffList.filter((staff) =>
+    staff.uname.toLowerCase().includes(teacherSearch.toLowerCase())
+  );
 
   const calculateEndTime = (start, durationHours) => {
 
@@ -83,14 +89,12 @@ const AdminUploadTimetable = () => {
   };
 
   // ================= FETCH STAFF =================
-
   useEffect(() => {
-
-    api.get("/stafflist", { withCredentials: true })
+    api.get("/allstafflist", { withCredentials: true })
       .then(res => setStaffList(res.data))
       .catch(err => console.log(err));
-
   }, []);
+
 
   // ================= FETCH SUBJECTS =================
 
@@ -110,9 +114,6 @@ const AdminUploadTimetable = () => {
 
   }, [course, semester]);
 
-  const filteredStaff = staffList.filter(
-    staff => staff.course === course
-  );
 
   const semesterOptions = course
     ? Array.from({ length: courseSemesterMap[course] }, (_, i) => i + 1)
@@ -236,6 +237,8 @@ const AdminUploadTimetable = () => {
     } catch (error) {
 
       console.log(error);
+      { console.log({ showDropdown }) }
+
 
     }
 
@@ -371,20 +374,70 @@ const AdminUploadTimetable = () => {
 
         </div>
 
-        <div className="col-md-2">
 
-          <select
-            className="form-select"
-            value={faculty}
-            onChange={e => setFaculty(e.target.value)}
+    <div className="col-md-3 position-relative">
+
+  {/* Selected Value Box */}
+  <div
+    className="form-control d-flex justify-content-between align-items-center"
+    style={{ cursor: "pointer" }}
+    onClick={() => setShowDropdown(!showDropdown)}
+  >
+    <span>
+      {faculty || "Select Teacher"}
+    </span>
+    <span>▼</span>
+  </div>
+
+  {/* Dropdown */}
+  {showDropdown && (
+    <div
+      className="position-absolute w-100 bg-white border rounded shadow mt-1"
+      style={{
+        maxHeight: "250px",
+        overflowY: "auto",
+        zIndex: 1000
+      }}
+    >
+
+      {/* 🔍 Search Input inside dropdown */}
+      <div className="p-2">
+        <input
+          type="text"
+          className="form-control"
+          placeholder="Search Teacher..."
+          value={teacherSearch}
+          onChange={(e) => setTeacherSearch(e.target.value)}
+        />
+      </div>
+
+      {/* 👇 List */}
+      {filteredStaff.length > 0 ? (
+        filteredStaff.map((s) => (
+          <div
+            key={s._id}
+            className="dropdown-item"
+            style={{ cursor: "pointer" }}
+            onClick={() => {
+              setFaculty(s.uname);
+              setTeacherSearch("");
+              setShowDropdown(false);
+            }}
           >
-            <option value="">Faculty</option>
-            {filteredStaff.map(s => (
-              <option key={s._id}>{s.uname}</option>
-            ))}
-          </select>
+            {s.uname}{" "}
+            <small className="text-muted">({s.course})</small>
+          </div>
+        ))
+      ) : (
+        <div className="p-2 text-muted">No teacher found</div>
+      )}
 
-        </div>
+    </div>
+  )}
+
+</div>
+
+
 
         <div className="col-md-2">
 

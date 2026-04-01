@@ -8,7 +8,7 @@ const StaffList = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    api.get("/stafflist")
+    api.get("/allstafflist")
       .then(res => {
         setStaff(res.data);
         setLoading(false);
