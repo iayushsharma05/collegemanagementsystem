@@ -52,13 +52,16 @@ const AdminManageAssignments = () => {
 
     const search = searchTerm.toLowerCase();
 
-    return (
+    const matchesSearch = (
       student.rno?.toString().toLowerCase().includes(search) ||
       student.phone?.toLowerCase().includes(search) ||
       student.email?.toLowerCase().includes(search) ||
       student.course?.toLowerCase().includes(search) ||
       student.uname?.toLowerCase().includes(search)
     );
+
+    return matchesSearch ;
+
   });
 
   // ================= CHANGE STAFF =================
@@ -134,7 +137,7 @@ const AdminManageAssignments = () => {
             <thead className="table-dark">
               <tr>
                 <th>Roll No</th>
-                <th>Name</th>
+                <th>User Name</th>
                 <th>Email</th>
                 <th>Phone</th>
                 <th>Course</th>

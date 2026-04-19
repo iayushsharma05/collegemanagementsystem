@@ -66,6 +66,7 @@ const userSchema = mongoose.Schema({
             "B.voc",
             "M.SC",
             "MCA",
+            "MA",
             "M.Com"],
         required: true
     },

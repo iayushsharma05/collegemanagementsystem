@@ -1462,9 +1462,8 @@ app.get("/admin/dashboard-count", authenticate, async (req, res) => {
   }
 });
 
-app.get("/admin/all-students", authenticate, async (req, res) => {
 
-  console.log("Admin requesting students:", req.user);
+app.get("/admin/all-students", authenticate, async (req, res) => {
 
   try {
 
@@ -1479,8 +1478,6 @@ app.get("/admin/all-students", authenticate, async (req, res) => {
       .populate("assignedStaff", "uname email")
       .select("-password");
 
-    console.log("Students found:", students.length);
-
     res.json(students);
 
   } catch (error) {
@@ -1488,6 +1485,7 @@ app.get("/admin/all-students", authenticate, async (req, res) => {
     res.status(500).json({ message: "Error fetching students" });
   }
 });
+
 
 app.get("/admin/graduated-students", authenticate, async (req, res) => {
 
@@ -1763,16 +1761,12 @@ app.put("/admin/user/:id", async (req, res) => {
 
 
 
-
-
-
 app.post("/staff/assign-students", authenticate, async (req, res) => {
   try {
-
     const { studentIds } = req.body;
     const staffId = req.user.id;
 
-    if (!studentIds || studentIds.length === 0) {
+    if (!studentIds) {
       return res.status(400).json({
         message: "No students selected"
       });
@@ -1786,47 +1780,55 @@ app.post("/staff/assign-students", authenticate, async (req, res) => {
       });
     }
 
-    // 🔴 STEP 1: Check if any student already assigned
-    const alreadyAssigned = await Userauth.find({
-      _id: { $in: studentIds },
-      assignedStaff: { $ne: null }
+    // 🔴 STEP 1: REMOVE CURRENT STAFF FROM OLD STUDENTS
+    await Userauth.updateMany(
+      { assignedStaff: staffId },
+      { $set: { assignedStaff: null } }
+    );
+
+    // 🔴 STEP 2: CLEAR STAFF STUDENT LIST
+    await Userauth.findByIdAndUpdate(staffId, {
+      $set: { assignedStudents: [] }
     });
 
-    if (alreadyAssigned.length > 0) {
-      return res.status(400).json({
-        message: "Some students are already assigned to another staff"
-      });
+    // 🔴 STEP 3: REMOVE STUDENTS FROM PREVIOUS STAFF
+    const studentsToUpdate = await Userauth.find({
+      _id: { $in: studentIds }
+    });
+
+    for (let student of studentsToUpdate) {
+      if (student.assignedStaff && student.assignedStaff.toString() !== staffId) {
+        await Userauth.findByIdAndUpdate(student.assignedStaff, {
+          $pull: { assignedStudents: student._id }
+        });
+      }
     }
 
-    // 🟢 STEP 2: Update students → assign staff
+    // 🟢 STEP 4: ASSIGN NEW STAFF
     await Userauth.updateMany(
       { _id: { $in: studentIds } },
       { $set: { assignedStaff: staffId } }
     );
 
-    // 🟢 STEP 3: Update staff → add students
-    await Userauth.findByIdAndUpdate(
-      staffId,
-      {
-        $addToSet: { assignedStudents: { $each: studentIds } }
+    // 🟢 STEP 5: UPDATE CURRENT STAFF
+    await Userauth.findByIdAndUpdate(staffId, {
+      $addToSet: {
+        assignedStudents: { $each: studentIds }
       }
-    );
+    });
 
     res.json({
       success: true,
-      message: "Students assigned successfully"
+      message: "Students reassigned successfully"
     });
 
   } catch (error) {
     console.log(error);
     res.status(500).json({
-      message: "Error assigning students"
+      message: "Error updating students"
     });
   }
 });
-
-
-
 
 
 
@@ -1953,12 +1955,12 @@ app.get("/staff/my-classes", authenticate, async (req, res) => {
 
   }
 
-});
-
-app.get("/staff/all-students", authenticate, async (req, res) => {
+});app.get("/staff/all-students", authenticate, async (req, res) => {
   try {
+    const staffId = req.user.id;
+    const { type } = req.query; // 🔥 dynamic mode
 
-    const staff = await Userauth.findById(req.user.id);
+    const staff = await Userauth.findById(staffId);
 
     if (!staff || staff.role !== "staff") {
       return res.status(403).json({
@@ -1966,12 +1968,21 @@ app.get("/staff/all-students", authenticate, async (req, res) => {
       });
     }
 
-    // Get students NOT already assigned
-    const students = await Userauth.find({
+    let query = {
       role: "student",
-      assignedStaff: null,
-      _id: { $nin: staff.assignedStudents }
-    }).select("uname course semester rno email");
+      course: staff.course // ✅ same course filter
+    };
+
+    // ✅ CASE 1: ONLY UNASSIGNED STUDENTS
+    if (type === "unassigned") {
+      query.assignedStaff = null;
+      query._id = { $nin: staff.assignedStudents || [] };
+    }
+
+    // ✅ CASE 2: ALL STUDENTS (WITH ASSIGNED STAFF INFO)
+    const students = await Userauth.find(query)
+      .populate("assignedStaff", "uname email")
+      .select("uname course semester rno email assignedStaff");
 
     res.json(students);
 
@@ -2494,33 +2505,84 @@ app.post("/admin/set-fee-structure", async (req, res) => {
 });
 
 
-app.get("/admin/fee-structure-by-course-semester", async (req, res) => {
+
+app.post("/admin/generate-fees-for-course", async (req, res) => {
   try {
-    const { course, semester } = req.query;
+    const { course, semester } = req.body;
 
     if (!course || !semester) {
       return res.status(400).json({
-        message: "Course and semester required"
+        message: "Course & semester required",
       });
     }
 
-    const fee = await FeeStructure.findOne({
+    // 🔥 Get fee structure
+    const feeStructure = await FeeStructure.findOne({
       course,
-      semester: Number(semester)
+      semester,
     });
 
-    if (!fee) {
-      return res.json(null); // No data found
+    if (!feeStructure) {
+      return res.status(404).json({
+        message: "Fee structure not found",
+      });
     }
 
-    res.json(fee);
+    // 🔥 Get students
+    const students = await Userauth.find({
+      role: "student",
+      course,
+      semester,
+    });
+
+    if (students.length === 0) {
+      return res.status(404).json({
+        message: "No students found",
+      });
+    }
+
+    let createdCount = 0;
+
+    for (const student of students) {
+
+      // ❌ prevent duplicate
+      const exists = await StudentFee.findOne({
+        studentId: student._id,
+        course,
+        semester,
+      });
+
+      if (exists) continue;
+
+      const totalFee =
+        feeStructure.tuitionFee +
+        feeStructure.examFee +
+        feeStructure.otherFee;
+
+      await StudentFee.create({
+        studentId: student._id,
+        course,
+        semester,
+        tuitionFee: feeStructure.tuitionFee,
+        examFee: feeStructure.examFee,
+        otherFee: feeStructure.otherFee,
+        totalFee,
+        status: "Pending",
+      });
+
+      createdCount++;
+    }
+
+    res.json({
+      message: `Fees generated for ${createdCount} students`,
+    });
 
   } catch (error) {
-    res.status(500).json({
-      message: "Error fetching fee structure"
-    });
+    console.error(error);
+    res.status(500).json({ message: "Server error" });
   }
 });
+
 
 // 🔥 Generate Fees For ALL Students (ALL COURSES + SEMESTERS)
 
@@ -2884,7 +2946,6 @@ const GeneratedFee = require("./server/models/StudentFee"); // adjust path
 
 app.get("/payment/receipt/:feeId", async (req, res) => {
   try {
-
     const { feeId } = req.params;
     const { download } = req.query;
 
@@ -2896,10 +2957,10 @@ app.get("/payment/receipt/:feeId", async (req, res) => {
 
     const doc = new PDFDocument({
       size: "A4",
-      margin: 50
+      margin: 40,
     });
 
-    /* ---------- DOWNLOAD OR VIEW ---------- */
+    /* ---------- HEADERS ---------- */
 
     if (download === "true") {
       res.setHeader(
@@ -2911,127 +2972,147 @@ app.get("/payment/receipt/:feeId", async (req, res) => {
     }
 
     res.setHeader("Content-Type", "application/pdf");
-
     doc.pipe(res);
 
-    /* ---------- HEADER ---------- */
+    /* ---------- COLORS ---------- */
+
+    const primary = "green";   // deep blue
+    const lightGray = "#f9fafb";
+    const border = "#e5e7eb";
+
+    /* ---------- HEADER BOX ---------- */
 
     doc
-      .fontSize(22)
-      .fillColor("#b91c1c")
-      .text("SHARMA'S COLLEGE OF MANAGEMENT", {
-        align: "center"
+      .rect(40, 40, 515, 70)
+      .fill(primary);
+
+    doc
+      .fillColor("white")
+      .fontSize(20)
+      .text("SHARMA'S COLLEGE OF MANAGEMENT", 50, 55, {
+        align: "center",
+        width: 495,
       });
 
     doc
-      .fontSize(11)
-      .fillColor("gray")
+      .fontSize(10)
       .text("Affiliated to Sharma's University", {
-        align: "center"
+        align: "center",
       });
 
-    doc.moveDown(0.5);
+    doc.moveDown(3);
+
+    /* ---------- TITLE ---------- */
 
     doc
-      .strokeColor("#999")
-      .lineWidth(1)
-      .moveTo(50, doc.y)
-      .lineTo(550, doc.y)
-      .stroke();
-
-    doc.moveDown();
-
-    doc
-      .fontSize(16)
       .fillColor("black")
-      .text("FEE PAYMENT RECEIPT", { align: "center" });
+      .fontSize(16)
+      .text("FEE PAYMENT RECEIPT", {
+        align: "center",
+        underline: true,
+      });
 
-    doc.moveDown(2);
+    doc.moveDown(1.5);
 
-    /* ---------- RECEIPT DETAILS ---------- */
+    /* ---------- RECEIPT META ---------- */
 
     const receiptNo = `RCPT-${Date.now()}`;
     const paymentDate = new Date().toLocaleString();
 
     doc
-      .fontSize(12)
-      .fillColor("black")
-      .text(`Receipt No : ${receiptNo}`)
-      .text(`Transaction ID : ${fee._id}`)
-      .text(`Payment Date : ${paymentDate}`);
+      .fontSize(11)
+      .fillColor("#374151")
+      .text(`Receipt No: ${receiptNo}`, 50)
+      .text(`Transaction ID: ${fee._id}`)
+      .text(`Payment Date: ${paymentDate}`);
 
     doc.moveDown(1.5);
 
-    /* ---------- STUDENT DETAILS ---------- */
+    /* ---------- STUDENT BOX ---------- */
 
     doc
-      .fontSize(14)
-      .fillColor("#1d4ed8")
+      .fontSize(13)
+      .fillColor(primary)
       .text("Student Information");
 
-    doc.moveDown(0.5);
-
-    const startY = doc.y;
+    const boxY = doc.y + 5;
 
     doc
-      .rect(50, startY - 5, 500, 110)
-      .stroke("#ccc");
+      .rect(50, boxY, 500, 110)
+      .fillAndStroke(lightGray, border);
 
     doc
-      .fontSize(12)
       .fillColor("black")
-      .text(`Name : ${fee.studentId.uname}`, 60, startY)
-      .text(`Roll No : ${fee.studentId.rno}`)
-      .text(`Email : ${fee.studentId.email}`)
-      .text(`Course : ${fee.course}`)
-      .text(`Semester : ${fee.semester}`)
-      .text(`Fees Paid For : ${fee.description}`);
+      .fontSize(11)
+      .text(`Name: ${fee.studentId.uname}`, 60, boxY + 10)
+      .text(`Roll No: ${fee.studentId.rno}`)
+      .text(`Email: ${fee.studentId.email}`)
+      .text(`Course: ${fee.course}`)
+      .text(`Semester: ${fee.semester}`)
+      .text(`Fees Paid For: ${fee.description}`);
 
-    doc.moveDown(3);
+    doc.moveDown(4);
 
-    /* ---------- PAYMENT TABLE ---------- */
+    /* ---------- TABLE HEADER ---------- */
 
     const tableTop = doc.y;
 
     doc
-      .rect(50, tableTop, 500, 25)
-      .fillAndStroke("#f3f4f6", "#ccc");
+      .rect(50, tableTop, 500, 30)
+      .fill(primary);
+
+    doc
+      .fillColor("white")
+      .fontSize(11)
+      .text("Description", 60, tableTop + 10)
+      .text("Total", 300, tableTop + 10)
+      .text("Paid", 380, tableTop + 10)
+      .text("Due", 460, tableTop + 10);
+
+    /* ---------- TABLE ROW ---------- */
+
+    const rowTop = tableTop + 30;
+
+    const total = Number(fee.totalFee);
+    const paid = Number(fee.paidAmount);
+    const due = Number(fee.dueAmount);
+
+    doc
+      .rect(50, rowTop, 500, 30)
+      .fillAndStroke(lightGray, border);
 
     doc
       .fillColor("black")
-      .fontSize(12)
-      .text("Description", 60, tableTop + 7)
-      .text("Total", 300, tableTop + 7)
-      .text("Paid", 380, tableTop + 7)
-      .text("Due", 460, tableTop + 7);
-
-    const rowTop = tableTop + 25;
-
-    doc
-      .rect(50, rowTop, 500, 25)
-      .stroke("#ccc");
-
-    const total = Number(fee.totalFee).toLocaleString("en-IN");
-    const paid = Number(fee.paidAmount).toLocaleString("en-IN");
-    const due = Number(fee.dueAmount).toLocaleString("en-IN");
-
-    doc
-      .fontSize(12)
-      .fillColor("black")
-      .text(`Semester ${fee.semester} Fees`, 60, rowTop + 7)
-      .text(`₹ ${total}`, 300, rowTop + 7)
-      .text(`₹ ${paid}`, 380, rowTop + 7)
-      .text(`₹ ${due}`, 460, rowTop + 7);
+      .fontSize(11)
+      .text(`Semester ${fee.semester} Fees`, 60, rowTop + 10)
+      .text(`Rs. ${total}`, 300, rowTop + 10)
+      .text(`Rs. ${paid}`, 380, rowTop + 10)
+      .text(`Rs. ${due}`, 460, rowTop + 10);
 
     doc.moveDown(3);
 
-    /* ---------- PAYMENT STATUS ---------- */
+    /* ---------- TOTAL BOX ---------- */
+    const totalBoxY = doc.y;
+    
+    doc
+      .rect(350, totalBoxY, 200, 60)
+      .fillAndStroke(lightGray, border);  
 
     doc
-      .fontSize(14)
-      .fillColor(fee.status === "Paid" ? "green" : "red")
-      .text(`Payment Status : ${fee.status}`, {
-        align: "center"
+      .fillColor("black")
+      .fontSize(12)
+      .text(`Total Paid: Rs. ${paid}`, 360, totalBoxY + 15)
+      .text(`Total Due: Rs. ${due}`, 360, totalBoxY + 35);
+      
+
+
+    /* ---------- STATUS ---------- */
+
+    doc
+      .fontSize(13)
+      .fillColor(fee.status === "Paid" ? "#16a34a" : "#dc2626")
+      .text(`Status: ${fee.status}`, {
+        align: "center",
       });
 
     doc.moveDown(2);
@@ -3039,38 +3120,38 @@ app.get("/payment/receipt/:feeId", async (req, res) => {
     /* ---------- SIGNATURE ---------- */
 
     doc
-      .strokeColor("#999")
-      .moveTo(400, doc.y)
+      .strokeColor(border)
+      .moveTo(380, doc.y)
       .lineTo(550, doc.y)
       .stroke();
 
     doc
-      .fontSize(11)
-      .fillColor("black")
-      .text("Authorized Signature", 410, doc.y + 5);
+      .fontSize(10)
+      .fillColor("#374151")
+      .text("Authorized Signature", 400, doc.y + 5);
 
-    doc.moveDown(4);
+    doc.moveDown(3);
 
     /* ---------- FOOTER ---------- */
 
     doc
-      .fontSize(10)
+      .fontSize(9)
       .fillColor("gray")
       .text(
-        "This is a computer generated receipt. No physical signature required.",
-        { align: "center" }
+        "This is a computer-generated receipt. No physical signature required.",
+        {
+          align: "center",
+        }
       );
 
     doc.end();
 
   } catch (error) {
-
     console.log("Receipt Error:", error);
 
     res.status(500).json({
-      message: "Error generating receipt"
+      message: "Error generating receipt",
     });
-
   }
 });
 

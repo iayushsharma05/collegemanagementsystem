@@ -248,6 +248,7 @@ const StaffSignup = () => {
                                                     <option value="M.SC">M.sc</option>
                                                     <option value="MCA">MCA</option>
                                                     <option value="M.Com">MCOM</option>
+                                                    <option value="MA">MA</option>
                                                 </select>
                                             </div>
 

@@ -58,7 +58,7 @@ const Dashboard = () => {
           </div>
 
           <div className="dashboard-card" onClick={() => setActiveComponent("section")}>
-            🏫 My Section
+            🏫 My Class
           </div>
 
           <div className="dashboard-card" onClick={() => setActiveComponent("subject")}>

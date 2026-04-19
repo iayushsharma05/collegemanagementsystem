@@ -254,6 +254,7 @@ const Index = () => {
                                                             <option value="Bioinfo">Bio Info</option>
                                                             <option value="MCA">MCA</option>
                                                             <option value="M.SC">M.SC</option>
+                                                            <option value="MA">MA</option>
                                                         </select>
                                                     </div>
 
