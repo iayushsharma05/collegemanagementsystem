@@ -1,5 +1,13 @@
+require("dotenv").config(); // 🔥 TOP
+const dns = require("dns");
+
+dns.setServers(["1.1.1.1", "8.8.8.8"]);
+dns.setDefaultResultOrder("ipv4first");
+
+
 const express = require("express");
 const mongoose = require('mongoose');
+
 const bcrypt = require('bcrypt');
 const cookieParser = require('cookie-parser');
 const jwt = require('jsonwebtoken');
@@ -10,12 +18,32 @@ const { CloudinaryStorage } = require("multer-storage-cloudinary");
 const cloudinary = require("cloudinary").v2;
 
 
-require("dotenv").config(); // 🔥 TOP
 
+const MONGO_URI = process.env.MONGO_URI;
 
+const connectDB = async () => {
+  try {
+    if (!MONGO_URI) {
+      throw new Error("MONGO_URI is missing from .env");
+    }
 
-const mongourl = 'mongodb+srv://ayush0123sh:lOqpnQy3MNzFUfJz@cluster0.fdxb8e7.mongodb.net/userdetails?retryWrites=true&w=majority&appName=Cluster0';
-mongoose.connect(mongourl);
+    const mongoHost = new URL(MONGO_URI).hostname;
+    console.log("MongoDB host:", mongoHost);
+
+    await mongoose.connect(MONGO_URI, {
+      family: 4,
+      serverSelectionTimeoutMS: 10000,
+      connectTimeoutMS: 10000,
+    });
+
+    console.log("✅ MongoDB connected successfully");
+  } catch (error) {
+    console.error("❌ MongoDB connection failed:");
+    console.error(error.message);
+    process.exit(1);
+  }
+};
+
 
 
 app.use(express.json());// bodyParser
@@ -24,7 +52,6 @@ app.use(cookieParser());
 
 
 app.set("Trust Proxy", 1);
-
 
 const cors = require("cors");
 
@@ -36,10 +63,8 @@ app.use(cors({
   credentials: true
 }));
 
-
 // Detect environment and set frontend URL
 const FRONTEND_URL = process.env.NODE_ENV === "production" ? "https://ayushprojectcollege.vercel.app" : "http://localhost:5173";
-
 
 
 
@@ -98,12 +123,12 @@ const storage = new CloudinaryStorage({
       resource_type,
       public_id: Date.now() + "-" + Math.round(Math.random() * 1e9)
     };
+
   }
 });
 
 // ================= MULTER =================
 const upload = multer({ storage });
-
 
 
 
@@ -123,7 +148,6 @@ const transporter = nodemailer.createTransport({
     rejectUnauthorized: false,
   },
 });
-
 
 
 
@@ -159,7 +183,6 @@ let authenticate = (req, res, next) => {
 
 };
 
-
 app.get("/user/check-auth", (req, res) => {
 
   let token = req.headers.authorization;
@@ -190,7 +213,6 @@ app.get("/user/check-auth", (req, res) => {
   });
 
 });
-
 
 // ///////////////////////LOGOUT//////////////////
 app.post("/user/logout", async (req, res) => {
@@ -249,46 +271,47 @@ app.post("/user/logout", async (req, res) => {
       subject: "Logout Notification – Account Security Alert",
 
       html: `
+
   <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
 
-    <div style="max-width:600px;margin:auto;background:white;padding:30px;border-radius:8px">
+<div style="max-width:600px;margin:auto;background:white;padding:30px;border-radius:8px">
 
-      <h2 style="color: #d90400;text-align:center">
-        College Management System
-      </h2>
+  <h2 style="color: #d90400;text-align:center">
+    College Management System
+  </h2>
 
-      <hr style="margin:20px 0"/>
+  <hr style="margin:20px 0"/>
 
-      <h3>Hello ${user.uname},</h3>
+  <h3>Hello ${user.uname},</h3>
 
-      <p>
-        This is a security notification to inform you that your account has 
-        <b>successfully Logged Out</b> on the College Management System.
-      </p>
+  <p>
+    This is a security notification to inform you that your account has 
+    <b>successfully Logged Out</b> on the College Management System.
+  </p>
 
-      <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
+  <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
 
-        <p><b>Account:</b> ${user.email}</p>
-        <p><b>Action:</b> Logout</p>
-        <p><b>Date & Time:</b> ${new Date().toLocaleString()}</p>
+    <p><b>Account:</b> ${user.email}</p>
+    <p><b>Action:</b> Logout</p>
+    <p><b>Date & Time:</b> ${new Date().toLocaleString()}</p>
 
-      </div>
+  </div>
 
-      <br/>
+  <br/>
 
-      <p>
-        Regards,<br/>
-        <b>College Administration</b><br/>
-        College Management System
-      </p>
+  <p>
+    Regards,<br/>
+    <b>College Administration</b><br/>
+    College Management System
+  </p>
 
-      <hr style="margin-top:25px"/>
+  <hr style="margin-top:25px"/>
 
-      <p style="font-size:12px;color:#777;text-align:center">
-        This is an automated security notification. Please do not reply to this email.
-      </p>
+  <p style="font-size:12px;color:#777;text-align:center">
+    This is an automated security notification. Please do not reply to this email.
+  </p>
 
-    </div>
+</div>
 
   </div>
   `
@@ -304,7 +327,6 @@ app.post("/user/logout", async (req, res) => {
     });
   }
 });
-
 
 app.post(
   "/user/signupuser", upload.fields([{ name: "documents", maxCount: 1 }, { name: "photo", maxCount: 1 }]), async (req, res) => {
@@ -426,58 +448,58 @@ app.post(
         subject: "Student – Awaiting Approval",
 
         html: `
-        <div style="font-family:Arial;background:#f4f6f9;padding:20px">
+    <div style="font-family:Arial;background:#f4f6f9;padding:20px">
 
-          <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
+      <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
 
-            <h2 style="color:#0d6efd;text-align:center">
-              College Management System
-            </h2>
+        <h2 style="color:#0d6efd;text-align:center">
+          College Management System
+        </h2>
 
-            <hr/>
+        <hr/>
 
-            <h3>Hello ${fullname},</h3>
+        <h3>Hello ${fullname},</h3>
 
-            <p>
-              Thank you for registering as a Student in the 
-              <b>College Management System</b>.
-            </p>
+        <p>
+          Thank you for registering as a Student in the 
+          <b>College Management System</b>.
+        </p>
 
-            <p>
-              Your registration request has been submitted and is currently 
-              <b>under review by the administration team</b>.
-            </p>
+        <p>
+          Your registration request has been submitted and is currently 
+          <b>under review by the administration team</b>.
+        </p>
 
-            <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
-              <h4>Registration Details</h4>
-              <p><b>Name:</b> ${fullname}</p>
-              <p><b>Email:</b> ${email}</p>
-              <p><b>Course:</b> ${course}</p>
-              <p><b>Submission Time:</b> ${new Date().toLocaleString()}</p>
-            </div>
-
-            <p>
-              Once approved by admin, you will receive another email notification.
-            </p>
-
-            <br/>
-
-            <p>
-              Regards,<br/>
-              <b>College Administration</b><br/>
-              College Management System
-            </p>
-
-            <hr/>
-
-            <p style="font-size:12px;color:#777;text-align:center">
-              This is an automated email. Please do not reply.
-            </p>
-
-          </div>
-
+        <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
+          <h4>Registration Details</h4>
+          <p><b>Name:</b> ${fullname}</p>
+          <p><b>Email:</b> ${email}</p>
+          <p><b>Course:</b> ${course}</p>
+          <p><b>Submission Time:</b> ${new Date().toLocaleString()}</p>
         </div>
-        `
+
+        <p>
+          Once approved by admin, you will receive another email notification.
+        </p>
+
+        <br/>
+
+        <p>
+          Regards,<br/>
+          <b>College Administration</b><br/>
+          College Management System
+        </p>
+
+        <hr/>
+
+        <p style="font-size:12px;color:#777;text-align:center">
+          This is an automated email. Please do not reply.
+        </p>
+
+      </div>
+
+    </div>
+    `
       };
 
       transporter.sendMail(mailOptions)
@@ -504,6 +526,7 @@ app.post(
       });
 
     }
+
   }
 );
 
@@ -584,53 +607,54 @@ app.post(
         subject: "Staff Registration Received – Awaiting Approval",
 
         html: `
+
 <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
 
   <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
 
-    <h2 style="color:#0d6efd;text-align:center">
-      College Management System
-    </h2>
+<h2 style="color:#0d6efd;text-align:center">
+  College Management System
+</h2>
 
-    <hr style="margin:20px 0"/>
+<hr style="margin:20px 0"/>
 
-    <h3>Hello ${fullname},</h3>
+<h3>Hello ${fullname},</h3>
 
-    <p>
-      Thank you for registering as a staff member in the 
-      <b>College Management System</b>.
-    </p>
+<p>
+  Thank you for registering as a staff member in the 
+  <b>College Management System</b>.
+</p>
 
-    <p>
-      Your registration request has been submitted and is currently 
-      <b>under review by the administration team</b>.
-    </p>
+<p>
+  Your registration request has been submitted and is currently 
+  <b>under review by the administration team</b>.
+</p>
 
-    <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
-      <h4>Registration Details</h4>
-      <p><b>Name:</b> ${fullname}</p>
-      <p><b>Email:</b> ${email}</p>
-      <p><b>Department:</b> ${course}</p>
-      <p><b>Submission Time:</b> ${new Date().toLocaleString()}</p>
-    </div>
+<div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
+  <h4>Registration Details</h4>
+  <p><b>Name:</b> ${fullname}</p>
+  <p><b>Email:</b> ${email}</p>
+  <p><b>Department:</b> ${course}</p>
+  <p><b>Submission Time:</b> ${new Date().toLocaleString()}</p>
+</div>
 
-    <p>
-      Once approved by admin, you will receive another email notification.
-    </p>
+<p>
+  Once approved by admin, you will receive another email notification.
+</p>
 
-    <br/>
+<br/>
 
-    <p>
-      Regards,<br/>
-      <b>College Administration</b><br/>
-      College Management System
-    </p>
+<p>
+  Regards,<br/>
+  <b>College Administration</b><br/>
+  College Management System
+</p>
 
-    <hr style="margin-top:25px"/>
+<hr style="margin-top:25px"/>
 
-    <p style="font-size:12px;color:#777;text-align:center">
-      This is an automated message. Please do not reply to this email.
-    </p>
+<p style="font-size:12px;color:#777;text-align:center">
+  This is an automated message. Please do not reply to this email.
+</p>
 
   </div>
 
@@ -671,16 +695,27 @@ app.post("/user/login", async (req, res) => {
     }
 
     // 🔍 Find user
+    const loginInput = usernameauth.trim();
+
+    console.log("Login input received:", JSON.stringify(loginInput));
+
     const user = await Userauth.findOne({
-      $or: [{ email: usernameauth }, { uname: usernameauth }]
+      $or: [
+        { email: { $regex: `^${loginInput}$`, $options: "i" } },
+        { uname: { $regex: `^${loginInput}$`, $options: "i" } }
+      ]
     });
 
     if (!user) {
+      console.log("❌ User not found:", loginInput);
+
       return res.status(401).json({
         success: false,
         message: "User not found"
       });
     }
+
+    console.log("✅ User found:", user.email);
 
     // 🔑 Compare password
     const isMatch = await user.comparepassword(passwordauth);
@@ -729,55 +764,56 @@ app.post("/user/login", async (req, res) => {
       subject: "Login Notification – Account Security Alert",
 
       html: `
+
   <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
 
-    <div style="max-width:600px;margin:auto;background:white;padding:30px;border-radius:8px">
+<div style="max-width:600px;margin:auto;background:white;padding:30px;border-radius:8px">
 
-      <h2 style="color:#11b50b;text-align:center">
-        College Management System
-      </h2>
+  <h2 style="color:#11b50b;text-align:center">
+    College Management System
+  </h2>
 
-      <hr style="margin:20px 0"/>
+  <hr style="margin:20px 0"/>
 
-      <h3>Hello ${user.uname},</h3>
+  <h3>Hello ${user.uname},</h3>
 
-      <p>
-        This is a security notification to inform you that your account has 
-        <b>successfully Logged In</b> on the College Management System.
-      </p>
+  <p>
+    This is a security notification to inform you that your account has 
+    <b>successfully Logged In</b> on the College Management System.
+  </p>
 
-      <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
+  <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
 
-        <p><b>Account:</b> ${user.email}</p>
-        <p><b>Action:</b> Login</p>
-        <p><b>Date & Time:</b> ${new Date().toLocaleString()}</p>
+    <p><b>Account:</b> ${user.email}</p>
+    <p><b>Action:</b> Login</p>
+    <p><b>Date & Time:</b> ${new Date().toLocaleString()}</p>
 
-      </div>
+  </div>
 
-      <p>
-        If this Login action was performed by you, no further action is required.
-      </p>
+  <p>
+    If this Login action was performed by you, no further action is required.
+  </p>
 
-      <p>
-        If you did <b>not</b> initiate this action, we strongly recommend that you 
-        change your password immediately and contact the system administrator.
-      </p>
+  <p>
+    If you did <b>not</b> initiate this action, we strongly recommend that you 
+    change your password immediately and contact the system administrator.
+  </p>
 
-      <br/>
+  <br/>
 
-      <p>
-        Regards,<br/>
-        <b>College Administration</b><br/>
-        College Management System
-      </p>
+  <p>
+    Regards,<br/>
+    <b>College Administration</b><br/>
+    College Management System
+  </p>
 
-      <hr style="margin-top:25px"/>
+  <hr style="margin-top:25px"/>
 
-      <p style="font-size:12px;color:#777;text-align:center">
-        This is an automated security notification. Please do not reply to this email.
-      </p>
+  <p style="font-size:12px;color:#777;text-align:center">
+    This is an automated security notification. Please do not reply to this email.
+  </p>
 
-    </div>
+</div>
 
   </div>
   `
@@ -807,7 +843,6 @@ app.post("/user/login", async (req, res) => {
       }
     });
 
-
   } catch (error) {
 
     console.log("Login error:", error);
@@ -819,7 +854,6 @@ app.post("/user/login", async (req, res) => {
 
   }
 });
-
 
 
 
@@ -888,76 +922,76 @@ app.post("/forgot-password", async (req, res) => {
       subject: "Password Reset OTP – College Management System",
 
       html: `
-    <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
+<div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
 
-      <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
+  <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
 
-        <h2 style="color:#0d6efd;text-align:center">
-          College Management System
-        </h2>
+    <h2 style="color:#0d6efd;text-align:center">
+      College Management System
+    </h2>
 
-        <hr style="margin:20px 0"/>
+    <hr style="margin:20px 0"/>
 
-        <h3>Hello ${user.uname},</h3>
+    <h3>Hello ${user.uname},</h3>
 
-        <p>
-          We received a request to reset the password for your account.
-          Please use the following One-Time Password (OTP) to continue the password reset process.
-        </p>
+    <p>
+      We received a request to reset the password for your account.
+      Please use the following One-Time Password (OTP) to continue the password reset process.
+    </p>
 
-        <div style="text-align:center;margin:25px 0">
+    <div style="text-align:center;margin:25px 0">
 
-          <div style="
-            display:inline-block;
-            background:#f8f9fa;
-            padding:15px 25px;
-            border-radius:6px;
-            font-size:28px;
-            font-weight:bold;
-            letter-spacing:4px;
-            color:#333;
-          ">
-            ${otp}
-          </div>
-
-        </div>
-
-        <p style="text-align:center">
-          This OTP is valid for <b>5 minutes</b>.
-        </p>
-
-        <div style="background:#fff3cd;padding:12px;border-radius:6px;margin-top:20px">
-          <p style="margin:0;font-size:14px">
-            Attempts used today: <b>${user.forgotPasswordCount}/2</b>
-          </p>
-        </div>
-
-        <p style="margin-top:20px">
-          <b>Time:</b> ${new Date().toLocaleString()}
-        </p>
-
-        <p>
-          If you did not request a password reset, please ignore this email or contact the administration immediately.
-        </p>
-
-        <br/>
-
-        <p>
-          Regards,<br/>
-          <b>College Administration</b><br/>
-          College Management System
-        </p>
-
-        <hr style="margin-top:25px"/>
-
-        <p style="font-size:12px;color:#777;text-align:center">
-          This is an automated security message. Please do not reply to this email.
-        </p>
-
+      <div style="
+        display:inline-block;
+        background:#f8f9fa;
+        padding:15px 25px;
+        border-radius:6px;
+        font-size:28px;
+        font-weight:bold;
+        letter-spacing:4px;
+        color:#333;
+      ">
+        ${otp}
       </div>
 
     </div>
-    `
+
+    <p style="text-align:center">
+      This OTP is valid for <b>5 minutes</b>.
+    </p>
+
+    <div style="background:#fff3cd;padding:12px;border-radius:6px;margin-top:20px">
+      <p style="margin:0;font-size:14px">
+        Attempts used today: <b>${user.forgotPasswordCount}/2</b>
+      </p>
+    </div>
+
+    <p style="margin-top:20px">
+      <b>Time:</b> ${new Date().toLocaleString()}
+    </p>
+
+    <p>
+      If you did not request a password reset, please ignore this email or contact the administration immediately.
+    </p>
+
+    <br/>
+
+    <p>
+      Regards,<br/>
+      <b>College Administration</b><br/>
+      College Management System
+    </p>
+
+    <hr style="margin-top:25px"/>
+
+    <p style="font-size:12px;color:#777;text-align:center">
+      This is an automated security message. Please do not reply to this email.
+    </p>
+
+  </div>
+
+</div>
+`
     }
     transporter.sendMail(mailOptions)
       .then(() => console.log("Staff signup email sent"))
@@ -1044,73 +1078,74 @@ app.post("/reset-password", async (req, res) => {
       subject: "Password Reset Successful – College Management System",
 
       html: `
+
   <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
 
-    <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
+<div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
 
-      <h2 style="color:#198754;text-align:center">
-        Password Reset Successful
-      </h2>
+  <h2 style="color:#198754;text-align:center">
+    Password Reset Successful
+  </h2>
 
-      <hr style="margin:20px 0"/>
+  <hr style="margin:20px 0"/>
 
-      <h3>Hello ${user.uname},</h3>
+  <h3>Hello ${user.uname},</h3>
 
-      <p>
-        This email confirms that the password for your 
-        <b>College Management System</b> account has been successfully updated.
-      </p>
+  <p>
+    This email confirms that the password for your 
+    <b>College Management System</b> account has been successfully updated.
+  </p>
 
-      <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
+  <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
 
-        <p><b>Account Email:</b> ${user.email}</p>
-        <p><b>Reset Time:</b> ${new Date().toLocaleString()}</p>
-        <p><b>Resets Used Today:</b> ${user.forgotPasswordCount}/2</p>
+    <p><b>Account Email:</b> ${user.email}</p>
+    <p><b>Reset Time:</b> ${new Date().toLocaleString()}</p>
+    <p><b>Resets Used Today:</b> ${user.forgotPasswordCount}/2</p>
 
-      </div>
+  </div>
 
-      <p>
-        If you performed this password reset, no further action is required.
-      </p>
+  <p>
+    If you performed this password reset, no further action is required.
+  </p>
 
-      <p style="color:#dc3545">
-        <b>If you did NOT request this password change, please reset your password immediately or contact the administration.</b>
-      </p>
+  <p style="color:#dc3545">
+    <b>If you did NOT request this password change, please reset your password immediately or contact the administration.</b>
+  </p>
 
-      <div style="text-align:center;margin:25px 0">
+  <div style="text-align:center;margin:25px 0">
 
-        <a href="${process.env.FRONTEND_URL}/forgetpassword"
-          style="
-            background:#dc3545;
-            color:white;
-            padding:12px 25px;
-            text-decoration:none;
-            border-radius:20px;
-            font-size:15px;
-            display:inline-block;
-          ">
+    <a href="${process.env.FRONTEND_URL}/forgetpassword"
+      style="
+        background:#dc3545;
+        color:white;
+        padding:12px 25px;
+        text-decoration:none;
+        border-radius:20px;
+        font-size:15px;
+        display:inline-block;
+      ">
 
-          Secure My Account
+      Secure My Account
 
-        </a>
+    </a>
 
-      </div>
+  </div>
 
-      <br/>
+  <br/>
 
-      <p>
-        Regards,<br/>
-        <b>College Administration</b><br/>
-        College Management System
-      </p>
+  <p>
+    Regards,<br/>
+    <b>College Administration</b><br/>
+    College Management System
+  </p>
 
-      <hr style="margin-top:25px"/>
+  <hr style="margin-top:25px"/>
 
-      <p style="font-size:12px;color:#777;text-align:center">
-        This is an automated security notification. Please do not reply to this email.
-      </p>
+  <p style="font-size:12px;color:#777;text-align:center">
+    This is an automated security notification. Please do not reply to this email.
+  </p>
 
-    </div>
+</div>
 
   </div>
   `
@@ -1154,7 +1189,6 @@ app.get("/admin/pending-students", async (req, res) => {
   }
 });
 
-
 app.get("/admin/pending-staff", async (req, res) => {
   try {
 
@@ -1169,7 +1203,7 @@ app.get("/admin/pending-staff", async (req, res) => {
     res.status(500).json({ message: "Error fetching staff" });
   }
 });
-app.put("/admin/approve-user/:id", async (req, res) => {
+app.put("/admin/approve-user/", async (req, res) => {
   try {
 
     const user = await Userauth.findByIdAndUpdate(
@@ -1191,76 +1225,75 @@ app.put("/admin/approve-user/:id", async (req, res) => {
       subject: "Your Account Has Been Approved – College Management System",
 
       html: `
-    <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
+<div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
 
-      <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
+  <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
 
-        <h2 style="color:#198754;text-align:center">
-          Account Approved
-        </h2>
+    <h2 style="color:#198754;text-align:center">
+      Account Approved
+    </h2>
 
-        <hr style="margin:20px 0"/>
+    <hr style="margin:20px 0"/>
 
-        <h3>Hello ${user.uname},</h3>
+    <h3>Hello ${user.uname},</h3>
 
-        <p>
-          We are pleased to inform you that your account for the 
-          <b>College Management System</b> has been successfully 
-          <b>approved by the administration</b>.
-        </p>
+    <p>
+      We are pleased to inform you that your account for the 
+      <b>College Management System</b> has been successfully 
+      <b>approved by the administration</b>.
+    </p>
 
-        <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
-          <h4 style="margin-top:0">Account Details</h4>
-          <p><b>Name:</b> ${user.uname}</p>
-          <p><b>Email:</b> ${user.email}</p>
-          <p><b>Course / Department:</b> ${user.course || "-"}</p>
-          <p><b>Approval Time:</b> ${new Date().toLocaleString()}</p>
-        </div>
+    <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
+      <h4 style="margin-top:0">Account Details</h4>
+      <p><b>Name:</b> ${user.uname}</p>
+      <p><b>Email:</b> ${user.email}</p>
+      <p><b>Course / Department:</b> ${user.course || "-"}</p>
+      <p><b>Approval Time:</b> ${new Date().toLocaleString()}</p>
+    </div>
 
-        <p>
-          You can now log in to your account and access all available features of the system.
-        </p>
+    <p>
+      You can now log in to your account and access all available features of the system.
+    </p>
 
-        <div style="text-align:center;margin:25px 0">
+    <div style="text-align:center;margin:25px 0">
 
-          <a href="${process.env.FRONTEND_URL}/login"
-            style="background:#0d6efd;color:white;padding:12px 25px;
-            text-decoration:none;border-radius:6px;font-size:16px;
-            display:inline-block;">
+      <a href="${process.env.FRONTEND_URL}/login"
+        style="background:#0d6efd;color:white;padding:12px 25px;
+        text-decoration:none;border-radius:6px;font-size:16px;
+        display:inline-block;">
 
-            Login to Your Account
+        Login to Your Account
 
-          </a>
-
-        </div>
-
-        <p>
-          If you experience any issues accessing your account, please contact the college administration.
-        </p>
-
-        <br/>
-
-        <p>
-          Regards,<br/>
-          <b>College Administration</b><br/>
-          College Management System
-        </p>
-
-        <hr style="margin-top:25px"/>
-
-        <p style="font-size:12px;color:#777;text-align:center">
-          This is an automated message. Please do not reply to this email.
-        </p>
-
-      </div>
+      </a>
 
     </div>
-    `
+
+    <p>
+      If you experience any issues accessing your account, please contact the college administration.
+    </p>
+
+    <br/>
+
+    <p>
+      Regards,<br/>
+      <b>College Administration</b><br/>
+      College Management System
+    </p>
+
+    <hr style="margin-top:25px"/>
+
+    <p style="font-size:12px;color:#777;text-align:center">
+      This is an automated message. Please do not reply to this email.
+    </p>
+
+  </div>
+
+</div>
+`
     }
     transporter.sendMail(mailOptions)
       .then(() => console.log("Signup email sent"))
       .catch(err => console.log("Mail error:", err));
-
 
   } catch (error) {
 
@@ -1272,7 +1305,7 @@ app.put("/admin/approve-user/:id", async (req, res) => {
 
   }
 });
-app.put("/admin/reject-user/:id", async (req, res) => {
+app.put("/admin/reject-user/", async (req, res) => {
   try {
 
     const user = await Userauth.findByIdAndUpdate(
@@ -1292,66 +1325,65 @@ app.put("/admin/reject-user/:id", async (req, res) => {
       subject: "Account Registration Update – Request Not Approved",
 
       html: `
-    <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
+<div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
 
-      <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
+  <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
 
-        <h2 style="color:#dc3545;text-align:center">
-          Account Request Rejected
-        </h2>
+    <h2 style="color:#dc3545;text-align:center">
+      Account Request Rejected
+    </h2>
 
-        <hr style="margin:20px 0"/>
+    <hr style="margin:20px 0"/>
 
-        <h3>Hello ${user.uname},</h3>
+    <h3>Hello ${user.uname},</h3>
 
-        <p>
-          Thank you for your interest in registering with the 
-          <b>College Management System</b>.
-        </p>
+    <p>
+      Thank you for your interest in registering with the 
+      <b>College Management System</b>.
+    </p>
 
-        <p>
-          After reviewing your registration request, we regret to inform you that 
-          your account request has <b>not been approved</b> by the administration.
-        </p>
+    <p>
+      After reviewing your registration request, we regret to inform you that 
+      your account request has <b>not been approved</b> by the administration.
+    </p>
 
-        <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
-          <h4 style="margin-top:0">Request Details</h4>
-          <p><b>Name:</b> ${user.uname}</p>
-          <p><b>Email:</b> ${user.email}</p>
-          <p><b>Date Reviewed:</b> ${new Date().toLocaleString()}</p>
-        </div>
-
-        <p>
-          If you believe this decision was made in error or if you require further clarification,
-          please contact the college administration for assistance.
-        </p>
-
-        <p>
-          You may also submit a new registration request with the correct details if necessary.
-        </p>
-
-        <br/>
-
-        <p>
-          Regards,<br/>
-          <b>College Administration</b><br/>
-          College Management System
-        </p>
-
-        <hr style="margin-top:25px"/>
-
-        <p style="font-size:12px;color:#777;text-align:center">
-          This is an automated message from the College Management System.
-        </p>
-
-      </div>
-
+    <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
+      <h4 style="margin-top:0">Request Details</h4>
+      <p><b>Name:</b> ${user.uname}</p>
+      <p><b>Email:</b> ${user.email}</p>
+      <p><b>Date Reviewed:</b> ${new Date().toLocaleString()}</p>
     </div>
-    `}
+
+    <p>
+      If you believe this decision was made in error or if you require further clarification,
+      please contact the college administration for assistance.
+    </p>
+
+    <p>
+      You may also submit a new registration request with the correct details if necessary.
+    </p>
+
+    <br/>
+
+    <p>
+      Regards,<br/>
+      <b>College Administration</b><br/>
+      College Management System
+    </p>
+
+    <hr style="margin-top:25px"/>
+
+    <p style="font-size:12px;color:#777;text-align:center">
+      This is an automated message from the College Management System.
+    </p>
+
+  </div>
+
+</div>
+`}
     transporter.sendMail(mailOptions)
       .then(() => console.log("Signup email sent"))
       .catch(err => console.log("Mail error:", err));
-
 
   } catch (error) {
 
@@ -1422,7 +1454,6 @@ app.post("/subjects/upload", authenticate, async (req, res) => {
   }
 });
 
-
 // get all subjects (admin)
 app.get("/subjects/all", authenticate, async (req, res) => {
   try {
@@ -1435,7 +1466,7 @@ app.get("/subjects/all", authenticate, async (req, res) => {
 
 
 
-// total staff and students 
+// total staff and students
 
 // 🔵 GET TOTAL COUNT OF STAFF & STUDENTS
 app.get("/admin/dashboard-count", authenticate, async (req, res) => {
@@ -1462,7 +1493,6 @@ app.get("/admin/dashboard-count", authenticate, async (req, res) => {
   }
 });
 
-
 app.get("/admin/all-students", authenticate, async (req, res) => {
 
   try {
@@ -1486,7 +1516,6 @@ app.get("/admin/all-students", authenticate, async (req, res) => {
   }
 });
 
-
 app.get("/admin/graduated-students", authenticate, async (req, res) => {
 
   const students = await Userauth.find({
@@ -1496,7 +1525,6 @@ app.get("/admin/graduated-students", authenticate, async (req, res) => {
 
   res.json(students);
 });
-
 
 // admin get all courses
 
@@ -1515,7 +1543,7 @@ app.get("/admin/all-courses", async (req, res) => {
   }
 });
 
-// ////get semester by courses 
+// ////get semester by courses
 
 app.get("/admin/semesters-by-course", async (req, res) => {
   try {
@@ -1665,7 +1693,7 @@ app.put("/admin/unassign-student", authenticate, async (req, res) => {
 
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 
-app.get("/admin/users/:role", async (req, res) => {
+app.get("/admin/users/", async (req, res) => {
   try {
 
     const { role } = req.params;
@@ -1693,7 +1721,7 @@ app.get("/admin/users/:role", async (req, res) => {
   }
 });
 
-app.get("/admin/user/:id", async (req, res) => {
+app.get("/admin/user/", async (req, res) => {
   try {
 
     const user = await Userauth.findById(req.params.id)
@@ -1718,8 +1746,7 @@ app.get("/admin/user/:id", async (req, res) => {
   }
 });
 
-
-app.put("/admin/user/:id", async (req, res) => {
+app.put("/admin/user/", async (req, res) => {
   try {
 
     const { uname, email, course, semester, status } = req.body;
@@ -1888,7 +1915,6 @@ app.get("/student/my-subjects", authenticate, async (req, res) => {
   }
 });
 
-
 // ===============================
 // STAFF → MY CLASSES WITH STUDENTS
 // ===============================
@@ -1955,7 +1981,7 @@ app.get("/staff/my-classes", authenticate, async (req, res) => {
 
   }
 
-});app.get("/staff/all-students", authenticate, async (req, res) => {
+}); app.get("/staff/all-students", authenticate, async (req, res) => {
   try {
     const staffId = req.user.id;
     const { type } = req.query; // 🔥 dynamic mode
@@ -1994,7 +2020,6 @@ app.get("/staff/my-classes", authenticate, async (req, res) => {
   }
 });
 
-
 app.get("/student/my-teacher", authenticate, async (req, res) => {
   try {
 
@@ -2021,7 +2046,6 @@ app.get("/student/my-teacher", authenticate, async (req, res) => {
   }
 });
 
-
 app.get("/student/my-details", authenticate, async (req, res) => {
   try {
 
@@ -2047,8 +2071,7 @@ app.get("/student/my-details", authenticate, async (req, res) => {
   }
 });
 
-
-// fetch all staf members 
+// fetch all staf members
 // 🔵 GET ALL STAFF MEMBERS
 app.get("/allstafflist", async (req, res) => {
   try {
@@ -2072,7 +2095,6 @@ app.get("/allstafflist", async (req, res) => {
     });
   }
 });
-
 
 
 
@@ -2124,7 +2146,7 @@ app.get("/admin/staff-with-students", authenticate, async (req, res) => {
 
 
 
-// /////////////////TIME TABLE 
+// /////////////////TIME TABLE
 const TimeTable = require("./server/models/timetable");
 
 app.post("/admin/upload-timetable", authenticate, async (req, res) => {
@@ -2247,7 +2269,6 @@ app.get("/student/my-timetable", authenticate, async (req, res) => {
 
 
 
-
 // =====================
 // STAFF → MY SUBJECTS
 // =====================
@@ -2320,7 +2341,7 @@ app.get("/staff/my-subjects", authenticate, async (req, res) => {
 
 
 
-// staff Timetable 
+// staff Timetable
 // =====================
 // STAFF → MY TIMETABLE
 // =====================
@@ -2407,7 +2428,7 @@ app.get("/staff/my-timetable", authenticate, async (req, res) => {
 
 
 
-// admin show timetable 
+// admin show timetable
 app.get("/admin/get-timetable", authenticate, async (req, res) => {
   try {
     if (req.user.role !== "admin") {
@@ -2439,9 +2460,7 @@ app.get("/admin/get-timetable", authenticate, async (req, res) => {
 
 
 
-
 // ///////////fees //////////////////////////////
-
 
 const FeeStructure = require("./server/models/FeesStructure");
 
@@ -2583,7 +2602,6 @@ app.post("/admin/generate-fees-for-course", async (req, res) => {
   }
 });
 
-
 // 🔥 Generate Fees For ALL Students (ALL COURSES + SEMESTERS)
 
 app.post("/admin/generate-fees-for-all", authenticate, async (req, res) => {
@@ -2659,7 +2677,6 @@ app.post("/admin/generate-fees-for-all", authenticate, async (req, res) => {
 
 });
 
-
 app.get("/admin/all-fee-structures", async (req, res) => {
   try {
     const fees = await FeeStructure.find().sort({
@@ -2695,7 +2712,6 @@ app.get("/admin/generated-fees", async (req, res) => {
     res.status(500).json({ message: "Server Error" });
   }
 });
-
 
 
 
@@ -2737,7 +2753,6 @@ app.get("/student/my-fees", authenticate, async (req, res) => {
     });
   }
 });
-
 
 //////////////// CREATE ORDER //////////////////
 app.post("/payment/create-order", authenticate, async (req, res) => {
@@ -2856,64 +2871,64 @@ app.post("/payment/verify", authenticate, async (req, res) => {
       subject: "Fee Payment Successful - Receipt",
 
       html: `
-      <div style="font-family:Arial;padding:30px;background:#f4f6f9">
+  <div style="font-family:Arial;padding:30px;background:#f4f6f9">
 
-        <div style="max-width:600px;margin:auto;background:white;padding:30px;border-radius:10px">
+    <div style="max-width:600px;margin:auto;background:white;padding:30px;border-radius:10px">
 
-          <h2 style="color:#28a745">Payment Successful </h2>
+      <h2 style="color:#28a745">Payment Successful </h2>
 
-          <p>Hello <strong>${student.uname}</strong>,</p>
+      <p>Hello <strong>${student.uname}</strong>,</p>
 
-          <p>Your fee payment has been successfully processed.</p>
+      <p>Your fee payment has been successfully processed.</p>
 
-          <table style="width:100%;margin-top:20px;border-collapse:collapse">
+      <table style="width:100%;margin-top:20px;border-collapse:collapse">
 
-            <tr>
-              <td style="padding:8px;border-bottom:1px solid #eee"><strong>Order ID</strong></td>
-              <td style="padding:8px;border-bottom:1px solid #eee">${orderId}</td>
-            </tr>
+        <tr>
+          <td style="padding:8px;border-bottom:1px solid #eee"><strong>Order ID</strong></td>
+          <td style="padding:8px;border-bottom:1px solid #eee">${orderId}</td>
+        </tr>
 
-            <tr>
-              <td style="padding:8px;border-bottom:1px solid #eee"><strong>Course</strong></td>
-              <td style="padding:8px;border-bottom:1px solid #eee">${fee.course}</td>
-            </tr>
+        <tr>
+          <td style="padding:8px;border-bottom:1px solid #eee"><strong>Course</strong></td>
+          <td style="padding:8px;border-bottom:1px solid #eee">${fee.course}</td>
+        </tr>
 
-            <tr>
-              <td style="padding:8px;border-bottom:1px solid #eee"><strong>Semester</strong></td>
-              <td style="padding:8px;border-bottom:1px solid #eee">${fee.semester}</td>
-            </tr>
+        <tr>
+          <td style="padding:8px;border-bottom:1px solid #eee"><strong>Semester</strong></td>
+          <td style="padding:8px;border-bottom:1px solid #eee">${fee.semester}</td>
+        </tr>
 
-            <tr>
-              <td style="padding:8px;border-bottom:1px solid #eee"><strong>Amount Paid</strong></td>
-              <td style="padding:8px;border-bottom:1px solid #eee">₹${fee.totalFee}</td>
-            </tr>
+        <tr>
+          <td style="padding:8px;border-bottom:1px solid #eee"><strong>Amount Paid</strong></td>
+          <td style="padding:8px;border-bottom:1px solid #eee">₹${fee.totalFee}</td>
+        </tr>
 
-            <tr>
-              <td style="padding:8px"><strong>Status</strong></td>
-              <td style="padding:8px;color:#28a745"><strong>PAID</strong></td>
-            </tr>
+        <tr>
+          <td style="padding:8px"><strong>Status</strong></td>
+          <td style="padding:8px;color:#28a745"><strong>PAID</strong></td>
+        </tr>
 
-          </table>
+      </table>
 
-          <p style="margin-top:20px">
-            Your receipt is now available in your student portal.
-          </p>
+      <p style="margin-top:20px">
+        Your receipt is now available in your student portal.
+      </p>
 
-          <a href="${process.env.FRONTEND_URL}/fees"
-             style="display:inline-block;margin-top:15px;padding:10px 20px;background:#007bff;color:white;text-decoration:none;border-radius:5px">
-             View Receipt
-          </a>
+      <a href="${process.env.FRONTEND_URL}/fees"
+         style="display:inline-block;margin-top:15px;padding:10px 20px;background:#007bff;color:white;text-decoration:none;border-radius:5px">
+         View Receipt
+      </a>
 
-          <hr style="margin-top:30px">
+      <hr style="margin-top:30px">
 
-          <p style="font-size:12px;color:#777">
-            This is an automated message from the College Fee Portal.
-          </p>
+      <p style="font-size:12px;color:#777">
+        This is an automated message from the College Fee Portal.
+      </p>
 
-        </div>
+    </div>
 
-      </div>
-      `
+  </div>
+  `
     };
 
     transporter.sendMail(mailOptions)
@@ -2944,7 +2959,7 @@ app.post("/payment/verify", authenticate, async (req, res) => {
 const PDFDocument = require("pdfkit");
 const GeneratedFee = require("./server/models/StudentFee"); // adjust path
 
-app.get("/payment/receipt/:feeId", async (req, res) => {
+app.get("/payment/receipt/", async (req, res) => {
   try {
     const { feeId } = req.params;
     const { download } = req.query;
@@ -3093,17 +3108,17 @@ app.get("/payment/receipt/:feeId", async (req, res) => {
 
     /* ---------- TOTAL BOX ---------- */
     const totalBoxY = doc.y;
-    
+
     doc
       .rect(350, totalBoxY, 200, 60)
-      .fillAndStroke(lightGray, border);  
+      .fillAndStroke(lightGray, border);
 
     doc
       .fillColor("black")
       .fontSize(12)
       .text(`Total Paid: Rs. ${paid}`, 360, totalBoxY + 15)
       .text(`Total Due: Rs. ${due}`, 360, totalBoxY + 35);
-      
+
 
 
     /* ---------- STATUS ---------- */
@@ -3152,9 +3167,9 @@ app.get("/payment/receipt/:feeId", async (req, res) => {
     res.status(500).json({
       message: "Error generating receipt",
     });
+
   }
 });
-
 
 
 
@@ -3223,7 +3238,7 @@ app.post("/admin/set-attendance-fine", authenticate, async (req, res) => {
 
 });
 
-app.delete("/admin/delete-attendance-fine/:id", authenticate, async (req, res) => {
+app.delete("/admin/delete-attendance-fine/", authenticate, async (req, res) => {
 
   try {
 
@@ -3253,7 +3268,6 @@ app.delete("/admin/delete-attendance-fine/:id", authenticate, async (req, res) =
   }
 
 });
-
 
 // ============================
 // ADMIN → GET ATTENDANCE FINE RULES
@@ -3488,7 +3502,6 @@ app.get("/admin/generated-attendance-fines", authenticate, async (req, res) => {
 
 
 
-
 // ==============================
 // ADMIN → PROMOTE STUDENTS
 // ==============================
@@ -3591,11 +3604,9 @@ app.post("/admin/promote-students", authenticate, async (req, res) => {
 
 
 
-
 //////////////////// ATTENDANCE SYSTEM ///////////////////
 
 const Attendance = require("./server/models/attendence");
-
 
 // =======================================
 // STAFF → GET TODAY LECTURES
@@ -3662,7 +3673,6 @@ app.get("/staff/today-lectures", authenticate, async (req, res) => {
 
 });
 
-
 // =======================================
 // STAFF → GET STUDENTS FOR ATTENDANCE
 // =======================================
@@ -3680,6 +3690,7 @@ app.get("/staff/students-for-attendance", authenticate, async (req, res) => {
     }).select("uname rno email _id");
 
     res.json(students);
+
   } catch (error) {
 
     console.log(error);
@@ -3822,10 +3833,10 @@ app.post("/staff/mark-attendance", authenticate, async (req, res) => {
     res.status(500).json({
       message: "Error saving attendance" + error
     });
+
   }
 
 });
-
 
 
 
@@ -3882,7 +3893,6 @@ app.get("/student/my-attendance", authenticate, async (req, res) => {
   }
 
 });
-
 
 
 
@@ -3985,7 +3995,6 @@ app.delete("/admin/reset-all-attendance", authenticate, async (req, res) => {
 
 });
 
-
 app.delete("/admin/reset-course-attendance", authenticate, async (req, res) => {
 
   try {
@@ -4009,7 +4018,6 @@ app.delete("/admin/reset-course-attendance", authenticate, async (req, res) => {
   }
 
 });
-
 
 const Leave = require("./server/models/Leave")
 ////////////////////Apply Leave /////////////////
@@ -4085,54 +4093,54 @@ app.post("/leave/apply", authenticate, async (req, res) => {
       subject: "Leave Request Submitted – College Management System",
 
       html: `
-      <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
+  <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
 
-      <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
+  <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
 
-      <h2 style="color:#0d6efd;text-align:center">
-      Leave Request Submitted
-      </h2>
+  <h2 style="color:#0d6efd;text-align:center">
+  Leave Request Submitted
+  </h2>
 
-      <hr/>
+  <hr/>
 
-      <h3>Hello ${student.uname},</h3>
+  <h3>Hello ${student.uname},</h3>
 
-      <p>
-      Your leave request has been successfully submitted in the 
-      <b>College Management System</b>.
-      </p>
+  <p>
+  Your leave request has been successfully submitted in the 
+  <b>College Management System</b>.
+  </p>
 
-      <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
+  <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
 
-      <p><b>From Date:</b> ${new Date(leave.fromDate).toDateString()}</p>
-      <p><b>To Date:</b> ${new Date(leave.toDate).toDateString()}</p>
-      <p><b>Total Days:</b> ${leave.days}</p>
-      <p><b>Reason:</b> ${leave.reason}</p>
-      <p><b>Status:</b> ${leave.status}</p>
+  <p><b>From Date:</b> ${new Date(leave.fromDate).toDateString()}</p>
+  <p><b>To Date:</b> ${new Date(leave.toDate).toDateString()}</p>
+  <p><b>Total Days:</b> ${leave.days}</p>
+  <p><b>Reason:</b> ${leave.reason}</p>
+  <p><b>Status:</b> ${leave.status}</p>
 
-      </div>
+  </div>
 
-      <p>
-      You will receive another notification once your leave request is reviewed.
-      </p>
+  <p>
+  You will receive another notification once your leave request is reviewed.
+  </p>
 
-      <br/>
+  <br/>
 
-      <p>
-      Regards,<br>
-      <b>College Administration</b><br>
-      College Management System
-      </p>
+  <p>
+  Regards,<br>
+  <b>College Administration</b><br>
+  College Management System
+  </p>
 
-      <hr/>
+  <hr/>
 
-      <p style="font-size:12px;color:#777;text-align:center">
-      This is an automated message. Please do not reply.
-      </p>
+  <p style="font-size:12px;color:#777;text-align:center">
+  This is an automated message. Please do not reply.
+  </p>
 
-      </div>
-      </div>
-      `
+  </div>
+  </div>
+  `
     };
 
     await transporter.sendMail(studentMail);
@@ -4151,57 +4159,57 @@ app.post("/leave/apply", authenticate, async (req, res) => {
           subject: "New Student Leave Request",
 
           html: `
-          <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
+      <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
 
-          <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
+      <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
 
-          <h2 style="color:#dc3545;text-align:center">
-          New Leave Request Submitted
-          </h2>
+      <h2 style="color:#dc3545;text-align:center">
+      New Leave Request Submitted
+      </h2>
 
-          <hr/>
+      <hr/>
 
-          <h3>Dear ${staff.uname},</h3>
+      <h3>Dear ${staff.uname},</h3>
 
-          <p>
-          A student has submitted a leave request that requires your review.
-          </p>
+      <p>
+      A student has submitted a leave request that requires your review.
+      </p>
 
-          <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
+      <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
 
-          <h4>Student Details</h4>
+      <h4>Student Details</h4>
 
-          <p><b>Name:</b> ${student.uname}</p>
-          <p><b>Email:</b> ${student.email}</p>
+      <p><b>Name:</b> ${student.uname}</p>
+      <p><b>Email:</b> ${student.email}</p>
 
-          </div>
+      </div>
 
-          <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
+      <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
 
-          <h4>Leave Details</h4>
+      <h4>Leave Details</h4>
 
-          <p><b>From Date:</b> ${new Date(leave.fromDate).toDateString()}</p>
-          <p><b>To Date:</b> ${new Date(leave.toDate).toDateString()}</p>
-          <p><b>Total Days:</b> ${leave.days}</p>
-          <p><b>Reason:</b> ${leave.reason}</p>
-          <p><b>Status:</b> ${leave.status}</p>
+      <p><b>From Date:</b> ${new Date(leave.fromDate).toDateString()}</p>
+      <p><b>To Date:</b> ${new Date(leave.toDate).toDateString()}</p>
+      <p><b>Total Days:</b> ${leave.days}</p>
+      <p><b>Reason:</b> ${leave.reason}</p>
+      <p><b>Status:</b> ${leave.status}</p>
 
-          </div>
+      </div>
 
-          <p>
-          Please review this leave request in the College Management System dashboard.
-          </p>
+      <p>
+      Please review this leave request in the College Management System dashboard.
+      </p>
 
-          <br/>
+      <br/>
 
-          <p>
-          Regards,<br>
-          <b>College Management System</b>
-          </p>
+      <p>
+      Regards,<br>
+      <b>College Management System</b>
+      </p>
 
-          </div>
-          </div>
-          `
+      </div>
+      </div>
+      `
         };
 
         await transporter.sendMail(staffMail);
@@ -4227,7 +4235,6 @@ app.post("/leave/apply", authenticate, async (req, res) => {
 
   }
 });
-
 
 // ================= MY LEAVES =================
 app.get("/leave/my-leaves", authenticate, async (req, res) => {
@@ -4289,64 +4296,65 @@ app.get("/leave/staff-leaves", authenticate, async (req, res) => {
         subject: "Leave Request Approved – College Management System",
 
         html: `
+
 <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
 
   <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
 
-    <h2 style="color:#198754;text-align:center">
-      Leave Request Approved
-    </h2>
+<h2 style="color:#198754;text-align:center">
+  Leave Request Approved
+</h2>
 
-    <hr style="margin:20px 0"/>
+<hr style="margin:20px 0"/>
 
-    <h3>Hello ${staff.uname},</h3>
+<h3>Hello ${staff.uname},</h3>
 
-    <p>
-      Your leave request has been successfully submitted through the 
-      <b>College Management System</b>.
-    </p>
+<p>
+  Your leave request has been successfully submitted through the 
+  <b>College Management System</b>.
+</p>
 
-    <p>
-      As per the system policy, this leave request has been 
-      <b>automatically approved</b>.
-    </p>
+<p>
+  As per the system policy, this leave request has been 
+  <b>automatically approved</b>.
+</p>
 
-    <div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
+<div style="background:#f8f9fa;padding:15px;border-radius:6px;margin:20px 0">
 
-      <h4 style="margin-top:0">Leave Details</h4>
+  <h4 style="margin-top:0">Leave Details</h4>
 
-      <p><b>From Date:</b> ${fromDate}</p>
-      <p><b>To Date:</b> ${toDate}</p>
-      <p><b>Total Days:</b> ${days}</p>
-      <p><b>Reason:</b> ${reason}</p>
-      <p><b>Status:</b> Approved</p>
+  <p><b>From Date:</b> ${fromDate}</p>
+  <p><b>To Date:</b> ${toDate}</p>
+  <p><b>Total Days:</b> ${days}</p>
+  <p><b>Reason:</b> ${reason}</p>
+  <p><b>Status:</b> Approved</p>
 
-    </div>
+</div>
 
-    <p>
-      Your leave has been recorded in the system. Please ensure that any
-      academic or administrative responsibilities are properly managed
-      during your absence.
-    </p>
+<p>
+  Your leave has been recorded in the system. Please ensure that any
+  academic or administrative responsibilities are properly managed
+  during your absence.
+</p>
 
-    <p>
-      If you need to modify or cancel your leave request, please contact
-      the administration office.
-    </p>
+<p>
+  If you need to modify or cancel your leave request, please contact
+  the administration office.
+</p>
 
-    <br/>
+<br/>
 
-    <p>
-      Regards,<br/>
-      <b>College Administration</b><br/>
-      College Management System
-    </p>
+<p>
+  Regards,<br/>
+  <b>College Administration</b><br/>
+  College Management System
+</p>
 
-    <hr style="margin-top:25px"/>
+<hr style="margin-top:25px"/>
 
-    <p style="font-size:12px;color:#777;text-align:center">
-      This is an automated notification from the College Management System.
-    </p>
+<p style="font-size:12px;color:#777;text-align:center">
+  This is an automated notification from the College Management System.
+</p>
 
   </div>
 
@@ -4378,9 +4386,8 @@ app.get("/leave/staff-leaves", authenticate, async (req, res) => {
 
 });
 
-
 // ================= UPDATE LEAVE =================
-app.put("/leave/update/:id", authenticate, async (req, res) => {
+app.put("/leave/update/", authenticate, async (req, res) => {
 
   try {
 
@@ -4432,7 +4439,6 @@ app.put("/leave/update/:id", authenticate, async (req, res) => {
 
 });
 
-
 // ================= LEAVE BALANCE =================
 app.get("/leave/balance", authenticate, async (req, res) => {
 
@@ -4477,7 +4483,6 @@ app.get("/leave/balance", authenticate, async (req, res) => {
 
 });
 
-
 app.get("/leave/today", authenticate, async (req, res) => {
 
   try {
@@ -4510,7 +4515,7 @@ app.get("/leave/today", authenticate, async (req, res) => {
 
 });
 // ================= DELETE LEAVE (ONLY PENDING) =================
-app.delete("/leave/delete/:id", authenticate, async (req, res) => {
+app.delete("/leave/delete/", authenticate, async (req, res) => {
 
   try {
 
@@ -4642,47 +4647,48 @@ app.post(
         attachments: attachments,
 
         html: `
+
 <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
 
   <div style="max-width:700px;margin:auto;background:white;padding:30px;border-radius:10px">
 
-    <h2 style="color:#0d6efd;text-align:center">
-      📢 Official College Announcement
-    </h2>
+<h2 style="color:#0d6efd;text-align:center">
+  📢 Official College Announcement
+</h2>
 
-    <p style="color:#666;font-size:14px">
-      <b>Subject:</b> ${subject}
-    </p>
+<p style="color:#666;font-size:14px">
+  <b>Subject:</b> ${subject}
+</p>
 
-    <hr/>
+<hr/>
 
-    <h1 style="color:#333">
-      ${heading || subject}
-    </h1>
+<h1 style="color:#333">
+  ${heading || subject}
+</h1>
 
-    <p style="font-size:16px;color:#555;line-height:1.6">
-      ${message}
-    </p>
+<p style="font-size:16px;color:#555;line-height:1.6">
+  ${message}
+</p>
 
-    ${imageUrl
+${imageUrl
             ? `
-        <div style="text-align:center;margin-top:20px">
-          <img src="${imageUrl}" 
-               style="max-width:100%;border-radius:8px"/>
-        </div>
-      `
+    <div style="text-align:center;margin-top:20px">
+      <img src="${imageUrl}" 
+           style="max-width:100%;border-radius:8px"/>
+    </div>
+  `
             : ""
           }
 
-    <br/>
+<br/>
 
-    <hr/>
+<hr/>
 
-    <p style="font-size:15px">
-      Regards,<br/>
-      <b>Administration Office</b><br/>
-      Sharma's College
-    </p>
+<p style="font-size:15px">
+  Regards,<br/>
+  <b>Administration Office</b><br/>
+  Sharma's College
+</p>
 
   </div>
 
@@ -4813,7 +4819,6 @@ app.get("/student/my-marks", authenticate, async (req, res) => {
   }
 });
 
-
 app.get("/admin/staff-list", authenticate, async (req, res) => {
 
   try {
@@ -4836,7 +4841,6 @@ app.get("/admin/staff-list", authenticate, async (req, res) => {
   }
 
 });
-
 
 
 
@@ -4913,6 +4917,7 @@ app.post("/admin/generate-payslip", authenticate, async (req, res) => {
         subject: `Payslip Generated - ${month} ${year}`,
 
         html: `
+
 <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;padding:20px">
 
 <div style="max-width:650px;margin:auto;background:white;padding:30px;border-radius:8px">
@@ -5072,9 +5077,18 @@ app.get("/staff/my-payslips", authenticate, async (req, res) => {
 
 const PORT = process.env.PORT || 3001;
 
-app.listen(PORT, () => {
-  console.log(`Server is running at http://localhost:${PORT}`);
-});
-// mongodb+srv://ayush0123sh:lOqpnQy3MNzFUfJz@cluster0.fdxb8e7.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0
 
-// Password:  lOqpnQy3MNzFUfJz
+const startServer = async () => {
+  try {
+    await connectDB();
+
+    app.listen(PORT, () => {
+      console.log(`Server is running at http://localhost:${PORT}`);
+    });
+  } catch (error) {
+    console.error("❌ Server startup failed:", error.message);
+    process.exit(1);
+  }
+};
+
+startServer();
