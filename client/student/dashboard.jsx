@@ -16,7 +16,9 @@ import Navbar from "../components/Navbar";
 
 
 const Dashboard = () => {
-  const [activeComponent, setActiveComponent] = useState(null);
+  const [activeComponent, setActiveComponent] = useState(() =>
+    new URLSearchParams(window.location.search).has("order_id") ? "fees" : null
+  );
 
   const renderComponent = () => {
     switch (activeComponent) {

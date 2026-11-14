@@ -107,7 +107,13 @@ MONGO_URI=your_mongodb_connection_string
 JWT_SECRET=your_secret_key
 EMAIL_USER=your_email
 EMAIL_PASS=your_password
+CASHFREE_APP_ID=your_cashfree_app_id
+CASHFREE_SECRET_KEY=your_cashfree_secret_key
+CASHFREE_ENVIRONMENT=sandbox
 ```
+
+Set `CASHFREE_ENVIRONMENT=production` when using production Cashfree credentials.
+The default is `sandbox`.
 
 ---
 

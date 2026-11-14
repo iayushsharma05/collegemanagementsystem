@@ -1,7 +1,14 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import api from "../src/api/axiosConfig";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+
+const getDueAmount = (fee) => {
+  const dueAmount = Number(fee.dueAmount);
+  return fee.dueAmount !== null && fee.dueAmount !== undefined && Number.isFinite(dueAmount)
+    ? dueAmount
+    : Math.max(0, Number(fee.totalFee || 0) - Number(fee.paidAmount || 0));
+};
 
 const Fees = () => {
 
@@ -12,7 +19,10 @@ const Fees = () => {
   const [scriptLoaded, setScriptLoaded] = useState(false);
 
   const [paymentStatus, setPaymentStatus] = useState(null);
+  const [paymentError, setPaymentError] = useState("");
   const [paidFeeId, setPaidFeeId] = useState(null);
+  const returnVerificationStarted = useRef(false);
+  const returnedOrderId = new URLSearchParams(window.location.search).get("order_id");
 
   useEffect(() => {
 
@@ -33,6 +43,50 @@ const Fees = () => {
     fetchFees();
 
   }, []);
+
+  useEffect(() => {
+    if (!returnedOrderId || loading || returnVerificationStarted.current) {
+      return;
+    }
+
+    returnVerificationStarted.current = true;
+    const fee = fees.find((item) => item.cashfreeOrderId === returnedOrderId);
+    if (!fee) {
+      setPaymentError("Could not match the returned payment to a fee on this account.");
+      setPaymentStatus("failed");
+      return;
+    }
+
+    const verifyReturnedPayment = async () => {
+      setPayLoading(fee._id);
+
+      try {
+        const { data } = await api.post("/payment/verify", {
+          orderId: returnedOrderId,
+          feeId: fee._id
+        });
+
+        if (data.success) {
+          setPaymentStatus("success");
+          setPaidFeeId(fee._id);
+          toast.success("Payment Successful!");
+          fetchFees();
+        } else {
+          setPaymentError(data.message || "Cashfree has not confirmed this payment yet.");
+          setPaymentStatus("failed");
+        }
+      } catch (error) {
+        const errorMessage = error.response?.data?.message || "Payment verification failed. Please refresh to try again.";
+        setPaymentError(errorMessage);
+        setPaymentStatus("failed");
+        toast.error(errorMessage);
+      } finally {
+        setPayLoading(null);
+      }
+    };
+
+    verifyReturnedPayment();
+  }, [fees, loading, returnedOrderId]);
 
   const fetchFees = async () => {
 
@@ -62,6 +116,7 @@ const Fees = () => {
   const handlePayment = async (fee) => {
 
     try {
+      setPaymentError("");
 
       if (!scriptLoaded) {
         toast.warning("Payment system loading...");
@@ -75,7 +130,7 @@ const Fees = () => {
       });
 
       const cashfree = window.Cashfree({
-        mode: "sandbox"
+        mode: data.mode
       });
 
       const result = await cashfree.checkout({
@@ -84,6 +139,11 @@ const Fees = () => {
       });
 
       if (result.error) {
+        setPaymentError(
+          result.error.message ||
+          result.error.type ||
+          "Cashfree checkout was cancelled or could not be completed."
+        );
         setPaymentStatus("failed");
         return;
       }
@@ -106,13 +166,17 @@ const Fees = () => {
 
       } else {
 
+        setPaymentError(verify.data.message || "Cashfree has not confirmed this payment yet.");
         setPaymentStatus("failed");
 
       }
 
     } catch (err) {
 
-      setPaymentStatus("failed"+err);
+      const errorMessage = err.response?.data?.message || "Payment could not be completed. Please try again.";
+      setPaymentError(errorMessage);
+      setPaymentStatus("failed");
+      toast.error(errorMessage);
 
     } finally {
 
@@ -122,18 +186,28 @@ const Fees = () => {
 
   };
 
-  const downloadReceipt = (feeId) => {
-
-    window.open(
-      `${import.meta.env.VITE_API_URL}/payment/receipt/${feeId}`,
-      "_blank"
-    );
-
+  const downloadReceipt = async (feeId) => {
+    try {
+      const { data } = await api.get(`/payment/receipt/${feeId}`, {
+        responseType: "blob"
+      });
+      const receiptUrl = URL.createObjectURL(data);
+      const link = document.createElement("a");
+      link.href = receiptUrl;
+      link.download = `receipt-${feeId}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(receiptUrl), 1000);
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Unable to download receipt. Please try again.");
+    }
   };
 
   const closeStatus = () => {
 
     setPaymentStatus(null);
+    setPaymentError("");
     setPaidFeeId(null);
 
   };
@@ -179,7 +253,9 @@ const Fees = () => {
 
         <div className="row g-4">
 
-          {fees.map((fee) => (
+          {fees.map((fee) => {
+            const dueAmount = getDueAmount(fee);
+            return (
 
             <div className="col-md-6 col-lg-4" key={fee._id}>
 
@@ -238,7 +314,7 @@ const Fees = () => {
                     <div className="d-flex justify-content-between">
                       <span>Due</span>
                       <strong className="text-danger">
-                        ₹{fee.dueAmount}
+                        ₹{dueAmount}
                       </strong>
                     </div>
 
@@ -263,7 +339,7 @@ const Fees = () => {
 
                       {payLoading === fee._id
                         ? "Processing..."
-                        : `Pay ₹${fee.dueAmount}`}
+                        : `Pay ₹${dueAmount}`}
 
                     </button>
 
@@ -275,7 +351,8 @@ const Fees = () => {
 
             </div>
 
-          ))}
+            );
+          })}
 
         </div>
 
@@ -328,7 +405,7 @@ const Fees = () => {
                   <h5 className="mt-2">Payment Failed</h5>
 
                   <p className="text-muted">
-                    Please try again.
+                    {paymentError || "Please try again."}
                   </p>
 
                   <button

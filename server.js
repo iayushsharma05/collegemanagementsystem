@@ -99,9 +99,12 @@ app.use(async (req, res, next) => {
 
 
 const { Cashfree, CFEnvironment } = require("cashfree-pg");
+const CASHFREE_MODE = process.env.CASHFREE_ENVIRONMENT === "production"
+  ? "production"
+  : "sandbox";
 
 const cashfree = new Cashfree(
-  CFEnvironment.SANDBOX,   // Use PRODUCTION when live
+  CASHFREE_MODE === "production" ? CFEnvironment.PRODUCTION : CFEnvironment.SANDBOX,
   process.env.CASHFREE_APP_ID,
   process.env.CASHFREE_SECRET_KEY
 );
@@ -2766,6 +2769,8 @@ app.post("/admin/generate-fees-for-course", async (req, res) => {
         examFee: feeStructure.examFee,
         otherFee: feeStructure.otherFee,
         totalFee,
+        paidAmount: 0,
+        dueAmount: totalFee,
         status: "Pending",
       });
 
@@ -2896,6 +2901,12 @@ app.get("/admin/generated-fees", async (req, res) => {
 
 
 const StudentFee = require("./server/models/StudentFee");
+const getOutstandingFeeAmount = (fee) => {
+  const dueAmount = Number(fee.dueAmount);
+  return fee.dueAmount !== null && fee.dueAmount !== undefined && Number.isFinite(dueAmount)
+    ? dueAmount
+    : Math.max(0, Number(fee.totalFee || 0) - Number(fee.paidAmount || 0));
+};
 
 // ==========================
 // STUDENT → MY FEES
@@ -2945,51 +2956,90 @@ app.post("/payment/create-order", authenticate, async (req, res) => {
     if (!student) {
       return res.status(404).json({ message: "Student not found" });
     }
+    if (student.role !== "student") {
+      return res.status(403).json({ message: "Only students can pay fees" });
+    }
 
     const fee = await StudentFee.findById(feeId);
     if (!fee) {
       return res.status(404).json({ message: "Fee not found" });
+    }
+    if (fee.studentId.toString() !== student._id.toString()) {
+      return res.status(403).json({ message: "You can only pay your own fees" });
     }
 
     if (fee.status === "Paid") {
       return res.status(400).json({ message: "Fee already paid" });
     }
 
+    const dueAmount = getOutstandingFeeAmount(fee);
+    if (!Number.isFinite(dueAmount) || dueAmount <= 0) {
+      return res.status(400).json({ message: "There is no outstanding balance" });
+    }
+
+    const storedPhone = String(student.phone || "").replace(/\D/g, "");
+    const customerPhone = storedPhone.length === 12 && storedPhone.startsWith("91")
+      ? storedPhone.slice(2)
+      : storedPhone;
+    if (!/^[6-9]\d{9}$/.test(customerPhone)) {
+      return res.status(400).json({
+        message: "Add a valid 10-digit Indian mobile number to your profile before paying."
+      });
+    }
+
+    const requestOrigin = req.get("origin");
+    const returnOrigin = requestOrigin && allowedOrigins.has(requestOrigin)
+      ? requestOrigin
+      : FRONTEND_URL;
     const orderId = `order_${Date.now()}`;
 
     const orderRequest = {
       order_id: orderId,
-      order_amount: Number(fee.dueAmount),
+      order_amount: dueAmount,
       order_currency: "INR",
 
       customer_details: {
         customer_id: student._id.toString(),
         customer_name: student.uname,
         customer_email: student.email,
-        customer_phone: student.phone
+        customer_phone: customerPhone
       },
 
       order_meta: {
-        return_url: `${FRONTEND_URL}/payment-success?order_id=${orderId}`
+        return_url: `${returnOrigin}/dashboard?order_id=${orderId}`
       }
     };
 
     const response = await cashfree.PGCreateOrder(orderRequest);
+    fee.dueAmount = dueAmount;
+    fee.cashfreeOrderId = orderId;
+    await fee.save();
 
     res.json({
       success: true,
       paymentSessionId: response.data.payment_session_id,
       orderId,
-      feeId
+      feeId,
+      mode: CASHFREE_MODE
     });
 
   } catch (err) {
 
-    console.log("Create Order Error:", err.response?.data || err);
+    const providerError = err.response?.data;
+    const providerMessage = typeof providerError?.message === "string"
+      ? providerError.message
+      : null;
+    console.error("Create Order Error:", {
+      status: err.response?.status,
+      code: providerError?.code,
+      message: providerMessage || err.message
+    });
 
     res.status(500).json({
       success: false,
-      message: "Order creation failed"
+      message: providerMessage
+        ? `Cashfree rejected the order: ${providerMessage}`
+        : "Unable to create a payment order. Check the backend logs."
     });
 
   }
@@ -3003,6 +3053,24 @@ app.post("/payment/verify", authenticate, async (req, res) => {
   try {
 
     const { orderId, feeId } = req.body;
+    const authenticatedStudent = await Userauth.findById(req.user.id);
+    if (!authenticatedStudent || authenticatedStudent.role !== "student") {
+      return res.status(403).json({ success: false, message: "Only students can verify fee payments" });
+    }
+
+    const fee = await StudentFee.findById(feeId);
+    if (!fee) {
+      return res.status(404).json({ success: false, message: "Fee not found" });
+    }
+    if (fee.studentId.toString() !== authenticatedStudent._id.toString()) {
+      return res.status(403).json({ success: false, message: "You can only verify your own fee payments" });
+    }
+    if (!orderId || fee.cashfreeOrderId !== orderId) {
+      return res.status(400).json({ success: false, message: "Payment order does not match this fee" });
+    }
+    if (fee.status === "Paid") {
+      return res.json({ success: true, alreadyPaid: true });
+    }
 
     const response = await cashfree.PGOrderFetchPayments(orderId);
 
@@ -3016,7 +3084,7 @@ app.post("/payment/verify", authenticate, async (req, res) => {
     }
 
     const successfulPayment = payments.find(
-      p => p.payment_status === "SUCCESS"
+      p => p.payment_status === "SUCCESS" && p.order_id === orderId
     );
 
     if (!successfulPayment) {
@@ -3026,15 +3094,19 @@ app.post("/payment/verify", authenticate, async (req, res) => {
       });
     }
 
-    const fee = await StudentFee.findById(feeId).populate("studentId");
-
-    if (!fee) {
-      return res.status(404).json({
-        message: "Fee not found"
+    const dueAmount = getOutstandingFeeAmount(fee);
+    if (
+      Number(successfulPayment.payment_amount) !== dueAmount ||
+      successfulPayment.payment_currency !== "INR"
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Payment amount does not match the outstanding fee"
       });
     }
 
-    fee.paidAmount = fee.totalFee;
+    await fee.populate("studentId");
+    fee.paidAmount = Number(fee.paidAmount || 0) + dueAmount;
     fee.dueAmount = 0;
     fee.status = "Paid";
 
@@ -3139,15 +3211,20 @@ app.post("/payment/verify", authenticate, async (req, res) => {
 const PDFDocument = require("pdfkit");
 const GeneratedFee = require("./server/models/StudentFee"); // adjust path
 
-app.get("/payment/receipt/", async (req, res) => {
+app.get("/payment/receipt/:feeId", authenticate, async (req, res) => {
   try {
     const { feeId } = req.params;
-    const { download } = req.query;
 
     const fee = await GeneratedFee.findById(feeId).populate("studentId");
 
     if (!fee) {
       return res.status(404).json({ message: "Fee not found" });
+    }
+    if (!fee.studentId || fee.studentId._id.toString() !== req.user.id) {
+      return res.status(403).json({ message: "You can only download your own receipt" });
+    }
+    if (fee.status !== "Paid") {
+      return res.status(400).json({ message: "A receipt is available after payment is completed" });
     }
 
     const doc = new PDFDocument({
@@ -3155,17 +3232,7 @@ app.get("/payment/receipt/", async (req, res) => {
       margin: 40,
     });
 
-    /* ---------- HEADERS ---------- */
-
-    if (download === "true") {
-      res.setHeader(
-        "Content-Disposition",
-        `attachment; filename=receipt-${fee.studentId.rno}.pdf`
-      );
-    } else {
-      res.setHeader("Content-Disposition", "inline");
-    }
-
+    res.setHeader("Content-Disposition", `attachment; filename=receipt-${fee.studentId.rno || fee._id}.pdf`);
     res.setHeader("Content-Type", "application/pdf");
     doc.pipe(res);
 
