@@ -9,6 +9,8 @@ const AdminPendingUsers = () => {
   const [staff, setStaff] = useState([]);
   const [view, setView] = useState("students");
   const [loading, setLoading] = useState(true);
+  const [pendingAction, setPendingAction] = useState(null);
+  const [actionError, setActionError] = useState("");
 
   const fetchStudents = async () => {
     const res = await api.get("/admin/pending-students");
@@ -35,13 +37,24 @@ const AdminPendingUsers = () => {
   }, []);
 
   const approveUser = async (id) => {
-    await api.put(`/admin/approve-user/${id}`);
-    fetchData();
+    await updateUserStatus(id, "approve");
   };
 
   const rejectUser = async (id) => {
-    await api.put(`/admin/reject-user/${id}`);
-    fetchData();
+    await updateUserStatus(id, "reject");
+  };
+
+  const updateUserStatus = async (id, action) => {
+    setPendingAction(id);
+    setActionError("");
+    try {
+      await api.put(`/admin/${action}-user/${id}`);
+      await fetchData();
+    } catch (error) {
+      setActionError(error.response?.data?.message || `Unable to ${action} user.`);
+    } finally {
+      setPendingAction(null);
+    }
   };
 
   // DOWNLOAD STUDENT EXCEL
@@ -136,6 +149,8 @@ const AdminPendingUsers = () => {
       <div className="card border-0 shadow-lg rounded-4">
 
         <div className="card-body">
+
+          {actionError && <div className="alert alert-danger" role="alert">{actionError}</div>}
 
           <div className="d-flex gap-3 mb-4">
 
@@ -258,15 +273,17 @@ const AdminPendingUsers = () => {
                             <button
                               className="btn btn-success btn-sm"
                               onClick={() => approveUser(user._id)}
+                              disabled={pendingAction === user._id}
                             >
-                              Approve
+                              {pendingAction === user._id ? "Saving..." : "Approve"}
                             </button>
 
                             <button
                               className="btn btn-outline-danger btn-sm"
                               onClick={() => rejectUser(user._id)}
+                              disabled={pendingAction === user._id}
                             >
-                              Reject
+                              {pendingAction === user._id ? "Saving..." : "Reject"}
                             </button>
 
                           </div>
@@ -367,15 +384,17 @@ const AdminPendingUsers = () => {
                             <button
                               className="btn btn-success btn-sm"
                               onClick={() => approveUser(user._id)}
+                              disabled={pendingAction === user._id}
                             >
-                              Approve
+                              {pendingAction === user._id ? "Saving..." : "Approve"}
                             </button>
 
                             <button
                               className="btn btn-outline-danger btn-sm"
                               onClick={() => rejectUser(user._id)}
+                              disabled={pendingAction === user._id}
                             >
-                              Reject
+                              {pendingAction === user._id ? "Saving..." : "Reject"}
                             </button>
 
                           </div>

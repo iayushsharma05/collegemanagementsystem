@@ -1,5 +1,6 @@
 require("dotenv").config(); // 🔥 TOP
 const dns = require("dns");
+const crypto = require("crypto");
 
 dns.setServers(["1.1.1.1", "8.8.8.8"]);
 dns.setDefaultResultOrder("ipv4first");
@@ -20,28 +21,35 @@ const cloudinary = require("cloudinary").v2;
 
 
 const MONGO_URI = process.env.MONGO_URI;
+let connectionPromise;
 
 const connectDB = async () => {
-  try {
-    if (!MONGO_URI) {
-      throw new Error("MONGO_URI is missing from .env");
-    }
+  if (mongoose.connection.readyState === 1) {
+    return mongoose.connection;
+  }
 
+  if (!MONGO_URI) {
+    throw new Error("MONGO_URI is missing from .env");
+  }
+
+  if (!connectionPromise) {
     const mongoHost = new URL(MONGO_URI).hostname;
     console.log("MongoDB host:", mongoHost);
 
-    await mongoose.connect(MONGO_URI, {
+    connectionPromise = mongoose.connect(MONGO_URI, {
       family: 4,
       serverSelectionTimeoutMS: 10000,
       connectTimeoutMS: 10000,
+    }).then((connection) => {
+      console.log("✅ MongoDB connected successfully");
+      return connection;
+    }).catch((error) => {
+      connectionPromise = undefined;
+      throw error;
     });
-
-    console.log("✅ MongoDB connected successfully");
-  } catch (error) {
-    console.error("❌ MongoDB connection failed:");
-    console.error(error.message);
-    process.exit(1);
   }
+
+  return connectionPromise;
 };
 
 
@@ -51,20 +59,40 @@ app.use(cookieParser());
 
 
 
-app.set("Trust Proxy", 1);
+app.set("trust proxy", 1);
 
 const cors = require("cors");
 
+const FRONTEND_URL = process.env.FRONTEND_URL || (process.env.NODE_ENV === "production"
+  ? "https://ayushprojectcollege.vercel.app"
+  : "http://localhost:5173");
+const allowedOrigins = new Set([
+  FRONTEND_URL,
+  "http://localhost:5173",
+  "https://ayushprojectcollege.vercel.app"
+]);
+
 app.use(cors({
-  origin: [
-    "http://localhost:5173",
-    "https://ayushprojectcollege.vercel.app"
-  ],
+  origin: (origin, callback) => callback(null, !origin || allowedOrigins.has(origin)),
   credentials: true
 }));
 
-// Detect environment and set frontend URL
-const FRONTEND_URL = process.env.NODE_ENV === "production" ? "https://ayushprojectcollege.vercel.app" : "http://localhost:5173";
+app.get("/health", (req, res) => {
+  res.status(200).json({
+    status: "ok",
+    database: mongoose.connection.readyState === 1 ? "connected" : "disconnected"
+  });
+});
+
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    console.error("❌ MongoDB connection failed:", error.message);
+    res.status(503).json({ success: false, message: "Database unavailable" });
+  }
+});
 
 
 
@@ -152,6 +180,121 @@ const transporter = nodemailer.createTransport({
 
 
 const { Userauth } = require('./server/models/userauth');
+const SignupOtp = require('./server/models/SignupOtp');
+const JWT_SECRET = process.env.JWT_SECRET || "thisissecret";
+
+const hashSignupOtp = (otp) => crypto
+  .createHmac("sha256", JWT_SECRET)
+  .update(otp)
+  .digest("hex");
+
+app.post("/user/signup/send-otp", async (req, res) => {
+  try {
+    const email = String(req.body.email || "").trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ success: false, message: "Enter a valid email address" });
+    }
+
+    const escapedEmail = email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const existingUser = await Userauth.findOne({ email: new RegExp(`^${escapedEmail}$`, "i") });
+    if (existingUser) {
+      return res.status(409).json({ success: false, message: "This email is already registered" });
+    }
+
+    const now = new Date();
+    const previousOtp = await SignupOtp.findOne({ email });
+    if (previousOtp && now - previousOtp.createdAt < 60_000) {
+      return res.status(429).json({ success: false, message: "Wait one minute before requesting another code" });
+    }
+
+    const otp = crypto.randomInt(100000, 1000000).toString();
+    await SignupOtp.findOneAndUpdate(
+      { email },
+      {
+        email,
+        otpHash: hashSignupOtp(otp),
+        expiresAt: new Date(now.getTime() + 5 * 60_000),
+        attempts: 0,
+        verifiedAt: null,
+        createdAt: now
+      },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+
+    try {
+      await transporter.sendMail({
+        from: `"College Management System" <${process.env.EMAIL_USER}>`,
+        to: email,
+        subject: "Verify your email address",
+        html: `<p>Your College Management System verification code is:</p><p style="font-size:28px;font-weight:bold;letter-spacing:6px">${otp}</p><p>This code expires in 5 minutes. If you did not request it, you can ignore this email.</p>`
+      });
+    } catch (mailError) {
+      await SignupOtp.deleteOne({ email });
+      console.error("Signup OTP email failed:", mailError.message);
+      return res.status(503).json({ success: false, message: "Could not send verification email. Check email service configuration." });
+    }
+
+    return res.json({ success: true, message: "Verification code sent" });
+  } catch (error) {
+    console.error("Signup OTP error:", error.message);
+    return res.status(500).json({ success: false, message: "Could not send verification code" });
+  }
+});
+
+app.post("/user/signup/verify-otp", async (req, res) => {
+  try {
+    const email = String(req.body.email || "").trim().toLowerCase();
+    const otp = String(req.body.otp || "").trim();
+    const signupOtp = await SignupOtp.findOne({ email });
+
+    if (!signupOtp || signupOtp.expiresAt <= new Date()) {
+      return res.status(400).json({ success: false, message: "Verification code expired. Request a new code." });
+    }
+    if (signupOtp.attempts >= 5) {
+      return res.status(429).json({ success: false, message: "Too many incorrect codes. Request a new code." });
+    }
+
+    const suppliedHash = Buffer.from(hashSignupOtp(otp), "hex");
+    const storedHash = Buffer.from(signupOtp.otpHash, "hex");
+    if (suppliedHash.length !== storedHash.length || !crypto.timingSafeEqual(suppliedHash, storedHash)) {
+      signupOtp.attempts += 1;
+      await signupOtp.save();
+      return res.status(400).json({ success: false, message: "Incorrect verification code" });
+    }
+
+    signupOtp.verifiedAt = new Date();
+    await signupOtp.save();
+    const verificationToken = jwt.sign(
+      { email, purpose: "signup-email" },
+      JWT_SECRET,
+      { expiresIn: "15m" }
+    );
+
+    return res.json({ success: true, verificationToken, message: "Email verified" });
+  } catch (error) {
+    console.error("Signup OTP verification error:", error.message);
+    return res.status(500).json({ success: false, message: "Could not verify email" });
+  }
+});
+
+const requireSignupVerification = (req, res, next) => {
+  try {
+    const token = req.get("x-signup-verification");
+    if (!token) {
+      return res.status(403).json({ success: false, message: "Verify your email before registering" });
+    }
+
+    const decoded = jwt.verify(token, JWT_SECRET);
+    if (decoded.purpose !== "signup-email" || !decoded.email) {
+      return res.status(403).json({ success: false, message: "Invalid email verification" });
+    }
+
+    req.verifiedSignupEmail = decoded.email;
+    next();
+  } catch (error) {
+    return res.status(403).json({ success: false, message: "Email verification expired. Verify your email again." });
+  }
+};
 
 let authenticate = (req, res, next) => {
 
@@ -329,16 +472,29 @@ app.post("/user/logout", async (req, res) => {
 });
 
 app.post(
-  "/user/signupuser", upload.fields([{ name: "documents", maxCount: 1 }, { name: "photo", maxCount: 1 }]), async (req, res) => {
+  "/user/signupuser", requireSignupVerification, upload.fields([{ name: "documents", maxCount: 1 }, { name: "photo", maxCount: 1 }]), async (req, res) => {
 
     try {
 
       const uname = req.body.usernameauth;
       const fullname = req.body.nameauth;
-      const email = req.body.mailauth;
+      const email = String(req.body.mailauth || "").trim().toLowerCase();
       const phone = req.body.phoneauth;
       const course = req.body.courseauth;
       const semester = Number(req.body.semesterauth);
+
+      if (email !== req.verifiedSignupEmail) {
+        return res.status(403).json({ success: false, message: "Verified email does not match signup email" });
+      }
+
+      const verifiedEmail = await SignupOtp.findOne({
+        email,
+        verifiedAt: { $ne: null },
+        expiresAt: { $gt: new Date() }
+      });
+      if (!verifiedEmail) {
+        return res.status(403).json({ success: false, message: "Email verification expired. Verify your email again." });
+      }
 
       // ===== FILES =====
       const documents = req.files?.documents
@@ -439,6 +595,7 @@ app.post(
       });
 
       const doc = await authuser.save();
+      await SignupOtp.deleteOne({ email });
 
       // ================= SEND EMAIL =================
 
@@ -533,6 +690,7 @@ app.post(
 // ================= STAFF SIGNUP =================
 app.post(
   "/staffsignup",
+  requireSignupVerification,
   upload.fields([{ name: "photo", maxCount: 1 }]),
   async (req, res) => {
 
@@ -540,13 +698,26 @@ app.post(
 
       const username = req.body.username;
       const fullname = req.body.fullname;
-      const email = req.body.email;
+      const email = String(req.body.email || "").trim().toLowerCase();
       const phone = req.body.phone;
       const password = req.body.password;
       const dob = req.body.dob;
       const gender = req.body.gender;
       const address = req.body.address;
       const course = req.body.course;
+
+      if (email !== req.verifiedSignupEmail) {
+        return res.status(403).json({ success: false, message: "Verified email does not match signup email" });
+      }
+
+      const verifiedEmail = await SignupOtp.findOne({
+        email,
+        verifiedAt: { $ne: null },
+        expiresAt: { $gt: new Date() }
+      });
+      if (!verifiedEmail) {
+        return res.status(403).json({ success: false, message: "Email verification expired. Verify your email again." });
+      }
 
       // ===== PHOTO =====
       const photo = req.files?.photo
@@ -591,6 +762,7 @@ app.post(
       });
 
       const staff = await newStaff.save();
+      await SignupOtp.deleteOne({ email });
 
       // ===== RESPONSE =====
       res.status(201).json({
@@ -1203,7 +1375,7 @@ app.get("/admin/pending-staff", async (req, res) => {
     res.status(500).json({ message: "Error fetching staff" });
   }
 });
-app.put("/admin/approve-user/", async (req, res) => {
+app.put("/admin/approve-user/:id", async (req, res) => {
   try {
 
     const user = await Userauth.findByIdAndUpdate(
@@ -1211,6 +1383,10 @@ app.put("/admin/approve-user/", async (req, res) => {
       { status: "active" },
       { new: true }
     );
+    if (!user) {
+      return res.status(404).json({ success: false, message: "User not found" });
+    }
+
     res.json({
       success: true,
       message: "User approved and email sent"
@@ -1305,7 +1481,7 @@ app.put("/admin/approve-user/", async (req, res) => {
 
   }
 });
-app.put("/admin/reject-user/", async (req, res) => {
+app.put("/admin/reject-user/:id", async (req, res) => {
   try {
 
     const user = await Userauth.findByIdAndUpdate(
@@ -1313,6 +1489,10 @@ app.put("/admin/reject-user/", async (req, res) => {
       { status: "rejected" },
       { new: true }
     );
+    if (!user) {
+      return res.status(404).json({ success: false, message: "User not found" });
+    }
+
     res.json({
       success: true,
       message: "User rejected and email sent"
@@ -5091,4 +5271,8 @@ const startServer = async () => {
   }
 };
 
-startServer();
+if (require.main === module) {
+  startServer();
+}
+
+module.exports = app;

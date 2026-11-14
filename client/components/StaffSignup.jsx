@@ -23,6 +23,9 @@ const StaffSignup = () => {
     });
 
     const [loading, setLoading] = useState(false);
+    const [signupOtp, setSignupOtp] = useState("");
+    const [otpSent, setOtpSent] = useState(false);
+    const [verificationToken, setVerificationToken] = useState("");
 
     const handleChange = (e) => {
 
@@ -39,11 +42,50 @@ const StaffSignup = () => {
                 [name]: value
             });
         }
+
+        if (name === "email") {
+            setSignupOtp("");
+            setOtpSent(false);
+            setVerificationToken("");
+        }
+    };
+
+    const sendSignupOtp = async () => {
+        setLoading(true);
+        try {
+            await api.post("/user/signup/send-otp", { email: form.email });
+            setOtpSent(true);
+            toast.success("Verification code sent to your email");
+        } catch (error) {
+            toast.error(error.response?.data?.message || "Could not send verification code");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const verifySignupOtp = async () => {
+        setLoading(true);
+        try {
+            const response = await api.post("/user/signup/verify-otp", {
+                email: form.email,
+                otp: signupOtp
+            });
+            setVerificationToken(response.data.verificationToken);
+            toast.success("Email verified");
+        } catch (error) {
+            toast.error(error.response?.data?.message || "Could not verify email");
+        } finally {
+            setLoading(false);
+        }
     };
 
     const handleSubmit = async (e) => {
 
         e.preventDefault();
+        if (!verificationToken) {
+            toast.error("Verify your email before registering");
+            return;
+        }
         setLoading(true);
 
         if (form.password !== form.confirmPassword) {
@@ -62,7 +104,8 @@ const StaffSignup = () => {
 
             await api.post("/staffsignup", formData, {
                 headers: {
-                    "Content-Type": "multipart/form-data"
+                    "Content-Type": "multipart/form-data",
+                    "X-Signup-Verification": verificationToken
                 }
             });
 
@@ -81,6 +124,9 @@ const StaffSignup = () => {
                 course: "",
                 photo: null
             });
+            setSignupOtp("");
+            setOtpSent(false);
+            setVerificationToken("");
 
             setLoading(false);
 
@@ -189,6 +235,33 @@ const StaffSignup = () => {
                                                     required
                                                 />
                                             </div>
+
+                                            {otpSent && (
+                                                <div className="col-12">
+                                                    <label className="form-label" htmlFor="staff-signup-otp">Email verification code</label>
+                                                    <div className="input-group">
+                                                        <input
+                                                            id="staff-signup-otp"
+                                                            className="form-control"
+                                                            inputMode="numeric"
+                                                            autoComplete="one-time-code"
+                                                            maxLength={6}
+                                                            value={signupOtp}
+                                                            onChange={(e) => setSignupOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                                                            placeholder="Enter 6-digit code"
+                                                            disabled={Boolean(verificationToken)}
+                                                        />
+                                                        <button type="button" className="btn btn-outline-primary" onClick={verifySignupOtp} disabled={loading || signupOtp.length !== 6 || Boolean(verificationToken)}>
+                                                            {verificationToken ? "Verified" : "Verify code"}
+                                                        </button>
+                                                        {!verificationToken && (
+                                                            <button type="button" className="btn btn-outline-secondary" onClick={sendSignupOtp} disabled={loading}>
+                                                                Resend
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            )}
 
                                             <div className="col-md-6">
                                                 <small>Contact No. :</small>
@@ -319,19 +392,17 @@ const StaffSignup = () => {
 
                                         <div className="d-grid gap-3 d-md-flex justify-content-md-center mt-4">
 
-                                            <button
-                                                type="submit"
-                                                className="btn btn-success btn-lg rounded"
-                                            >
-                                                {loading ? (
-                                                    <>
-                                                        <span className="spinner-border spinner-border-sm me-2"></span>
-                                                        Registering...
-                                                    </>
-                                                ) : (
-                                                    "Register Staff"
-                                                )}
-                                            </button>
+                                            {!otpSent && (
+                                                <button type="button" className="btn btn-primary btn-lg" onClick={sendSignupOtp} disabled={loading || !form.email}>
+                                                    {loading ? "Sending code..." : "Verify email"}
+                                                </button>
+                                            )}
+
+                                            {verificationToken && (
+                                                <button type="submit" className="btn btn-success btn-lg rounded" disabled={loading}>
+                                                    {loading ? "Registering..." : "Register Staff"}
+                                                </button>
+                                            )}
 
                                             <button
                                                 type="reset"

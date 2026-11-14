@@ -44,6 +44,8 @@ const Index = () => {
 
     const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
+    const [signupOtp, setSignupOtp] = useState("");
+    const [verificationToken, setVerificationToken] = useState("");
 
     const togglePasswordVisibility = () => {
         setShowPassword(!showPassword);
@@ -52,9 +54,42 @@ const Index = () => {
     const nextStep = () => setStep(step + 1);
     const prevStep = () => setStep(step - 1);
 
+    const sendSignupOtp = async () => {
+        setLoading(true);
+        try {
+            await api.post("/user/signup/send-otp", { email: authmail });
+            setStep(4);
+            toast.success("Verification code sent to your email");
+        } catch (error) {
+            toast.error(error.response?.data?.message || "Could not send verification code");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const verifySignupOtp = async () => {
+        setLoading(true);
+        try {
+            const response = await api.post("/user/signup/verify-otp", {
+                email: authmail,
+                otp: signupOtp
+            });
+            setVerificationToken(response.data.verificationToken);
+            toast.success("Email verified");
+        } catch (error) {
+            toast.error(error.response?.data?.message || "Could not verify email");
+        } finally {
+            setLoading(false);
+        }
+    };
+
     const onUserAuth = (e) => {
 
         e.preventDefault();
+        if (!verificationToken) {
+            toast.error("Verify your email before registering");
+            return;
+        }
         setLoading(true);
 
         if (authpassword !== authcpassword) {
@@ -79,7 +114,12 @@ const Index = () => {
         if (documents) formData.append("documents", documents);
         if (photo) formData.append("photo", photo);
 
-        api.post("/user/signupuser", formData, { headers: { "Content-Type": "multipart/form-data" } }).then(response => {
+        api.post("/user/signupuser", formData, {
+            headers: {
+                "Content-Type": "multipart/form-data",
+                "X-Signup-Verification": verificationToken
+            }
+        }).then(response => {
 
             toast.success("Success to Register ! Wait for admin approval. !");
             console.log(response.data);
@@ -148,6 +188,11 @@ const Index = () => {
                                         <span className={step >= 3 ? "badge bg-primary me-2" : "badge bg-secondary me-2"}>3</span>
                                         Photo
 
+                                        <span className="mx-2">→</span>
+
+                                        <span className={step >= 4 ? "badge bg-primary me-2" : "badge bg-secondary me-2"}>4</span>
+                                        Email
+
                                     </div>
 
                                     <form onSubmit={onUserAuth}>
@@ -184,12 +229,16 @@ const Index = () => {
 
                                                     <div className="col-md-6">
                                                         <input
-                                                            type="mail"
+                                                            type="email"
                                                             className="form-control form-control-lg"
                                                             placeholder="Email"
                                                             required
                                                             value={authmail}
-                                                            onChange={(e) => setauthmail(e.target.value)}
+                                                            onChange={(e) => {
+                                                                setauthmail(e.target.value);
+                                                                setSignupOtp("");
+                                                                setVerificationToken("");
+                                                            }}
                                                         />
                                                     </div>
 
@@ -342,6 +391,34 @@ const Index = () => {
 
                                             )}
 
+                                            {step === 4 && (
+                                                <div className="col-12">
+                                                    <label className="form-label" htmlFor="signup-otp">Email verification code</label>
+                                                    <div className="input-group">
+                                                        <input
+                                                            id="signup-otp"
+                                                            className="form-control"
+                                                            inputMode="numeric"
+                                                            autoComplete="one-time-code"
+                                                            maxLength={6}
+                                                            value={signupOtp}
+                                                            onChange={(e) => setSignupOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                                                            placeholder="Enter 6-digit code"
+                                                            disabled={Boolean(verificationToken)}
+                                                            required
+                                                        />
+                                                        <button type="button" className="btn btn-outline-primary" onClick={verifySignupOtp} disabled={loading || signupOtp.length !== 6 || Boolean(verificationToken)}>
+                                                            {verificationToken ? "Verified" : "Verify code"}
+                                                        </button>
+                                                    </div>
+                                                    {!verificationToken && (
+                                                        <button type="button" className="btn btn-link px-0" onClick={sendSignupOtp} disabled={loading}>
+                                                            Send another code
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            )}
+
                                         </div>
 
                                         {/* BUTTONS */}
@@ -375,9 +452,22 @@ const Index = () => {
                                             {step === 3 && (
 
                                                 <button
+                                                    type="button"
+                                                    className="btn btn-primary"
+                                                    onClick={sendSignupOtp}
+                                                    disabled={loading || !authmail}
+                                                >
+                                                    {loading ? "Sending code..." : "Verify email"}
+                                                </button>
+
+                                            )}
+
+                                            {step === 4 && (
+
+                                                <button
                                                     type="submit"
                                                     className="btn btn-success"
-                                                    disabled={loading}
+                                                    disabled={loading || !verificationToken}
                                                 >
                                                     {loading ? "Registering..." : "Register"}
                                                 </button>
