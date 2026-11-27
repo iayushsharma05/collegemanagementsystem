@@ -1,60 +1,74 @@
-import { useState } from "react";
-import api from "../src/api/axiosConfig";
-import Navbar from "../components/Navbar";
-import { ToastContainer, toast } from 'react-toastify';
+import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { ToastContainer, toast } from "react-toastify";
+import api from "../src/api/axiosConfig";
+import Navbar from "./Navbar";
+
+const steps = ["Personal details", "Staff details & photo", "Password & email"];
+const departments = [
+    ["BA", "BA"],
+    ["BCA", "BCA"],
+    ["BCOM", "B.Com"],
+    ["B.SC", "B.Sc"],
+    ["Bioinfo", "Bio Info"],
+    ["B.voc", "B.Voc"],
+    ["M.SC", "M.Sc"],
+    ["MCA", "MCA"],
+    ["M.Com", "M.Com"],
+    ["MA", "MA"]
+];
 
 const StaffSignup = () => {
-
     const navigate = useNavigate();
-
+    const currentStepRef = useRef(null);
+    const [step, setStep] = useState(1);
     const [form, setForm] = useState({
         username: "",
         fullname: "",
         email: "",
         phone: "",
-        password: "",
-        confirmPassword: "",
         dob: "",
         gender: "",
         address: "",
         course: "",
-        photo: null
+        password: "",
+        confirmPassword: ""
     });
-
-    const [loading, setLoading] = useState(false);
-    const [signupOtp, setSignupOtp] = useState("");
+    const [photo, setPhoto] = useState(null);
+    const [otp, setOtp] = useState("");
     const [otpSent, setOtpSent] = useState(false);
     const [verificationToken, setVerificationToken] = useState("");
+    const [showPassword, setShowPassword] = useState(false);
+    const [loading, setLoading] = useState(false);
 
-    const handleChange = (e) => {
-
-        const { name, value, files } = e.target;
-
-        if (files) {
-            setForm({
-                ...form,
-                [name]: files[0]
-            });
-        } else {
-            setForm({
-                ...form,
-                [name]: value
-            });
-        }
-
+    const handleChange = (event) => {
+        const { name, value } = event.target;
+        setForm((current) => ({ ...current, [name]: value }));
         if (name === "email") {
-            setSignupOtp("");
+            setOtp("");
             setOtpSent(false);
             setVerificationToken("");
         }
     };
 
-    const sendSignupOtp = async () => {
+    const continueStep = () => {
+        const fields = currentStepRef.current.querySelectorAll("input, select, textarea");
+        for (const field of fields) {
+            if (!field.checkValidity()) {
+                field.reportValidity();
+                field.focus();
+                return;
+            }
+        }
+        setStep((current) => Math.min(current + 1, steps.length));
+    };
+
+    const sendOtp = async () => {
         setLoading(true);
         try {
             await api.post("/user/signup/send-otp", { email: form.email });
             setOtpSent(true);
+            setVerificationToken("");
             toast.success("Verification code sent to your email");
         } catch (error) {
             toast.error(error.response?.data?.message || "Could not send verification code");
@@ -63,12 +77,12 @@ const StaffSignup = () => {
         }
     };
 
-    const verifySignupOtp = async () => {
+    const verifyOtp = async () => {
         setLoading(true);
         try {
             const response = await api.post("/user/signup/verify-otp", {
                 email: form.email,
-                otp: signupOtp
+                otp
             });
             setVerificationToken(response.data.verificationToken);
             toast.success("Email verified");
@@ -79,362 +93,195 @@ const StaffSignup = () => {
         }
     };
 
-    const handleSubmit = async (e) => {
-
-        e.preventDefault();
+    const handleSubmit = async (event) => {
+        event.preventDefault();
         if (!verificationToken) {
             toast.error("Verify your email before registering");
             return;
         }
-        setLoading(true);
-
         if (form.password !== form.confirmPassword) {
-            toast.error("Passwords do not match!");
-            setLoading(false);
+            toast.error("Passwords do not match");
             return;
         }
 
+        setLoading(true);
+        const formData = new FormData();
+        formData.append("username", form.username);
+        formData.append("fullname", form.fullname);
+        formData.append("email", form.email);
+        formData.append("phone", form.phone);
+        formData.append("dob", form.dob);
+        formData.append("gender", form.gender || "-");
+        formData.append("address", form.address);
+        formData.append("course", form.course);
+        formData.append("password", form.password);
+        if (photo) formData.append("photo", photo);
+
         try {
-
-            const formData = new FormData();
-
-            Object.keys(form).forEach((key) => {
-                formData.append(key, form[key]);
-            });
-
             await api.post("/staffsignup", formData, {
                 headers: {
                     "Content-Type": "multipart/form-data",
                     "X-Signup-Verification": verificationToken
                 }
             });
-
-            toast.success("Success to Register Staff Account !");
-
-            setForm({
-                username: "",
-                fullname: "",
-                email: "",
-                phone: "",
-                password: "",
-                confirmPassword: "",
-                dob: "",
-                gender: "",
-                address: "",
-                course: "",
-                photo: null
-            });
-            setSignupOtp("");
-            setOtpSent(false);
-            setVerificationToken("");
-
-            setLoading(false);
-
-            setTimeout(() => {
-                navigate("/login");
-            }, 1000);
-
+            toast.success("Staff account registered. Wait for admin approval.");
+            setTimeout(() => navigate("/login"), 1200);
         } catch (error) {
-
-            console.log(error);
-
-            toast.error(
-                "Failed to Signup ! " + error.response?.data?.message
-            );
-
+            toast.error(error.response?.data?.message || "Signup failed");
+        } finally {
             setLoading(false);
         }
     };
 
-    const [showPassword, setShowPassword] = useState(false);
-
-    const togglePassword = () => {
-        setShowPassword(!showPassword);
-    };
-
-    const resetform = () => {
-        setForm({
-            username: "",
-            fullname: "",
-            email: "",
-            phone: "",
-            password: "",
-            confirmPassword: "",
-            dob: "",
-            gender: "",
-            address: "",
-            course: "",
-            photo: null
-        });
-    }
-
     return (
-        <>
-            <h1 className="text-center">Create Staff Account</h1>
-
+        <div className="min-vh-100">
+            <ToastContainer position="top-center" />
             <Navbar />
-
-            <div className="min-vh-100 d-flex align-items-center py-5">
-                <div className="container">
-                    <div className="row justify-content-center">
-
-                        <div className="col-lg-6 col-md-8">
-
-                            <div className="card shadow-lg border-0 rounded-4 overflow-hidden">
-
-                                <div className="bg-primary text-white text-center py-4">
-                                    <h3 className="fw-bold mb-1">Create Staff Account</h3>
-                                    <small className="opacity-75">
-                                        Register new faculty member
-                                    </small>
+            <section className="container py-4 py-md-5">
+                <div className="row justify-content-center">
+                    <div className="col-lg-8 col-md-10">
+                        <div className="card shadow-lg border-0 rounded-4 overflow-hidden">
+                            <div className="bg-primary text-white text-center p-4">
+                                <h1 className="h4 mb-1">Create Staff Account</h1>
+                                <p className="mb-0 opacity-75 small">Complete each section to register</p>
+                            </div>
+                            <div className="card-body signup-form p-4 p-md-5">
+                                <div className="signup-progress mb-4" aria-label={`Step ${step} of ${steps.length}: ${steps[step - 1]}`}>
+                                    <div className="progress mb-3" role="progressbar" aria-valuenow={step} aria-valuemin={1} aria-valuemax={steps.length}>
+                                        <div className="progress-bar" style={{ width: `${(step / steps.length) * 100}%` }} />
+                                    </div>
+                                    <div className="d-flex justify-content-between gap-2">
+                                        {steps.map((label, index) => (
+                                            <span key={label} className={`signup-step-label${step === index + 1 ? " active" : ""}`}>
+                                                <span className="signup-step-number">{index + 1}</span> {label}
+                                            </span>
+                                        ))}
+                                    </div>
                                 </div>
-
-                                <div className="card-body p-4 p-md-5">
-
-                                    <form onSubmit={handleSubmit}>
-
-                                        <div className="row g-3">
-
-                                            <ToastContainer position="top-center" />
-
-                                            <div className="col-md-6">
-                                                <small>Username :</small>
-                                                <input
-                                                    type="text"
-                                                    className="form-control form-control-lg"
-                                                    placeholder="Username"
-                                                    name="username"
-                                                    value={form.username}
-                                                    onChange={handleChange}
-                                                    required
-                                                />
+                                <form onSubmit={handleSubmit}>
+                                    {step === 1 && (
+                                        <section ref={currentStepRef}>
+                                            <h2 className="h5 mb-3">Personal details</h2>
+                                            <div className="row g-3">
+                                                <div className="col-md-6">
+                                                    <label className="form-label" htmlFor="staff-username">Username</label>
+                                                    <input id="staff-username" className="form-control" name="username" value={form.username} onChange={handleChange} autoComplete="username" required />
+                                                </div>
+                                                <div className="col-md-6">
+                                                    <label className="form-label" htmlFor="staff-fullname">Full name</label>
+                                                    <input id="staff-fullname" className="form-control" name="fullname" value={form.fullname} onChange={handleChange} autoComplete="name" required />
+                                                </div>
+                                                <div className="col-md-6">
+                                                    <label className="form-label" htmlFor="staff-email">Email address</label>
+                                                    <input id="staff-email" type="email" className="form-control" name="email" value={form.email} onChange={handleChange} autoComplete="email" required />
+                                                </div>
+                                                <div className="col-md-6">
+                                                    <label className="form-label" htmlFor="staff-phone">Phone number</label>
+                                                    <input id="staff-phone" type="tel" className="form-control" name="phone" value={form.phone} onChange={handleChange} autoComplete="tel" maxLength={10} pattern="[0-9]{10}" title="Enter a 10-digit phone number" required />
+                                                </div>
                                             </div>
+                                        </section>
+                                    )}
 
-                                            <div className="col-md-6">
-                                                <small>Name :</small>
-                                                <input
-                                                    type="text"
-                                                    className="form-control form-control-lg"
-                                                    placeholder="Enter Your Name"
-                                                    name="fullname"
-                                                    value={form.fullname}
-                                                    onChange={handleChange}
-                                                    required
-                                                />
-                                            </div>
-
-                                            <div className="col-md-6">
-                                                <small>Email :</small>
-                                                <input
-                                                    type="email"
-                                                    className="form-control form-control-lg"
-                                                    placeholder="Email"
-                                                    name="email"
-                                                    value={form.email}
-                                                    onChange={handleChange}
-                                                    required
-                                                />
-                                            </div>
-
-                                            {otpSent && (
+                                    {step === 2 && (
+                                        <section ref={currentStepRef}>
+                                            <h2 className="h5 mb-3">Staff details and profile photo</h2>
+                                            <div className="row g-3">
+                                                <div className="col-md-6">
+                                                    <label className="form-label" htmlFor="staff-dob">Date of birth</label>
+                                                    <input id="staff-dob" type="date" className="form-control" name="dob" value={form.dob} onChange={handleChange} />
+                                                </div>
+                                                <div className="col-md-6">
+                                                    <label className="form-label" htmlFor="staff-gender">Gender</label>
+                                                    <select id="staff-gender" className="form-select" name="gender" value={form.gender} onChange={handleChange}>
+                                                        <option value="">Select gender</option>
+                                                        <option value="male">Male</option>
+                                                        <option value="female">Female</option>
+                                                        <option value="-">Prefer not to say</option>
+                                                    </select>
+                                                </div>
                                                 <div className="col-12">
-                                                    <label className="form-label" htmlFor="staff-signup-otp">Email verification code</label>
-                                                    <div className="input-group">
-                                                        <input
-                                                            id="staff-signup-otp"
-                                                            className="form-control"
-                                                            inputMode="numeric"
-                                                            autoComplete="one-time-code"
-                                                            maxLength={6}
-                                                            value={signupOtp}
-                                                            onChange={(e) => setSignupOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                                                            placeholder="Enter 6-digit code"
-                                                            disabled={Boolean(verificationToken)}
-                                                        />
-                                                        <button type="button" className="btn btn-outline-primary" onClick={verifySignupOtp} disabled={loading || signupOtp.length !== 6 || Boolean(verificationToken)}>
-                                                            {verificationToken ? "Verified" : "Verify code"}
-                                                        </button>
-                                                        {!verificationToken && (
-                                                            <button type="button" className="btn btn-outline-secondary" onClick={sendSignupOtp} disabled={loading}>
-                                                                Resend
-                                                            </button>
-                                                        )}
+                                                    <label className="form-label" htmlFor="staff-address">Address</label>
+                                                    <textarea id="staff-address" className="form-control" name="address" rows="2" value={form.address} onChange={handleChange} autoComplete="street-address" />
+                                                </div>
+                                                <div className="col-12">
+                                                    <label className="form-label" htmlFor="staff-course">Department</label>
+                                                    <select id="staff-course" className="form-select" name="course" value={form.course} onChange={handleChange} required>
+                                                        <option value="">Select department</option>
+                                                        {departments.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                                                    </select>
+                                                </div>
+                                                <div className="col-12">
+                                                    <label className="form-label" htmlFor="staff-photo">Profile photo</label>
+                                                    <input id="staff-photo" type="file" className="form-control" accept="image/*" capture="environment" onChange={(event) => setPhoto(event.target.files?.[0] || null)} required />
+                                                    {photo && <small className="text-muted d-block mt-1">Selected: {photo.name}</small>}
+                                                </div>
+                                            </div>
+                                        </section>
+                                    )}
+
+                                    {step === 3 && (
+                                        <section ref={currentStepRef}>
+                                            <h2 className="h5 mb-3">Password and email verification</h2>
+                                            <div className="row g-3">
+                                                <div className="col-md-6">
+                                                    <label className="form-label" htmlFor="staff-password">Password</label>
+                                                    <input id="staff-password" type={showPassword ? "text" : "password"} className="form-control" name="password" value={form.password} onChange={handleChange} autoComplete="new-password" pattern="(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{8,}" title="Use at least 8 characters, including an uppercase letter, a lowercase letter, and a number" required />
+                                                </div>
+                                                <div className="col-md-6">
+                                                    <label className="form-label" htmlFor="staff-confirm-password">Confirm password</label>
+                                                    <input id="staff-confirm-password" type={showPassword ? "text" : "password"} className="form-control" name="confirmPassword" value={form.confirmPassword} onChange={handleChange} autoComplete="new-password" pattern="(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{8,}" title="Use at least 8 characters, including an uppercase letter, a lowercase letter, and a number" required />
+                                                </div>
+                                                <div className="col-12">
+                                                    <div className="form-check">
+                                                        <input id="staff-show-password" type="checkbox" className="form-check-input" checked={showPassword} onChange={(event) => setShowPassword(event.target.checked)} />
+                                                        <label className="form-check-label" htmlFor="staff-show-password">Show passwords</label>
                                                     </div>
                                                 </div>
-                                            )}
-
-                                            <div className="col-md-6">
-                                                <small>Contact No. :</small>
-                                                <input
-                                                    type="text"
-                                                    className="form-control form-control-lg"
-                                                    placeholder="Phone Number"
-                                                    name="phone"
-                                                    maxLength={10}
-                                                    value={form.phone}
-                                                    onChange={handleChange}
-                                                    required
-                                                />
+                                                <div className="col-12">
+                                                    <label className="form-label" htmlFor="staff-signup-otp">Email verification code</label>
+                                                    {otpSent ? (
+                                                        <>
+                                                            <div className="input-group">
+                                                                <input id="staff-signup-otp" className="form-control" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="Enter 6-digit code" disabled={Boolean(verificationToken)} />
+                                                                <button type="button" className="btn btn-outline-primary" onClick={verifyOtp} disabled={loading || otp.length !== 6 || Boolean(verificationToken)}>
+                                                                    {verificationToken ? "Verified" : loading ? "Checking..." : "Verify code"}
+                                                                </button>
+                                                            </div>
+                                                            {!verificationToken && <button type="button" className="btn btn-link px-0" onClick={sendOtp} disabled={loading}>Resend code</button>}
+                                                        </>
+                                                    ) : (
+                                                        <button type="button" className="btn btn-outline-primary" onClick={sendOtp} disabled={loading || !form.email}>
+                                                            {loading ? "Sending code..." : "Send code to email"}
+                                                        </button>
+                                                    )}
+                                                    {verificationToken && <div className="text-success small mt-2" role="status">Email verified</div>}
+                                                </div>
                                             </div>
+                                        </section>
+                                    )}
 
-                                            <div className="col-md-6">
-                                                <small>Date Of Birth :</small>
-                                                <input
-                                                    type="date"
-                                                    className="form-control form-control-lg text-secondary"
-                                                    name="dob"
-                                                    value={form.dob}
-                                                    onChange={handleChange}
-                                                />
-                                            </div>
-
-                                            <div className="col-md-6">
-                                                <small>Gender :</small>
-                                                <select
-                                                    className="form-select form-select-lg text-secondary"
-                                                    name="gender"
-                                                    value={form.gender}
-                                                    onChange={handleChange}
-                                                >
-                                                    <option value="" disabled>Select Gender</option>
-                                                    <option value="male">Male</option>
-                                                    <option value="female">Female</option>
-                                                </select>
-                                            </div>
-
-                                            <div className="col-6">
-                                                <small>Department :</small>
-                                                <select
-                                                    className="form-select form-select-lg text-secondary"
-                                                    name="course"
-                                                    value={form.course}
-                                                    onChange={handleChange}
-                                                    required
-                                                >
-                                                    <option value="" disabled>Select Department</option>
-                                                    <option value="BA">BA</option>
-                                                    <option value="BCA">BCA</option>
-                                                    <option value="BCOM">BCOM</option>
-                                                    <option value="B.SC">B.sc</option>
-                                                    <option value="Bioinfo">Bio Info</option>
-                                                    <option value="B.voc">B. Voc</option>
-                                                    <option value="M.SC">M.sc</option>
-                                                    <option value="MCA">MCA</option>
-                                                    <option value="M.Com">MCOM</option>
-                                                    <option value="MA">MA</option>
-                                                </select>
-                                            </div>
-
-                                            <div className="col-6">
-                                                <small>Address :</small>
-                                                <textarea
-                                                    className="form-control form-control-lg"
-                                                    rows="1"
-                                                    placeholder="Address"
-                                                    name="address"
-                                                    value={form.address}
-                                                    onChange={handleChange}
-                                                ></textarea>
-                                            </div>
-
-                                            {/* PROFILE PHOTO */}
-                                            <div className="col-12">
-                                                <small>Profile Photo :</small>
-                                                <input
-                                                    type="file"
-                                                    className="form-control form-control-lg"
-                                                    name="photo"
-                                                    accept="image/*"
-                                                    onChange={handleChange}
-                                                    required
-                                                />
-                                            </div>
-
-                                            <div className="col-md-6">
-                                                <small>Password :</small>
-                                                <input
-                                                    type={showPassword ? "text" : "password"}
-                                                    className="form-control form-control-lg"
-                                                    placeholder="Password"
-                                                    name="password"
-                                                    value={form.password}
-                                                    onChange={handleChange}
-                                                    pattern="(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{8,}"
-                                                    required
-                                                />
-                                            </div>
-
-                                            <div className="col-md-6">
-                                                <small>Confirm Password :</small>
-                                                <input
-                                                    type={showPassword ? "text" : "password"}
-                                                    className="form-control form-control-lg"
-                                                    placeholder="Confirm Password"
-                                                    name="confirmPassword"
-                                                    value={form.confirmPassword}
-                                                    onChange={handleChange}
-                                                    pattern="(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{8,}"
-                                                    required
-                                                />
-                                            </div>
-
-                                            <div className="text-end mt-2">
-                                                <button
-                                                    type="button"
-                                                    className="btn btn-sm btn-outline-secondary"
-                                                    onClick={togglePassword}
-                                                >
-                                                    {showPassword ? "Hide Passwords" : "Show Passwords"}
-                                                </button>
-                                            </div>
-
-                                        </div>
-
-                                        <div className="d-grid gap-3 d-md-flex justify-content-md-center mt-4">
-
-                                            {!otpSent && (
-                                                <button type="button" className="btn btn-primary btn-lg" onClick={sendSignupOtp} disabled={loading || !form.email}>
-                                                    {loading ? "Sending code..." : "Verify email"}
-                                                </button>
-                                            )}
-
-                                            {verificationToken && (
-                                                <button type="submit" className="btn btn-success btn-lg rounded" disabled={loading}>
-                                                    {loading ? "Registering..." : "Register Staff"}
-                                                </button>
-                                            )}
-
-                                            <button
-                                                type="reset"
-                                                onClick={resetform}
-                                                className="btn btn-outline-danger btn-lg px-5"
-                                            >
-                                                Clear
+                                    <div className="d-flex justify-content-between gap-2 mt-4">
+                                        <button type="button" className="btn btn-outline-secondary" onClick={() => setStep((current) => Math.max(current - 1, 1))} disabled={step === 1 || loading}>Back</button>
+                                        {step < steps.length ? (
+                                            <button type="button" className="btn btn-primary px-4" onClick={continueStep}>Continue</button>
+                                        ) : (
+                                            <button type="submit" className="btn btn-success px-4" disabled={loading || !verificationToken}>
+                                                {loading ? "Creating account..." : "Create staff account"}
                                             </button>
-
-                                        </div>
-
-                                    </form>
-
-                                    <div className="text-center mt-4">
-                                        <small>
-                                            Already Registered ?{" "}
-                                            <Link to="/login" className="fw-semibold text-decoration-none text-success">
-                                                Login
-                                            </Link>
-                                        </small>
+                                        )}
                                     </div>
-
+                                </form>
+                                <div className="text-center mt-4 small">
+                                    <div>Already registered? <Link to="/login" className="fw-semibold text-decoration-none">Login</Link></div>
+                                    <div>Signing up as student? <Link to="/" className="fw-semibold text-decoration-none">Create student account</Link></div>
                                 </div>
-
                             </div>
-
                         </div>
-
                     </div>
                 </div>
-            </div>
-        </>
+            </section>
+        </div>
     );
 };
 

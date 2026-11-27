@@ -292,6 +292,43 @@ body.black {
   color: var(--theme-color);
 }
 
+.signup-form .form-label,
+.signup-form h2 {
+  display: block;
+  color: #212529;
+}
+
+.signup-form .form-label {
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+
+.signup-step-label {
+  color: #495057;
+  font-size: 0.875rem;
+}
+
+.signup-step-label.active {
+  color: #0d6efd;
+  font-weight: 600;
+}
+
+.signup-step-number {
+  display: inline-flex;
+  width: 1.5rem;
+  height: 1.5rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+
+body.dark .signup-form .form-label,
+body.dark .signup-form h2,
+body.dark .signup-form .signup-step-label {
+  color: #f8f9fa;
+}
+
 .table-success {
   background: var(--theme-color);
 }
@@ -827,7 +864,7 @@ body {
 }
 
 body.dark .profile-right h3,
-label {
+body.dark label {
   color: white
 }
 
