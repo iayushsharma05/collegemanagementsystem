@@ -99,18 +99,22 @@ npm install
 
 ### 3️⃣ Environment Variables
 
-Create a `.env` file in the server folder:
+Create a `.env` file for the backend:
 
 ```env
 PORT=5000
 MONGO_URI=your_mongodb_connection_string
 JWT_SECRET=your_secret_key
+RESEND_API_KEY=your_resend_api_key
+RESEND_FROM=noreply@your-verified-domain.com
 EMAIL_USER=your_email
 EMAIL_PASS=your_password
 CASHFREE_APP_ID=your_cashfree_app_id
 CASHFREE_SECRET_KEY=your_cashfree_secret_key
 CASHFREE_ENVIRONMENT=sandbox
 ```
+
+Signup verification and registration emails use the Resend HTTPS API so they work on hosts that block outbound SMTP. Verify your sending domain in Resend, then set `RESEND_API_KEY` and `RESEND_FROM` in the backend deployment's environment variables (for example, Render's service settings). The address in `RESEND_FROM` must belong to a domain verified in your Resend account. Redeploy after setting these values. `EMAIL_USER` and `EMAIL_PASS` are only used by other legacy SMTP notifications.
 
 Set `CASHFREE_ENVIRONMENT=production` when using production Cashfree credentials.
 The default is `sandbox`.

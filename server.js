@@ -180,6 +180,29 @@ const transporter = nodemailer.createTransport({
   },
 });
 
+const sendSignupEmail = async ({ to, subject, html }) => {
+  const { RESEND_API_KEY, RESEND_FROM } = process.env;
+  if (!RESEND_API_KEY || !RESEND_FROM) {
+    throw new Error("RESEND_API_KEY and RESEND_FROM must be configured to send signup email");
+  }
+
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${RESEND_API_KEY}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ from: RESEND_FROM, to, subject, html })
+  });
+
+  if (!response.ok) {
+    const details = await response.text();
+    throw new Error(`Resend API request failed (${response.status}): ${details}`);
+  }
+
+  return response.json();
+};
+
 
 
 const { Userauth } = require('./server/models/userauth');
@@ -225,8 +248,7 @@ app.post("/user/signup/send-otp", async (req, res) => {
     );
 
     try {
-      await transporter.sendMail({
-        from: `"College Management System" <${process.env.EMAIL_USER}>`,
+      await sendSignupEmail({
         to: email,
         subject: "Verify your email address",
         html: `<p>Your College Management System verification code is:</p><p style="font-size:28px;font-weight:bold;letter-spacing:6px">${otp}</p><p>This code expires in 5 minutes. If you did not request it, you can ignore this email.</p>`
@@ -662,7 +684,7 @@ app.post(
     `
       };
 
-      transporter.sendMail(mailOptions)
+      sendSignupEmail(mailOptions)
         .then(() => console.log("Signup email sent"))
         .catch(err => console.log("Mail error:", err));
 
@@ -837,7 +859,7 @@ app.post(
 `
       };
 
-      transporter.sendMail(mailOptions)
+      sendSignupEmail(mailOptions)
         .then(() => console.log("Staff signup email sent"))
         .catch(err => console.log("Mail error:", err));
 
