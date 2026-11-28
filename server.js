@@ -256,7 +256,14 @@ app.post("/user/signup/send-otp", async (req, res) => {
     } catch (mailError) {
       await SignupOtp.deleteOne({ email });
       console.error("Signup OTP email failed:", mailError.message);
-      return res.status(503).json({ success: false, message: "Could not send verification email. Check email service configuration." });
+      const emailConfigMissing = !process.env.RESEND_API_KEY || !process.env.RESEND_FROM;
+      const providerRejected = mailError.message.startsWith("Resend API request failed");
+      const message = emailConfigMissing
+        ? "Email verification is not configured on the backend. Set RESEND_API_KEY and RESEND_FROM."
+        : providerRejected
+          ? "Resend rejected the email. Check the API key and verified sender domain in Resend, then review backend logs."
+          : "Could not connect to Resend. Check backend logs and network availability.";
+      return res.status(503).json({ success: false, message });
     }
 
     return res.json({ success: true, message: "Verification code sent" });
