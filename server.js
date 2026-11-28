@@ -182,8 +182,10 @@ const transporter = nodemailer.createTransport({
 
 const sendSignupEmail = async ({ to, subject, html }) => {
   const { RESEND_API_KEY, RESEND_FROM } = process.env;
-  if (!RESEND_API_KEY || !RESEND_FROM) {
-    throw new Error("RESEND_API_KEY and RESEND_FROM must be configured to send signup email");
+  const missingEmailConfig = ["RESEND_API_KEY", "RESEND_FROM"]
+    .filter((name) => !process.env[name]);
+  if (missingEmailConfig.length > 0) {
+    throw new Error(`${missingEmailConfig.join(" and ")} must be configured to send signup email`);
   }
 
   const response = await fetch("https://api.resend.com/emails", {
