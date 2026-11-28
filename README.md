@@ -114,7 +114,7 @@ CASHFREE_SECRET_KEY=your_cashfree_secret_key
 CASHFREE_ENVIRONMENT=sandbox
 ```
 
-Signup verification and registration emails use the Resend HTTPS API so they work on hosts that block outbound SMTP. Verify your sending domain in Resend, then set `RESEND_API_KEY` and `RESEND_FROM` in the backend deployment's environment variables (for example, Render's service settings). The address in `RESEND_FROM` must belong to a domain verified in your Resend account. Redeploy after setting these values. `EMAIL_USER` and `EMAIL_PASS` are only used by other legacy SMTP notifications.
+Signup verification, registration, and password-reset emails use the Resend HTTPS API so they work on hosts that block outbound SMTP. Verify your sending domain in Resend, then set `RESEND_API_KEY` and `RESEND_FROM` in the backend deployment's environment variables (for example, Render's service settings). The address in `RESEND_FROM` must belong to a domain verified in your Resend account. Redeploy after setting these values. `EMAIL_USER` and `EMAIL_PASS` are only used by other legacy SMTP notifications.
 
 Set `CASHFREE_ENVIRONMENT=production` when using production Cashfree credentials.
 The default is `sandbox`.

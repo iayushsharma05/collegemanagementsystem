@@ -61,7 +61,7 @@ const ResetPassword = () => {
       setLoading(true);
 
       const res = await api.post(
-        "http://localhost:3001/reset-password",
+        "/reset-password",
         {
           email,
           otp,
@@ -91,7 +91,7 @@ const ResetPassword = () => {
     try {
 
       const res = await api.post(
-        "http://localhost:3001/forgot-password",
+        "/forgot-password",
         { email }
       );
       console.log(res.data);

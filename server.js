@@ -180,12 +180,12 @@ const transporter = nodemailer.createTransport({
   },
 });
 
-const sendSignupEmail = async ({ to, subject, html }) => {
+const sendResendEmail = async ({ to, subject, html }) => {
   const { RESEND_API_KEY, RESEND_FROM } = process.env;
   const missingEmailConfig = ["RESEND_API_KEY", "RESEND_FROM"]
     .filter((name) => !process.env[name]);
   if (missingEmailConfig.length > 0) {
-    throw new Error(`${missingEmailConfig.join(" and ")} must be configured to send signup email`);
+    throw new Error(`${missingEmailConfig.join(" and ")} must be configured to send email`);
   }
 
   const response = await fetch("https://api.resend.com/emails", {
@@ -250,7 +250,7 @@ app.post("/user/signup/send-otp", async (req, res) => {
     );
 
     try {
-      await sendSignupEmail({
+      await sendResendEmail({
         to: email,
         subject: "Verify your email address",
         html: `<p>Your College Management System verification code is:</p><p style="font-size:28px;font-weight:bold;letter-spacing:6px">${otp}</p><p>This code expires in 5 minutes. If you did not request it, you can ignore this email.</p>`
@@ -693,7 +693,7 @@ app.post(
     `
       };
 
-      sendSignupEmail(mailOptions)
+      sendResendEmail(mailOptions)
         .then(() => console.log("Signup email sent"))
         .catch(err => console.log("Mail error:", err));
 
@@ -868,7 +868,7 @@ app.post(
 `
       };
 
-      sendSignupEmail(mailOptions)
+      sendResendEmail(mailOptions)
         .then(() => console.log("Staff signup email sent"))
         .catch(err => console.log("Mail error:", err));
 
@@ -1199,9 +1199,23 @@ app.post("/forgot-password", async (req, res) => {
 </div>
 `
     }
-    transporter.sendMail(mailOptions)
-      .then(() => console.log("Staff signup email sent"))
-      .catch(err => console.log("Mail error:", err));
+    try {
+      await sendResendEmail(mailOptions);
+    } catch (mailError) {
+      user.otp = null;
+      user.otpExpire = null;
+      await user.save();
+      console.error("Password reset OTP email failed:", mailError.message);
+
+      const emailConfigMissing = !process.env.RESEND_API_KEY || !process.env.RESEND_FROM;
+      const providerRejected = mailError.message.startsWith("Resend API request failed");
+      const message = emailConfigMissing
+        ? "Password reset email is not configured on the backend. Set RESEND_API_KEY and RESEND_FROM."
+        : providerRejected
+          ? "Resend rejected the email. Check the API key and verified sender domain, then review backend logs."
+          : "Could not connect to Resend. Check backend logs and network availability.";
+      return res.status(503).json({ success: false, message });
+    }
 
     res.json({
       success: true,
@@ -1357,7 +1371,11 @@ app.post("/reset-password", async (req, res) => {
   `
     };
 
-    await transporter.sendMail(mailOptions);
+    try {
+      await sendResendEmail(mailOptions);
+    } catch (mailError) {
+      console.error("Password reset confirmation email failed:", mailError.message);
+    }
 
     res.json({
       success: true,
