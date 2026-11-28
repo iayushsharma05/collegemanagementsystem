@@ -147,6 +147,11 @@ const userSchema = mongoose.Schema({
     { timestamps: true }
 );
 
+userSchema.pre('validate', function () {
+    if (this.status === "approved") {
+        this.status = "active";
+    }
+});
 
 userSchema.pre('save', async function (next) {
     const user = this;

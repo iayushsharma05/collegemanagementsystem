@@ -105,16 +105,14 @@ Create a `.env` file for the backend:
 PORT=5000
 MONGO_URI=your_mongodb_connection_string
 JWT_SECRET=your_secret_key
-RESEND_API_KEY=your_resend_api_key
-RESEND_FROM=noreply@your-verified-domain.com
 EMAIL_USER=your_email
-EMAIL_PASS=your_password
+EMAIL_PASS=your_gmail_app_password
 CASHFREE_APP_ID=your_cashfree_app_id
 CASHFREE_SECRET_KEY=your_cashfree_secret_key
 CASHFREE_ENVIRONMENT=sandbox
 ```
 
-Signup verification, registration, and password-reset emails use the Resend HTTPS API so they work on hosts that block outbound SMTP. Verify your sending domain in Resend, then set `RESEND_API_KEY` and `RESEND_FROM` in the backend deployment's environment variables (for example, Render's service settings). The address in `RESEND_FROM` must belong to a domain verified in your Resend account. Redeploy after setting these values. `EMAIL_USER` and `EMAIL_PASS` are only used by other legacy SMTP notifications.
+Signup verification, registration, and password-reset emails use Gmail SMTP. Set `EMAIL_USER` to the Gmail account and `EMAIL_PASS` to its Google App Password in the backend deployment's environment variables. The hosting provider must permit outbound SMTP; if connection attempts time out, use an email API or a host that allows SMTP. Never use your regular Gmail password.
 
 Set `CASHFREE_ENVIRONMENT=production` when using production Cashfree credentials.
 The default is `sandbox`.

@@ -180,33 +180,6 @@ const transporter = nodemailer.createTransport({
   },
 });
 
-const sendResendEmail = async ({ to, subject, html }) => {
-  const { RESEND_API_KEY, RESEND_FROM } = process.env;
-  const missingEmailConfig = ["RESEND_API_KEY", "RESEND_FROM"]
-    .filter((name) => !process.env[name]);
-  if (missingEmailConfig.length > 0) {
-    throw new Error(`${missingEmailConfig.join(" and ")} must be configured to send email`);
-  }
-
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${RESEND_API_KEY}`,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({ from: RESEND_FROM, to, subject, html })
-  });
-
-  if (!response.ok) {
-    const details = await response.text();
-    throw new Error(`Resend API request failed (${response.status}): ${details}`);
-  }
-
-  return response.json();
-};
-
-
-
 const { Userauth } = require('./server/models/userauth');
 const SignupOtp = require('./server/models/SignupOtp');
 const JWT_SECRET = process.env.JWT_SECRET || "thisissecret";
@@ -250,7 +223,8 @@ app.post("/user/signup/send-otp", async (req, res) => {
     );
 
     try {
-      await sendResendEmail({
+      await transporter.sendMail({
+        from: `"College Management System" <${process.env.EMAIL_USER}>`,
         to: email,
         subject: "Verify your email address",
         html: `<p>Your College Management System verification code is:</p><p style="font-size:28px;font-weight:bold;letter-spacing:6px">${otp}</p><p>This code expires in 5 minutes. If you did not request it, you can ignore this email.</p>`
@@ -258,13 +232,13 @@ app.post("/user/signup/send-otp", async (req, res) => {
     } catch (mailError) {
       await SignupOtp.deleteOne({ email });
       console.error("Signup OTP email failed:", mailError.message);
-      const emailConfigMissing = !process.env.RESEND_API_KEY || !process.env.RESEND_FROM;
-      const providerRejected = mailError.message.startsWith("Resend API request failed");
+      const emailConfigMissing = !process.env.EMAIL_USER || !process.env.EMAIL_PASS;
+      const smtpTimedOut = mailError.code === "ETIMEDOUT" || mailError.command === "CONN";
       const message = emailConfigMissing
-        ? "Email verification is not configured on the backend. Set RESEND_API_KEY and RESEND_FROM."
-        : providerRejected
-          ? "Resend rejected the email. Check the API key and verified sender domain in Resend, then review backend logs."
-          : "Could not connect to Resend. Check backend logs and network availability.";
+        ? "Email verification is not configured on the backend. Set EMAIL_USER and EMAIL_PASS."
+        : smtpTimedOut
+          ? "Gmail SMTP connection timed out. Check backend logs; this host may block SMTP."
+          : "Could not send verification email. Check Gmail SMTP settings and backend logs.";
       return res.status(503).json({ success: false, message });
     }
 
@@ -693,7 +667,7 @@ app.post(
     `
       };
 
-      sendResendEmail(mailOptions)
+      transporter.sendMail(mailOptions)
         .then(() => console.log("Signup email sent"))
         .catch(err => console.log("Mail error:", err));
 
@@ -868,7 +842,7 @@ app.post(
 `
       };
 
-      sendResendEmail(mailOptions)
+      transporter.sendMail(mailOptions)
         .then(() => console.log("Staff signup email sent"))
         .catch(err => console.log("Mail error:", err));
 
@@ -1122,7 +1096,7 @@ app.post("/forgot-password", async (req, res) => {
 
 
     const mailOptions = {
-      from: `"CMS ${process.env.EMAIL_USER}"`,
+      from: `"College Management System" <${process.env.EMAIL_USER}>`,
       to: user.email,
 
       subject: "Password Reset OTP – College Management System",
@@ -1200,20 +1174,20 @@ app.post("/forgot-password", async (req, res) => {
 `
     }
     try {
-      await sendResendEmail(mailOptions);
+      await transporter.sendMail(mailOptions);
     } catch (mailError) {
       user.otp = null;
       user.otpExpire = null;
       await user.save();
       console.error("Password reset OTP email failed:", mailError.message);
 
-      const emailConfigMissing = !process.env.RESEND_API_KEY || !process.env.RESEND_FROM;
-      const providerRejected = mailError.message.startsWith("Resend API request failed");
+      const emailConfigMissing = !process.env.EMAIL_USER || !process.env.EMAIL_PASS;
+      const smtpTimedOut = mailError.code === "ETIMEDOUT" || mailError.command === "CONN";
       const message = emailConfigMissing
-        ? "Password reset email is not configured on the backend. Set RESEND_API_KEY and RESEND_FROM."
-        : providerRejected
-          ? "Resend rejected the email. Check the API key and verified sender domain, then review backend logs."
-          : "Could not connect to Resend. Check backend logs and network availability.";
+        ? "Password reset email is not configured on the backend. Set EMAIL_USER and EMAIL_PASS."
+        : smtpTimedOut
+          ? "Gmail SMTP connection timed out. Check backend logs; this host may block SMTP."
+          : "Could not send password reset email. Check Gmail SMTP settings and backend logs.";
       return res.status(503).json({ success: false, message });
     }
 
@@ -1372,7 +1346,7 @@ app.post("/reset-password", async (req, res) => {
     };
 
     try {
-      await sendResendEmail(mailOptions);
+      await transporter.sendMail(mailOptions);
     } catch (mailError) {
       console.error("Password reset confirmation email failed:", mailError.message);
     }
